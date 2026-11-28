@@ -72,6 +72,12 @@ export type Student = {
   note: string | null;
   birthday_gift_year: number | null;
   created_at: string;
+  /** Tài khoản NexusZone Play đã liên kết (migration 20261130000000_nexuszone_link.sql). */
+  nz_user_id?: string | null;
+  nz_linked_at?: string | null;
+  /** DUPR mới nhất lấy từ NexusZone Play. */
+  nz_dupr?: number | null;
+  nz_dupr_at?: string | null;
 };
 
 export type Enrollment = {

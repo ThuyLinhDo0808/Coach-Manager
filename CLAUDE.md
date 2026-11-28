@@ -3,7 +3,7 @@
 @AGENTS.md
 
 Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang công khai (trung tâm, đội ngũ coach, khoá học, video, lịch & sân, bài viết, đánh giá, đăng ký học thử) và khu quản lý cho đội ngũ (tuyển sinh, lớp, buổi dạy, học viên, tài chính, chia tiền). Coach trưởng / gương mặt đại diện là Coach Trung Muối. Tên dự án / repo là "Coach Manager" (`ThuyLinhDo0808/coach-manager`, tên cũ `coach-trung-muoi`); trung tâm mặc định có mã `trung-muoi` (`NEXT_PUBLIC_DEFAULT_COACH_SLUG`).
-**Sản phẩm độc lập**: không dùng chung code, backend hay dữ liệu với nền tảng NexusZone (repo `pickleball-manager`).
+**Liên kết với NexusZone Play** (repo `pickleball-manager`) **qua API, không dùng chung code**: hai database riêng; máy chủ NexusZone gọi các hàm `nz_*` của database này bằng khoá máy chủ đặt trong biến môi trường trên Render (chỉ các hàm đó, xem `20261130000000_nexuszone_link.sql`). Web này vẫn chỉ dùng khoá công khai. Đổi dữ liệu trả qua các hàm `nz_*` thì phải sửa cả bên pickleball-manager (`backend/src/services/academyLink.js`).
 
 ## Định hướng
 - **NexusZone Academy là trung tâm đào tạo — mảng chính của web.** Trang công khai đứng tên trung tâm; Coach Trung Muối là Coach trưởng, được làm nổi bật (cột trái, tab Giới thiệu, hồ sơ riêng) vì học viên ưu tiên học thầy có tiếng.

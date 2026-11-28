@@ -44,7 +44,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 14. `supabase/migrations/20261127000000_venue_prices.sql` — bảng giá sân theo khung giờ (Thứ 2 – Thứ 6, Thứ 7 – Chủ nhật), chuyển giá thuê / giờ cũ sang
 15. `supabase/migrations/20261128000000_profile_media.sql` — tải ảnh hồ sơ lên kho công khai `anh-cong-khai`; ảnh nền trang và bộ ảnh giới thiệu
 16. `supabase/migrations/20261129000000_academy_team_profiles.sql` — web trung tâm: hồ sơ công khai từng coach (`team_profiles`), chép hồ sơ cũ thành Coach trưởng
-17. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+17. `supabase/migrations/20261130000000_nexuszone_link.sql` — kết nối NexusZone Play: mã liên kết học viên, lịch học sang Play, DUPR về Academy, nhu cầu từ Play (hàm `nz_*` chỉ máy chủ NexusZone gọi)
+18. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -137,3 +138,18 @@ Database tự ghi lại bút toán (`regen_session_split`) khi đổi điểm da
 - **Thống kê** (Team Leader): Doanh thu, Tuyển sinh (phễu, nguồn, theo người chốt), Học viên (mới, chuyên cần, học tiếp, DUPR), Hiệu suất coach (buổi, dạy thay, lượt học viên, doanh thu, phần coach).
 - **Thu nhập của tôi** (coach, sale, trợ giảng): phần dạy, phần chốt, trợ giảng của tháng (tạm tính tới khi chốt) và lịch sử chi trả. **Phần của tôi** (cổ đông): phần cổ đông theo tháng; cần gắn tài khoản cho cổ đông ở Cài đặt › Tỉ lệ chia & cổ đông.
 - Tab "Lương & hoa hồng" cũ trong Sổ thu chi đã bỏ: hoa hồng theo % offer được thay bằng 10% theo buổi cho người chốt.
+
+## Kết nối NexusZone Play
+
+Web này và NexusZone Play (repo `pickleball-manager`) dùng hai database riêng, nối với nhau qua API của NexusZone:
+
+| Luồng | Cách chạy |
+|---|---|
+| **Gắn tài khoản học viên** | Trang học viên → thẻ *Tài khoản NexusZone* → **Tạo mã liên kết** (Team Leader / quản lý; mã `NZA-XXXX-XXXX`, dùng một lần, hết hạn 14 ngày). Học viên mở Play → Lớp học → NexusZone Academy → nhập mã. |
+| **Lịch học sang Play** | Khi học viên mở mục NexusZone Academy trong Play, máy chủ NexusZone đọc buổi học 45 ngày tới (giờ, lớp, sân, coach, trạng thái) và số buổi còn lại của từng gói. Không có học phí, SĐT, ghi chú. Dời / huỷ buổi ở đây thì Play thấy ngay lần mở sau. |
+| **DUPR về Academy** | Lúc liên kết và mỗi khi người chơi đổi DUPR trên Play, DUPR mới ghi vào học viên (*DUPR hiện tại*; *DUPR đầu vào* nếu còn trống) — dùng cho thống kê DUPR tăng. |
+| **Nhu cầu từ Play** | Người chơi bấm *Đăng ký học* trong Play (đồng ý chia sẻ tên, SĐT, DUPR) → nhu cầu vào Tuyển sinh với nguồn **NexusZone Play**. |
+
+- Máy chủ NexusZone gọi các hàm `nz_centers`, `nz_redeem_link`, `nz_player_overview`, `nz_set_dupr`, `nz_unlink`, `nz_submit_lead` bằng khoá máy chủ của project Supabase này, đặt ở Render (`COACH_WEB_SUPABASE_URL`, `COACH_WEB_SERVICE_KEY` — đã có từ trước cho NexusZone Admin). Người đăng nhập web này hay khách đều không gọi được các hàm đó.
+- Huỷ liên kết: ở thẻ *Tài khoản NexusZone* (Team Leader / quản lý) hoặc học viên tự huỷ trong Play.
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/nexuszone_link_test.sql` (Postgres thử cần role `service_role`).

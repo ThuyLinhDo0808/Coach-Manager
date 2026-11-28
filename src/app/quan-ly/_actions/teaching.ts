@@ -442,3 +442,22 @@ export async function closeLead(f: FormData) {
   refresh();
   redirect(`/quan-ly/hoc-vien/${data}`);
 }
+
+// ---------------------------------------------------------------- liên kết NexusZone Play
+/** Tạo mã liên kết cho học viên (Team Leader / quản lý đào tạo; database kiểm tra lại quyền). */
+export async function createNzLinkCode(_p: { code?: string; error?: string } | null, f: FormData): Promise<{ code?: string; error?: string }> {
+  const { db } = await ctx("hoc-vien-sua");
+  const { data, error } = await db.rpc("create_nz_link_code", { p_student: str(f, "student_id") });
+  if (error) {
+    console.error("createNzLinkCode", error);
+    return { error: error.message.includes("not_allowed") ? "Chỉ Team Leader hoặc quản lý tạo được mã." : "Chưa tạo được mã. Bạn đã chạy migration kết nối NexusZone chưa?" };
+  }
+  return { code: String(data) };
+}
+
+export async function clearNzLink(f: FormData) {
+  const { db } = await ctx("hoc-vien-sua");
+  const { error } = await db.rpc("clear_nz_link", { p_student: str(f, "student_id") });
+  if (error) throw error;
+  refresh();
+}
