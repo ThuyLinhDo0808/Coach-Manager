@@ -2,14 +2,15 @@
 
 @AGENTS.md
 
-Coach Manager: nền tảng web cho nhiều huấn luyện viên — trang công khai cho học viên và khu quản lý nhu cầu học cho coach/sale. Coach đầu tiên là Coach Trung Muối (mã `trung-muoi`, coach mặc định qua `NEXT_PUBLIC_DEFAULT_COACH_SLUG`). Repo `ThuyLinhDo0808/coach-manager` (tên cũ `coach-trung-muoi`).
-**Sản phẩm độc lập**: không dùng chung code, backend hay dữ liệu với NexusZone (repo `pickleball-manager`).
+Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang công khai (trung tâm, đội ngũ coach, khoá học, video, lịch & sân, bài viết, đánh giá, đăng ký học thử) và khu quản lý cho đội ngũ (tuyển sinh, lớp, buổi dạy, học viên, tài chính, chia tiền). Coach trưởng / gương mặt đại diện là Coach Trung Muối. Tên dự án / repo là "Coach Manager" (`ThuyLinhDo0808/coach-manager`, tên cũ `coach-trung-muoi`); trung tâm mặc định có mã `trung-muoi` (`NEXT_PUBLIC_DEFAULT_COACH_SLUG`).
+**Sản phẩm độc lập**: không dùng chung code, backend hay dữ liệu với nền tảng NexusZone (repo `pickleball-manager`).
 
-## Định hướng (2 giai đoạn)
-- **Giai đoạn 1 (hiện tại)**: xây thương hiệu Coach Trung Muối, đại diện của **NexusZone Academy** (hiện "Thuộc NexusZone Academy" ở chân trang công khai; tên lấy từ `src/lib/brand.ts`). Các coach khác là coach hợp tác (dạy thuê) trong đội của Trung: vai trò Coach, nhận 50% học phí buổi mình đứng lớp; học viên và thương hiệu thuộc trung tâm. Trang công khai chỉ nói về Coach Trung Muối.
-- **Giai đoạn 2 (khi Trung + trợ giảng không cover hết)**: hợp tác và xây thương hiệu cho các coach khác — mỗi coach có trang công khai và đội riêng; NexusZone thiên về dịch vụ thiết kế, xây thương hiệu cho coach (đào tạo và cộng đồng là mảng phụ).
-- Web của Trung là bằng chứng hiệu quả để bán cho coach khác: giữ dữ liệu đo được (nguồn nhu cầu, tỉ lệ chốt, học tiếp, DUPR tăng, doanh thu).
-- Vì vậy khi viết code: không gắn cứng thông tin của Trung (tên, slug, số liệu) — lấy từ bảng `coaches`; dữ liệu mới luôn có `coach_id` và RLS theo coach; thương hiệu chung để ở `src/lib/brand.ts`.
+## Định hướng
+- **NexusZone Academy là trung tâm đào tạo — mảng chính của web.** Trang công khai đứng tên trung tâm; Coach Trung Muối là Coach trưởng, được làm nổi bật (cột trái, tab Giới thiệu, hồ sơ riêng) vì học viên ưu tiên học thầy có tiếng.
+- Các coach khác là **coach hợp tác (dạy thuê)** của trung tâm: vai trò Coach, nhận 50% học phí buổi mình đứng lớp; học viên và thương hiệu thuộc trung tâm. Mỗi coach có hồ sơ công khai ở tab Đội ngũ.
+- **Xây thương hiệu cho coach là dịch vụ phụ**: coach nào muốn thì đặt hàng NexusZone làm (thiết kế, nội dung, web riêng). Không phải mục tiêu chính của web này.
+- Khi trung tâm lớn (Trung và trợ giảng không dạy hết): mở rộng đội ngũ coach hợp tác, có thể thêm cơ sở. Giữ dữ liệu đo được (nguồn nhu cầu, tỉ lệ chốt, học tiếp, DUPR tăng, doanh thu) để chứng minh chất lượng đào tạo.
+- Khi viết code: không gắn cứng tên trung tâm hay tên coach — tên, logo, giới thiệu lấy từ bảng `coaches` (hồ sơ trung tâm), hồ sơ từng coach lấy từ `team_profiles`; dữ liệu mới luôn có `coach_id` và RLS theo trung tâm.
 
 ## Công nghệ
 - Next.js 16 (App Router, TypeScript), Tailwind CSS v4. Không bật `cacheComponents`; trang công khai dùng `export const revalidate`.
@@ -17,7 +18,7 @@ Coach Manager: nền tảng web cho nhiều huấn luyện viên — trang công
 - Deploy: Vercel. CI: GitHub Actions chỉ chạy khi push lên main hoặc có PR (lint, typecheck, test, build) — **không thêm workflow chạy theo lịch**.
 
 ## Dữ liệu
-- Mọi bảng có `coach_id` để sau này nhiều coach dùng chung. Quyền do RLS quyết định:
+- Bảng `coaches` là hồ sơ **trung tâm** (tên, logo, giới thiệu, số liệu, liên hệ, cài đặt); `team_profiles` là hồ sơ công khai từng coach (Coach trưởng có `is_head`). Mọi bảng có `coach_id` (mã trung tâm). Quyền do RLS quyết định:
   khách chỉ đọc nội dung công khai và gửi nhu cầu qua hàm `submit_lead`; thành viên (`coach_members`, vai trò owner/sale) đọc ghi dữ liệu coach của mình.
 - Web chỉ dùng URL + khoá công khai (publishable key), đọc ở phía server trong `src/lib/env.ts` (nhận cả tên biến do tích hợp Vercel ↔ Supabase tự thêm). Code không bao giờ đọc service role / secret key.
 - Chưa cấu hình Supabase thì web tự dùng nội dung mẫu trong `src/lib/sample-data.ts`.
@@ -27,7 +28,7 @@ Coach Manager: nền tảng web cho nhiều huấn luyện viên — trang công
 - Giao diện bám bộ mẫu 20 màn (16/11/2026): nền xám `#f5f5f7`, thẻ trắng bo 20px (`card`), băng navy, nút chính xanh chanh `#B6F03B` (`btn primary`). Các lớp dùng chung (`card`, `btn`, `pill`, `chip`, `seg`, `tile`, `input`, `phead`, `kpis`…) nằm trong `src/app/globals.css`; ưu tiên dùng lại, không tự chế kiểu mới.
 - Điện thoại là dưới 768px: dùng `hide-m` / `only-m`. Lớp `display` của Tailwind thắng lớp trong `@layer components`, nên khi cần ẩn theo màn hình hãy dùng `hide-m` / `only-m`.
 - Phải đẹp ở 1440px và 390px. Điện thoại: hồ sơ thu gọn trên đầu, tab cuộn ngang, nút "Đăng ký học thử" dính đáy.
-- Tên hiển thị của coach đầu tiên là "Coach Trung Muối" (hình trong đặc tả dùng tên giả). Tên dự án / repo là "Coach Manager".
+- Tên trung tâm hiển thị là "NexusZone Academy", Coach trưởng là "Coach Trung Muối" — cả hai lấy từ database (hình trong đặc tả dùng tên giả). Tên dự án / repo là "Coach Manager".
 
 ## Quy trình
 - Từ sau lần đẩy khung đầu tiên: làm trên nhánh riêng + PR vào `main`.

@@ -1,6 +1,6 @@
-# Coach Manager
+# Coach Manager — web của NexusZone Academy
 
-Nền tảng web cho huấn luyện viên pickleball: mỗi coach có trang giới thiệu, khoá học, kho video, lịch & sân, form nhu cầu học và khu quản lý (học viên, lớp, buổi dạy, thu chi). Nhiều coach dùng chung một bản (mọi bảng có `coach_id`), mỗi coach một tên miền riêng. Coach đầu tiên: **Coach Trung Muối** (mã `trung-muoi`).
+Web của **NexusZone Academy**, trung tâm đào tạo pickleball: trang công khai (giới thiệu trung tâm, đội ngũ coach, khoá học, kho video, lịch & sân, bài viết, đánh giá, đăng ký học thử) và khu quản lý cho đội ngũ (tuyển sinh, lớp, buổi dạy, học viên, tài chính, chia tiền). Coach trưởng: **Coach Trung Muối**. Mọi bảng có `coach_id` (mã trung tâm, mặc định `trung-muoi`).
 
 ## Chạy trên máy
 
@@ -43,7 +43,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 13. `supabase/migrations/20261126000000_reports.sql` — số tổng cho Báo cáo lãi / lỗ (quản lý, cổ đông xem được) và Hiệu suất coach
 14. `supabase/migrations/20261127000000_venue_prices.sql` — bảng giá sân theo khung giờ (Thứ 2 – Thứ 6, Thứ 7 – Chủ nhật), chuyển giá thuê / giờ cũ sang
 15. `supabase/migrations/20261128000000_profile_media.sql` — tải ảnh hồ sơ lên kho công khai `anh-cong-khai`; ảnh nền trang và bộ ảnh giới thiệu
-16. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+16. `supabase/migrations/20261129000000_academy_team_profiles.sql` — web trung tâm: hồ sơ công khai từng coach (`team_profiles`), chép hồ sơ cũ thành Coach trưởng
+17. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -72,10 +73,16 @@ where c.slug = 'trung-muoi' and u.email = 'EMAIL_CUA_BAN';
 
 ## Định hướng
 
-1. **Giai đoạn 1 — hiện tại.** Xây thương hiệu Coach Trung Muối, đại diện của NexusZone Academy. Các coach khác là coach hợp tác (dạy thuê) trong đội của Trung. Web vừa là kênh tuyển sinh, vừa là bằng chứng hiệu quả (số liệu tuyển sinh, học tiếp, DUPR, doanh thu) để sau này giới thiệu dịch vụ cho coach khác.
-2. **Giai đoạn 2 — khi lượng khoá học vượt sức Trung và đội trợ giảng.** Hợp tác và xây thương hiệu cho các coach khác: mỗi coach có trang công khai, đội và dữ liệu riêng. NexusZone tập trung vào dịch vụ thiết kế, xây thương hiệu cho coach; đào tạo và cộng đồng là mảng phụ.
+- **NexusZone Academy là trung tâm đào tạo — mảng chính.** Trang công khai đứng tên trung tâm. Coach Trung Muối là Coach trưởng, gương mặt đại diện: hiện nổi bật ở cột trái, tab Giới thiệu và có hồ sơ riêng.
+- **Coach hợp tác (dạy thuê)** dạy cho trung tâm, nhận 50% học phí buổi mình đứng lớp; học viên và thương hiệu thuộc trung tâm. Mỗi coach có hồ sơ ở tab **Đội ngũ**.
+- **Xây thương hiệu cho coach là dịch vụ phụ** coach có thể đặt hàng NexusZone làm riêng (thiết kế, nội dung, web riêng) — không phải mục tiêu của web này.
+- Khi lượng học viên vượt sức Coach trưởng và trợ giảng: mở rộng đội ngũ coach hợp tác, có thể thêm cơ sở. Web giữ số liệu (nguồn nhu cầu, tỉ lệ chốt, học tiếp, DUPR tăng, doanh thu) để chứng minh chất lượng đào tạo.
 
-Database đã sẵn cho giai đoạn 2 (mọi bảng có `coach_id`, RLS theo coach). Phần cần làm thêm khi tới lúc: đăng ký coach mới, trang công khai theo từng coach (địa chỉ hoặc tên miền), chọn đội khi một người thuộc nhiều đội, trang quản trị chung của NexusZone.
+### Hồ sơ trung tâm và hồ sơ coach
+
+- **Cài đặt › Hồ sơ trung tâm** (bảng `coaches`): tên trung tâm, logo, câu giới thiệu, khu vực, ảnh bìa / nền, bộ ảnh, giới thiệu trung tâm, phương pháp đào tạo, điểm mạnh, hành trình phát triển, số liệu, liên hệ. Tên và logo hiện ở thanh đầu trang, thẻ trung tâm, tiêu đề tab trình duyệt, trang đăng nhập.
+- **Đội ngũ › Hồ sơ trên web** (bảng `team_profiles`, chỉ Team Leader): mỗi coach một hồ sơ — ảnh, chức danh, DUPR, giới thiệu, phong cách, điểm mạnh, kinh nghiệm, số liệu; bật **Coach trưởng** cho người đại diện (mỗi trung tâm một người), tắt **Hiện trên trang công khai** để ẩn. Trang công khai: `/doi-ngu` (danh sách) và `/doi-ngu/<mã>` (hồ sơ, có nút đăng ký học thử ghi sẵn tên coach).
+- Migration `20261129000000_academy_team_profiles.sql` chép hồ sơ cũ (đang là của Coach Trung Muối) thành hồ sơ Coach trưởng. Sau khi chạy: vào Hồ sơ trung tâm đổi **Tên trung tâm** thành NexusZone Academy, tải logo, viết lại phần giới thiệu cho trung tâm.
 
 ## Lộ trình
 
@@ -89,7 +96,8 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 | 4 | Cài đặt, quản lý Nội dung, mời thành viên | Xong |
 | 5 | Menu có mục con, Đội ngũ, nhiều vai trò, chia tiền theo buổi, chốt tháng, chi trả, các quỹ, trợ giảng, báo cáo lãi / lỗ | Xong |
 | 6 | Bảng giá sân theo khung giờ, Thanh toán mới, hồ sơ có ảnh tải lên và giới thiệu có định dạng | Xong |
-| — | Giai đoạn 2: nhiều coach (xem Định hướng) | Chưa làm |
+| 7 | Web đứng tên trung tâm NexusZone Academy: thẻ trung tâm, tab Đội ngũ, hồ sơ từng coach, Coach trưởng nổi bật | Xong |
+| — | Mở rộng đội ngũ coach hợp tác, thêm cơ sở (xem Định hướng) | Chưa làm |
 
 ### Chưa làm (cần thêm dịch vụ hoặc tài khoản học viên)
 

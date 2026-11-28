@@ -15,6 +15,7 @@ import {
   profileSchema,
   reviewSchema,
   rulesSchema,
+  teamProfileSchema,
   templateSchema,
   venueSchema,
   videoSchema,
@@ -240,5 +241,22 @@ describe("nội dung", () => {
     expect(reviewSchema.parse({ author_name: "Chị Hà", rating: 5, body: "", course_id: "" })).toEqual({ author_name: "Chị Hà", rating: 5, body: null, course_id: null });
     expect(reviewSchema.safeParse({ author_name: "Chị Hà", rating: 6, body: "", course_id: "" }).success).toBe(false);
     expect(reviewSchema.safeParse({ author_name: "", rating: 5, body: "", course_id: "" }).success).toBe(false);
+  });
+});
+
+describe("teamProfileSchema", () => {
+  const base = {
+    id: "", user_id: "", display_name: "Coach Trung Muối", title: "Coach trưởng", tagline: "", bio: "**Đậm**", avatar_url: "",
+    birth_year: "1995", show_age: true, gender: "nam", area: "Hà Nội", dupr: "4,5",
+    stat_hours: "~1000", stat_students: "", stat_courses: "", stat_years: "3",
+    teaching_style: ["Sửa động tác qua video", ""], strengths: [{ title: "Footwork", text: "" }, { title: "", text: "bỏ" }],
+    experience: [], is_head: true, is_public: true, sort: "0",
+  };
+  it("đổi chữ thành số, bỏ dòng trống", () => {
+    expect(teamProfileSchema.parse(base)).toMatchObject({ id: null, user_id: null, birth_year: 1995, dupr: 4.5, sort: 0, teaching_style: ["Sửa động tác qua video"], strengths: [{ title: "Footwork", text: "" }] });
+  });
+  it("báo lỗi tên trống, DUPR vô lý", () => {
+    expect(teamProfileSchema.safeParse({ ...base, display_name: "" }).success).toBe(false);
+    expect(teamProfileSchema.safeParse({ ...base, dupr: "9" }).success).toBe(false);
   });
 });

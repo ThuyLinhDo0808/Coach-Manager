@@ -63,7 +63,7 @@ export type VenueAdmin = {
 export type CourseAdmin = Course & { is_public: boolean; sort: number };
 
 export const SETTINGS_MENU = [
-  { slug: "ho-so", label: "Hồ sơ trung tâm", icon: "star", color: "blue", desc: "Tên, ảnh, giới thiệu và liên hệ hiện trên trang công khai" },
+  { slug: "ho-so", label: "Hồ sơ trung tâm", icon: "star", color: "blue", desc: "Tên, logo, giới thiệu trung tâm và liên hệ hiện trên trang công khai" },
   { slug: "san", label: "Sân dạy", icon: "map", color: "teal", desc: "Nơi dạy, địa chỉ và bảng giá thuê theo khung giờ" },
   { slug: "mau-khoa", label: "Gói buổi", icon: "book", color: "indigo", desc: "Các gói học viên chọn khi đăng ký: số buổi, học phí, giáo trình" },
   { slug: "quy-dinh", label: "Quy định lớp học", icon: "file", color: "amber", desc: "Báo nghỉ, trừ buổi, học bù, hoàn phí và học thử — áp dụng cho mọi lớp" },

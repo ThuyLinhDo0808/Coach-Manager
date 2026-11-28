@@ -4,6 +4,7 @@ import { mergeTemplates, type MessageTemplate } from "@/lib/message-templates";
 import type { CourseAdmin, InviteRow, MemberRow, VenueAdmin } from "@/lib/settings-types";
 import { serverClient } from "@/lib/supabase/server";
 import { readRules } from "@/lib/venue-price";
+import type { TeamProfile } from "@/lib/types";
 
 // Đọc dữ liệu cho Cài đặt và Nội dung theo phiên đăng nhập (RLS quyết định quyền).
 
@@ -119,4 +120,22 @@ export async function getAdminReviews(coachId: string): Promise<ReviewAdmin[]> {
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data as ReviewAdmin[];
+}
+
+/** Mọi hồ sơ coach của trung tâm (kể cả đang ẩn), Coach trưởng đứng đầu. */
+export async function getTeamProfiles(coachId: string): Promise<TeamProfile[]> {
+  const supabase = await serverClient();
+  const { data, error } = await supabase
+    .from("team_profiles")
+    .select("*")
+    .eq("coach_id", coachId)
+    .order("is_head", { ascending: false })
+    .order("sort")
+    .order("created_at");
+  // Bảng có từ migration 20261129000000_academy_team_profiles.sql; chưa chạy thì trả rỗng.
+  if (error) {
+    console.error("getTeamProfiles", error);
+    return [];
+  }
+  return data as TeamProfile[];
 }

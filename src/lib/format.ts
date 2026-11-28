@@ -24,9 +24,11 @@ export function ageFromBirthYear(birthYear: number | null, now = new Date()): nu
   return age > 0 && age < 120 ? age : null;
 }
 
-/** "Coach Trung Muối" → "TM" */
+/** "Coach Trung Muối" → "TM"; tên viết liền có chữ hoa giữa từ ("NexusZone Academy") → "NZ". */
 export function initials(name: string): string {
   const words = name.replace(/\(.*?\)/g, "").replace(/^coach\s+/i, "").trim().split(/\s+/).filter(Boolean);
+  const caps = (words[0] ?? "").match(/\p{Lu}/gu) ?? [];
+  if (caps.length >= 2) return caps.slice(0, 2).join("");
   return words.slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 }
 

@@ -18,6 +18,7 @@ describe("ageFromBirthYear", () => {
 describe("initials", () => {
   it("bỏ chữ Coach", () => {
     expect(initials("Coach Trung Muối")).toBe("TM");
+    expect(initials("NexusZone Academy")).toBe("NZ");
   });
 });
 

@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 
 const TABS = [
   { href: "/", label: "Giới thiệu" },
+  { href: "/doi-ngu", label: "Đội ngũ" },
   { href: "/khoa-hoc", label: "Khoá học" },
   { href: "/video", label: "Video" },
   { href: "/lich-san", label: "Lịch & sân" },

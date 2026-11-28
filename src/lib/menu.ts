@@ -105,6 +105,7 @@ export const MENU: MenuGroup[] = [
       { label: "Trợ giảng", href: `${Q}/doi-ngu/tro-giang`, perm: "doi-ngu" },
       { label: "Phân công lớp", href: `${Q}/doi-ngu/phan-cong`, perm: "phan-cong" },
       { label: "Bảng công", href: `${Q}/doi-ngu/bang-cong`, perm: "bang-cong" },
+      { label: "Hồ sơ trên web", href: `${Q}/doi-ngu/ho-so`, perm: "cai-dat" },
     ],
   },
   {
