@@ -19,7 +19,7 @@ export default async function CamOnPage() {
   return (
     <>
       <header className="pub-top">
-        <Logo name={coach.display_name} />
+        <Logo name={coach.display_name} url={coach.avatar_url} />
       </header>
       <main className="mx-auto w-full max-w-[760px] px-4 py-7">
         <div className="card text-center" style={{ padding: 28 }}>
@@ -28,7 +28,7 @@ export default async function CamOnPage() {
           </span>
           <h1 className="mt-3 text-2xl font-extrabold">Đã nhận đăng ký của bạn</h1>
           <p className="mx-auto mt-1.5 max-w-md text-[15px] text-muted">
-            Cảm ơn bạn. {coach.display_name} hoặc bạn hỗ trợ sẽ gọi lại trong 24 giờ để tư vấn khoá và xếp buổi học thử.
+            Cảm ơn bạn. {coach.display_name} sẽ gọi lại trong 24 giờ để tư vấn khoá và xếp buổi học thử.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {zalo && (
@@ -37,7 +37,7 @@ export default async function CamOnPage() {
               </a>
             )}
             <Link href="/" className="btn ghost" style={{ height: 48 }}>
-              Về trang coach
+              Về trang chủ
             </Link>
           </div>
         </div>
@@ -56,7 +56,7 @@ export default async function CamOnPage() {
           </div>
         ) : (
           <div className="card flex flex-wrap items-center justify-between gap-3">
-            <span className="text-muted">Xem các khoá học và kho video bài giảng của coach.</span>
+            <span className="text-muted">Xem các khoá học, đội ngũ coach và kho video bài giảng.</span>
             <span className="flex gap-2">
               <Link href="/khoa-hoc" className="btn sm ghost">Khoá học</Link>
               <Link href="/video" className="btn sm ghost">Kho video</Link>

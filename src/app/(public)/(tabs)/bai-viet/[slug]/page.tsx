@@ -58,7 +58,7 @@ export default async function BaiVietChiTiet({ params }: Props) {
       <section className="card flex flex-wrap items-center justify-between gap-3 text-white" style={{ background: "var(--grad-navy)" }}>
         <div>
           <b className="text-base">{course ? `Khoá phù hợp: ${course.title}` : "Muốn được sửa trực tiếp trên sân?"}</b>
-          <div className="text-[13px] text-[#b9c5da]">{course?.summary ?? "Để lại nhu cầu, coach sẽ gọi lại trong 24 giờ."}</div>
+          <div className="text-[13px] text-[#b9c5da]">{course?.summary ?? "Để lại nhu cầu, trung tâm sẽ gọi lại trong 24 giờ."}</div>
         </div>
         <div className="flex gap-2">
           {course && (

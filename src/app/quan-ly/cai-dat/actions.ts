@@ -15,6 +15,7 @@ import {
   permissionsSchema,
   profileSchema,
   rulesSchema,
+  teamProfileSchema,
   templateSchema,
   venueSchema,
 } from "@/lib/settings-schema";
@@ -261,4 +262,56 @@ export async function uploadPublicImage(form: FormData): Promise<{ url?: string;
     return { error: "Chưa tải được ảnh lên. Bạn đã chạy migration ảnh hồ sơ chưa?" };
   }
   return { url: supabase.storage.from("anh-cong-khai").getPublicUrl(path).data.publicUrl };
+}
+
+// ---------------------------------------------------------------- hồ sơ coach trên web (đội ngũ)
+const TEAM = "/quan-ly/doi-ngu/ho-so";
+
+export async function saveTeamProfile(_prev: FormState, payload: unknown): Promise<FormState> {
+  const session = await requireOwner();
+  const parsed = teamProfileSchema.safeParse(payload);
+  if (!parsed.success) return invalid(parsed.error);
+  const { id, ...profile } = parsed.data;
+  const supabase = await serverClient();
+
+  if (profile.user_id) {
+    const { data: m } = await supabase.from("coach_members").select("user_id").eq("coach_id", session.coach.id).eq("user_id", profile.user_id).maybeSingle();
+    if (!m) return { ok: false, message: "Tài khoản đã chọn không còn trong đội.", errors: { user_id: "Bạn chọn lại nhé" } };
+  }
+  // Mỗi trung tâm một Coach trưởng: chọn người mới thì bỏ dấu của người cũ trước (database cũng chặn trùng).
+  if (profile.is_head) {
+    let q = supabase.from("team_profiles").update({ is_head: false }).eq("coach_id", session.coach.id).eq("is_head", true);
+    if (id) q = q.neq("id", id);
+    const { error } = await q;
+    if (error) return failed("saveTeamProfile: head", error);
+  }
+
+  if (id) {
+    // Giữ nguyên slug để link hồ sơ cũ không hỏng.
+    const { data, error } = await supabase
+      .from("team_profiles")
+      .update({ ...profile, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("coach_id", session.coach.id)
+      .select("id");
+    if (error || !data.length) return failed("saveTeamProfile", error);
+    refresh();
+    return SAVED;
+  }
+  const { data: taken, error: slugError } = await supabase.from("team_profiles").select("slug").eq("coach_id", session.coach.id);
+  if (slugError) return failed("saveTeamProfile: slug", slugError, "Chưa lưu được. Bạn đã chạy migration đội ngũ coach chưa?");
+  const slug = uniqueSlug(profile.display_name, taken.map((t) => t.slug), 60, "coach");
+  const { data, error } = await supabase.from("team_profiles").insert({ ...profile, slug, coach_id: session.coach.id }).select("id").single();
+  if (error) return failed("saveTeamProfile", error);
+  refresh();
+  redirect(`${TEAM}?id=${data.id}`);
+}
+
+export async function deleteTeamProfile(form: FormData) {
+  const session = await requireOwner();
+  const supabase = await serverClient();
+  const { error } = await supabase.from("team_profiles").delete().eq("id", String(form.get("id"))).eq("coach_id", session.coach.id);
+  if (error) throw error;
+  refresh();
+  redirect(TEAM);
 }

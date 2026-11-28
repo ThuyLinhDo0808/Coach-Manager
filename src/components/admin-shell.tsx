@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/public-shell";
 import { AdminMenu, AdminTabs, SubTabs } from "@/components/admin-nav";
 import { Avatar } from "@/components/avatar";
 import { Tile, type IconName } from "@/components/icon";
@@ -22,7 +23,7 @@ export function AdminShell({ session, newLeads, children }: { session: Session; 
       <div className="min-w-0">
         <div className="mtop">
           <Link href="/quan-ly" className="logo">
-            <b>TM</b>Quản lý
+            <LogoMark name={session.coach.display_name} url={session.coach.avatar_url} />Quản lý
           </Link>
           <Link href="/quan-ly/them" aria-label="Tài khoản">
             <Avatar name={session.memberName ?? session.email} size={32} soft />

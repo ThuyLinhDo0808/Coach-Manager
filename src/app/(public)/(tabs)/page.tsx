@@ -1,14 +1,21 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Avatar } from "@/components/avatar";
+import { coachMeta } from "@/components/coach-card";
 import { contactLinks } from "@/components/contact-links";
 import { Icon } from "@/components/icon";
+import { ProfileSections } from "@/components/profile-sections";
 import { RichText } from "@/components/rich-text";
-import { getCoach } from "@/lib/data";
+import { getCoach, getTeam } from "@/lib/data";
+import { statText } from "@/lib/format";
 
 export const revalidate = 60;
 
 export default async function GioiThieuPage() {
-  const coach = await getCoach();
+  const [coach, team] = await Promise.all([getCoach(), getTeam()]);
   if (!coach) notFound();
+  const head = team.find((t) => t.is_head) ?? null;
+  const others = team.filter((t) => !t.is_head);
   const links = contactLinks(coach.contacts);
   const phoneHidden = coach.contacts.phone && !coach.contacts.show_phone;
 
@@ -16,8 +23,32 @@ export default async function GioiThieuPage() {
     <div className="grid gap-4">
       {coach.bio && (
         <section className="card">
-          <h2 className="h2">Đôi lời giới thiệu</h2>
+          <h2 className="h2">Về {coach.display_name}</h2>
           <RichText text={coach.bio} />
+        </section>
+      )}
+
+      {head && (
+        <section className="card">
+          <h2 className="h2">
+            {head.title || "Coach trưởng"}
+            <Link href="/doi-ngu" className="btn sm ghost">Cả đội ngũ{others.length ? ` (${team.length})` : ""}</Link>
+          </h2>
+          <div className="flex flex-col items-center gap-4 text-center md:flex-row md:items-start md:text-left">
+            <Avatar name={head.display_name} url={head.avatar_url} size={104} />
+            <div className="min-w-0 flex-1">
+              <b className="block text-xl">{head.display_name}</b>
+              {coachMeta(head) && <div className="text-[13px] text-muted">{coachMeta(head)}</div>}
+              {head.tagline && <p className="mt-1.5 text-[15px] text-muted">{head.tagline}</p>}
+              <div className="mt-2.5 flex flex-wrap justify-center gap-1.5 md:justify-start">
+                {head.dupr != null && <span className="pill n">DUPR {Number(head.dupr).toFixed(1)}</span>}
+                {[[head.stat_hours, "giờ dạy"], [head.stat_students, "học viên"], [head.stat_years, "năm kinh nghiệm"]]
+                  .filter(([v]) => v)
+                  .map(([v, l]) => <span key={l} className="pill n">{statText(v)} {l}</span>)}
+              </div>
+              <Link href={`/doi-ngu/${head.slug}`} className="btn sm navy mt-3">Xem hồ sơ {head.display_name}</Link>
+            </div>
+          </div>
         </section>
       )}
 
@@ -36,51 +67,7 @@ export default async function GioiThieuPage() {
         </section>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {coach.teaching_style.length > 0 && (
-          <section className="card">
-            <h2 className="h2">Phong cách giảng dạy</h2>
-            <ul className="grid gap-2.5">
-              {coach.teaching_style.map((s) => (
-                <li key={s} className="flex items-start gap-2.5">
-                  <Icon name="check" className="text-good" />
-                  <span>{s}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {coach.strengths.length > 0 && (
-          <section className="card">
-            <h2 className="h2">Điểm mạnh</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {coach.strengths.map((s) => (
-                <div key={s.title} className="soft">
-                  <b>{s.title}</b>
-                  <div className="text-[13px] text-faint">{s.text}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
-
-      {coach.experience.length > 0 && (
-        <section className="card">
-          <h2 className="h2">Kinh nghiệm</h2>
-          <div>
-            {coach.experience.map((e, i) => (
-              <div key={i} className={`flex items-start gap-3.5 py-2.5 ${i ? "divide-row" : ""}`}>
-                <div className="num w-24 flex-none font-semibold text-faint">{e.year}</div>
-                <div>
-                  <b>{e.title}</b>
-                  {e.detail && <div className="text-[13px] text-faint">{e.detail}</div>}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <ProfileSections data={coach} labels={{ style: "Phương pháp đào tạo", strengths: "Điểm mạnh", experience: "Hành trình phát triển" }} />
 
       {(links.length > 0 || phoneHidden) && (
         <section className="card">

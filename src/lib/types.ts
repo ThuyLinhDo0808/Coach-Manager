@@ -49,6 +49,33 @@ export type Coach = {
   settings?: unknown;
 };
 
+/** Hồ sơ công khai của một coach trong đội trung tâm (bảng team_profiles). */
+export type TeamProfile = {
+  id: string;
+  user_id: string | null;
+  slug: string;
+  display_name: string;
+  title: string | null;
+  tagline: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+  birth_year: number | null;
+  show_age: boolean;
+  gender: "nam" | "nu" | "khac" | null;
+  area: string | null;
+  dupr: number | null;
+  stat_hours: string;
+  stat_students: string;
+  stat_courses: string;
+  stat_years: string;
+  teaching_style: string[];
+  strengths: { title: string; text: string }[];
+  experience: { year: string; title: string; detail?: string }[];
+  is_head: boolean;
+  is_public: boolean;
+  sort: number;
+};
+
 export type Venue = {
   id: string;
   name: string;
@@ -125,7 +152,7 @@ export const LEAD_STATUSES: { value: LeadStatus; label: string }[] = [
   { value: "khong-thanh", label: "Không thành" },
 ];
 
-export type LeadOrigin = "form" | "facebook" | "zalo" | "tiktok" | "gioi-thieu" | "truc-tiep" | "khac";
+export type LeadOrigin = "form" | "facebook" | "zalo" | "tiktok" | "gioi-thieu" | "truc-tiep" | "khac" | "nexuszone";
 export const LEAD_ORIGINS: { value: LeadOrigin; label: string }[] = [
   { value: "form", label: "Form trên web" },
   { value: "facebook", label: "Facebook" },
@@ -134,6 +161,7 @@ export const LEAD_ORIGINS: { value: LeadOrigin; label: string }[] = [
   { value: "gioi-thieu", label: "Bạn giới thiệu" },
   { value: "truc-tiep", label: "Gặp trực tiếp" },
   { value: "khac", label: "Khác" },
+  { value: "nexuszone", label: "NexusZone Play" },
 ];
 
 export type Lead = {

@@ -113,6 +113,12 @@ body {
   /* ---------- khung trang công khai ---------- */
   .pub-top { height: 60px; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; box-shadow: 0 1px 0 var(--color-line); position: relative; z-index: 2; }
   .logo { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; }
+  .logo .logo-img { width: 28px; height: 28px; border-radius: 8px; object-fit: cover; }
+  .coach-card { display: flex; flex-direction: column; align-items: center; text-align: center; transition: transform 0.15s, box-shadow 0.15s; }
+  .coach-card:hover { transform: translateY(-2px); }
+  .coach-card.head { box-shadow: inset 0 0 0 2px var(--color-lime), var(--sh); }
+  .head-coach { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; padding: 10px 12px; border-radius: 16px; background: var(--color-page); transition: background 0.15s; }
+  .head-coach:hover { background: #ececf0; }
   .logo b { width: 28px; height: 28px; border-radius: 8px; background: var(--color-navy); color: var(--color-lime); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
   /* Bài giới thiệu có định dạng (RichText) */
   .rich { display: grid; gap: 12px; font-size: 15px; line-height: 1.65; color: var(--color-muted); }

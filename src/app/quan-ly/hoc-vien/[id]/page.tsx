@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { NzLinkCard } from "@/components/nz-link-card";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
@@ -150,6 +151,8 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
               );
             })}
           </section>
+
+          <NzLinkCard studentId={st.id} linkedAt={st.nz_linked_at ?? null} dupr={st.nz_dupr ?? null} duprAt={st.nz_dupr_at ?? null} canEdit={canEdit} />
 
           {canEdit && (
           <section className="card">

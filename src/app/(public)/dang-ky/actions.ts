@@ -22,7 +22,7 @@ export async function submitLead(input: LeadInput, trap: string): Promise<Submit
   const { error } = await publicClient().rpc("submit_lead", { p_coach_slug: DEFAULT_COACH_SLUG, p: parsed.data });
   if (error) {
     if (error.message.includes("rate_limited")) {
-      return { ok: false, message: "Bạn đã gửi vài lần rồi. Coach sẽ liên hệ sớm, hoặc bạn nhắn Zalo để được trả lời ngay." };
+      return { ok: false, message: "Bạn đã gửi vài lần rồi. Trung tâm sẽ liên hệ sớm, hoặc bạn nhắn Zalo để được trả lời ngay." };
     }
     console.error("submit_lead", error);
     return { ok: false, message: "Chưa gửi được, bạn thử lại sau ít phút hoặc nhắn Zalo cho coach nhé." };

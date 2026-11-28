@@ -56,7 +56,7 @@ export function LeadDetail({ lead, notes, members, courseTitle, closeHref, class
         <Row label="Khu vực" value={lead.area} />
         <Row label="Giờ rảnh" value={availabilityText(lead.availability)} />
         <Row label="Ngân sách" value={lead.budget} />
-        <Row label="Nguồn" value={[LEAD_ORIGINS.find((o) => o.value === lead.origin)?.label, lead.source].filter(Boolean).join(" · ")} />
+        <Row label="Nguồn" value={[...new Set([LEAD_ORIGINS.find((o) => o.value === lead.origin)?.label, lead.source].filter(Boolean))].join(" · ")} />
         <Row label="Ghi chú" value={lead.note} />
         {lead.lost_reason && <Row label="Lý do" value={lead.lost_reason} />}
         <div className="mt-3 flex flex-wrap gap-2">

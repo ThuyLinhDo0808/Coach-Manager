@@ -9,6 +9,8 @@ type Result = { ok: false; message: string; errors?: Record<string, string> };
 type Props = {
   courses: { id: string; title: string }[];
   preselectedCourseId: string | null;
+  /** Ghi chú điền sẵn, ví dụ khi bấm đăng ký từ hồ sơ một coach. */
+  initialNote?: string;
   submit: (input: LeadInput, trap: string) => Promise<Result>;
 };
 
@@ -39,7 +41,7 @@ function Single({ options, value, onChange, label }: { options: readonly (readon
   );
 }
 
-export function LeadForm({ courses, preselectedCourseId, submit }: Props) {
+export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: Props) {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -64,7 +66,7 @@ export function LeadForm({ courses, preselectedCourseId, submit }: Props) {
     area: "",
     budget: "",
     source: "",
-    note: "",
+    note: initialNote ?? "",
   });
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((p) => ({ ...p, [k]: v }));
 

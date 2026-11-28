@@ -1,16 +1,17 @@
-import type { Coach, Course, OpenClass, Post, Venue, Video, VideoGroup } from "./types";
+import type { Coach, Course, OpenClass, Post, TeamProfile, Venue, Video, VideoGroup } from "./types";
 
 /**
  * Nội dung MẪU, dùng khi chưa nối Supabase (chạy máy, CI) và làm dữ liệu khởi tạo.
- * Trung sẽ thay bằng nội dung thật trong database.
+ * sampleCoach là hồ sơ TRUNG TÂM (bảng coaches); hồ sơ từng coach ở sampleTeam (bảng team_profiles).
+ * Trung tâm sẽ thay bằng nội dung thật trong database.
  */
 export const sampleCoach: Coach = {
   id: "00000000-0000-0000-0000-000000000001",
   slug: "trung-muoi",
-  display_name: "Coach Trung Muối",
-  tagline: "Dạy pickleball cho người mới và người muốn nâng trình",
+  display_name: "NexusZone Academy",
+  tagline: "Trung tâm đào tạo pickleball cho người mới và người muốn nâng trình",
   bio:
-    "Nội dung mẫu: đoạn giới thiệu 300–800 chữ về Coach Trung Muối — bắt đầu chơi từ khi nào, vì sao đi dạy, đã dạy bao nhiêu học viên và điều Trung muốn mỗi học viên mang về sau khoá học.\n\nĐoạn thứ hai nói về cách dạy: chia nhỏ từng động tác, quay video để học viên tự xem lại, và luôn có bài tập về nhà ngắn.",
+    "Nội dung mẫu: giới thiệu trung tâm — thành lập khi nào, triết lý đào tạo, đội ngũ coach và điều học viên nhận được sau mỗi khoá.\n\nĐoạn thứ hai nói về cách dạy: chia nhỏ từng động tác, quay video để học viên tự xem lại, và luôn có bài tập về nhà ngắn.",
   avatar_url: null,
   cover_url: null,
   birth_year: 1995,
@@ -264,5 +265,62 @@ export const samplePosts: Post[] = [
     is_featured: false,
     published_at: "2026-11-15T03:00:00Z",
     course_id: null,
+  },
+];
+
+/** Đội ngũ coach mẫu (không đưa vào seed.sql). Coach trưởng lấy theo hồ sơ mẫu cũ. */
+export const sampleTeam: TeamProfile[] = [
+  {
+    id: "00000000-0000-0000-0000-0000000000c1",
+    user_id: null,
+    slug: "trung-muoi",
+    display_name: "Coach Trung Muối",
+    title: "Coach trưởng",
+    tagline: "Dạy pickleball cho người mới và người muốn nâng trình",
+    bio: "Nội dung mẫu: giới thiệu về Coach Trung Muối — bắt đầu chơi từ khi nào, vì sao đi dạy, đã dạy bao nhiêu học viên.",
+    avatar_url: null,
+    birth_year: 1995,
+    show_age: true,
+    gender: "nam",
+    area: "Hà Nội",
+    dupr: 4.5,
+    stat_hours: "1200",
+    stat_students: "180",
+    stat_courses: "45",
+    stat_years: "3",
+    teaching_style: ["Sửa từng động tác qua video quay tại sân", "Mỗi buổi một mục tiêu rõ ràng, có bài tập về nhà"],
+    strengths: [
+      { title: "Kỹ thuật nền", text: "Cầm vợt, tư thế, dink chắc tay từ buổi đầu" },
+      { title: "Sửa lỗi", text: "Nhìn ra lỗi và đưa bài tập sửa cụ thể" },
+    ],
+    experience: [{ year: "2025", title: "Chứng chỉ huấn luyện viên pickleball", detail: "Nội dung mẫu" }],
+    is_head: true,
+    is_public: true,
+    sort: 0,
+  },
+  {
+    id: "00000000-0000-0000-0000-0000000000c2",
+    user_id: null,
+    slug: "coach-mau",
+    display_name: "Coach mẫu",
+    title: "Coach",
+    tagline: "Chuyên lớp nhóm người mới",
+    bio: "Nội dung mẫu về coach hợp tác của trung tâm.",
+    avatar_url: null,
+    birth_year: null,
+    show_age: false,
+    gender: null,
+    area: "Hà Nội",
+    dupr: 4,
+    stat_hours: "",
+    stat_students: "",
+    stat_courses: "",
+    stat_years: "",
+    teaching_style: [],
+    strengths: [],
+    experience: [],
+    is_head: false,
+    is_public: true,
+    sort: 1,
   },
 ];

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LogoMark } from "@/components/public-shell";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { Icon } from "@/components/icon";
@@ -44,7 +45,7 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
   return (
     <>
       <header className="pub-top">
-        <span className="logo"><b>TM</b>{o.coach_name}</span>
+        <span className="logo"><LogoMark name={o.coach_name} />{o.coach_name}</span>
       </header>
       <main className="mx-auto w-full max-w-[520px] px-4 py-6">
         <div className="card" style={{ padding: 24 }}>

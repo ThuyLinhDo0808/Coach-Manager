@@ -3,16 +3,22 @@ import { Avatar } from "@/components/avatar";
 import { zaloHref } from "@/components/contact-links";
 import { Icon } from "@/components/icon";
 import { PublicTabs, StickyCta } from "@/components/public-nav";
-import { ACADEMY } from "@/lib/brand";
-import { ageFromBirthYear, statText } from "@/lib/format";
-import type { Coach } from "@/lib/types";
+import { initials, statText } from "@/lib/format";
+import type { Coach, TeamProfile } from "@/lib/types";
 
-const GENDER = { nam: "Nam", nu: "Nữ", khac: null } as const;
+/** Logo trung tâm: ảnh logo (ảnh đại diện của trung tâm) nếu có, không thì chữ viết tắt của tên. */
+export function LogoMark({ name, url }: { name: string; url?: string | null }) {
+  if (url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={url} alt="" className="logo-img" />;
+  }
+  return <b>{initials(name)}</b>;
+}
 
-export function Logo({ name }: { name: string }) {
+export function Logo({ name, url, href = "/" }: { name: string; url?: string | null; href?: string }) {
   return (
-    <Link href="/" className="logo">
-      <b>TM</b>
+    <Link href={href} className="logo">
+      <LogoMark name={name} url={url} />
       {name}
     </Link>
   );
@@ -20,27 +26,29 @@ export function Logo({ name }: { name: string }) {
 
 export function PublicShell({
   coach,
+  head,
   rating,
   children,
 }: {
+  /** Hồ sơ trung tâm (bảng coaches). */
   coach: Coach;
+  /** Coach trưởng (đại diện của trung tâm), nếu có. */
+  head: TeamProfile | null;
   rating: { average: number; count: number } | null;
   children: React.ReactNode;
 }) {
   const zalo = zaloHref(coach.contacts);
-  const age = coach.show_age ? ageFromBirthYear(coach.birth_year) : null;
-  const meta = [coach.gender ? GENDER[coach.gender] : null, age ? `${age} tuổi` : null, coach.area].filter(Boolean);
   const stats = [
     [statText(coach.stat_hours), "giờ dạy"],
     [statText(coach.stat_students), "học viên"],
     [statText(coach.stat_courses), "khoá đã dạy"],
-    [statText(coach.stat_years), "năm kinh nghiệm"],
+    [statText(coach.stat_years), "năm hoạt động"],
   ];
 
   return (
     <div className="pub-root">
       <header className="pub-top">
-        <Logo name={coach.display_name} />
+        <Logo name={coach.display_name} url={coach.avatar_url} />
         <div className="hide-m flex items-center gap-2.5">
           {zalo && (
             <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
@@ -61,9 +69,9 @@ export function PublicShell({
         <aside className="card pcard">
           <Avatar name={coach.display_name} url={coach.avatar_url} size={112} />
           <h1 className="text-[22px] font-extrabold">{coach.display_name}</h1>
-          {meta.length > 0 && <div className="mt-0.5 text-muted">{meta.join(" · ")}</div>}
+          {coach.tagline && <div className="mt-0.5 text-[14px] text-muted">{coach.tagline}</div>}
           <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-            {coach.dupr != null && <span className="pill n">DUPR {Number(coach.dupr).toFixed(1)}</span>}
+            {coach.area && <span className="pill n">{coach.area}</span>}
             {coach.accepting_students && <span className="pill good">Đang nhận học viên</span>}
           </div>
           {rating && (
@@ -81,6 +89,16 @@ export function PublicShell({
               </div>
             ))}
           </div>
+          {head && (
+            <Link href={`/doi-ngu/${head.slug}`} className="head-coach">
+              <Avatar name={head.display_name} url={head.avatar_url} size={44} />
+              <span className="min-w-0 flex-1 text-left">
+                <span className="block text-xs text-faint">{head.title || "Coach trưởng"}</span>
+                <b className="block truncate">{head.display_name}</b>
+              </span>
+              {head.dupr != null && <span className="pill n">DUPR {Number(head.dupr).toFixed(1)}</span>}
+            </Link>
+          )}
           <div className="btns grid gap-2">
             <Link href="/dang-ky" className="btn primary" style={{ height: 48 }}>
               Đăng ký học thử
@@ -98,10 +116,8 @@ export function PublicShell({
         </main>
       </div>
       <footer className="mx-auto flex max-w-[1200px] flex-col items-center gap-1 px-4 pb-28 text-center text-[13px] text-faint md:flex-row md:justify-between md:px-8 md:pb-8 md:text-left">
-        <span>© {new Date().getFullYear()} {coach.display_name} · Pickleball cho người mới và người muốn nâng trình</span>
-        <span>
-          {ACADEMY.note} <b className="font-semibold text-muted">{ACADEMY.name}</b>
-        </span>
+        <span>© {new Date().getFullYear()} {coach.display_name}{coach.tagline ? ` · ${coach.tagline}` : ""}</span>
+        {coach.area && <span>{coach.area}</span>}
       </footer>
       <StickyCta zalo={zalo} />
     </div>

@@ -57,7 +57,7 @@ export default async function LichSanPage({ searchParams }: { searchParams: Prom
         <h2 className="h2">Lớp đang tuyển</h2>
         {classes.length === 0 ? (
           <p className="text-muted">
-            Hiện chưa có lớp mở sẵn. Bạn để lại nhu cầu, coach sẽ xếp lớp theo giờ rảnh của bạn.
+            Hiện chưa có lớp mở sẵn. Bạn để lại nhu cầu, trung tâm sẽ xếp lớp theo giờ rảnh của bạn.
           </p>
         ) : (
           classes.map((c, i) => {
@@ -122,7 +122,7 @@ export default async function LichSanPage({ searchParams }: { searchParams: Prom
       <section className="card flex flex-wrap items-center justify-between gap-3 text-white" style={{ background: "var(--grad-navy)" }}>
         <div>
           <b className="text-base">Chưa thấy giờ phù hợp?</b>
-          <div className="text-[13px] text-[#b9c5da]">Điền giờ rảnh của bạn, coach sẽ xếp lớp hoặc kèm riêng.</div>
+          <div className="text-[13px] text-[#b9c5da]">Điền giờ rảnh của bạn, trung tâm sẽ xếp lớp hoặc kèm riêng.</div>
         </div>
         <Link href="/dang-ky" className="btn primary hide-m">
           Gửi nhu cầu học

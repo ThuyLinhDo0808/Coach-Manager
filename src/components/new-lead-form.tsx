@@ -26,7 +26,7 @@ export function NewLeadForm({ courses }: { courses: { id: string; title: string 
         <div className="field">
           <label htmlFor="n_origin">Nguồn</label>
           <select id="n_origin" name="origin" className="input" defaultValue="facebook">
-            {LEAD_ORIGINS.filter((o) => o.value !== "form").map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {LEAD_ORIGINS.filter((o) => o.value !== "form" && o.value !== "nexuszone").map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </div>
         <div className="field">

@@ -86,6 +86,38 @@ export const profileSchema = z.object({
   accepting_students: z.boolean(),
 });
 
+/** Hồ sơ công khai một coach của trung tâm (bảng team_profiles). */
+export const teamProfileSchema = z.object({
+  id: optId,
+  user_id: optId,
+  display_name: reqText(2, 60, "Bạn điền tên coach nhé"),
+  title: nullText(40),
+  tagline: nullText(160),
+  bio: nullText(8000),
+  avatar_url: url,
+  birth_year: optInt(1940, 2020, "Năm sinh chưa đúng"),
+  show_age: z.boolean(),
+  gender: z.preprocess((v) => (blank(v) ? null : v), z.enum(["nam", "nu", "khac"]).nullable()),
+  area: nullText(80),
+  dupr: optDec(1, 8, "DUPR nằm trong khoảng 1.0 – 8.0"),
+  stat_hours: text(20),
+  stat_students: text(20),
+  stat_courses: text(20),
+  stat_years: text(20),
+  teaching_style: lines(12, 160),
+  strengths: z
+    .array(z.object({ title: text(40), text: text(200) }))
+    .max(40)
+    .transform((a) => a.filter((s) => s.title).slice(0, 12)),
+  experience: z
+    .array(z.object({ year: text(20), title: text(160), detail: text(300).optional().default("") }))
+    .max(60)
+    .transform((a) => a.filter((e) => e.title).slice(0, 20)),
+  is_head: z.boolean(),
+  is_public: z.boolean(),
+  sort: int(0, 999, "Thứ tự là số từ 0 trở lên"),
+});
+
 export const venueSchema = z.object({
   id: optId,
   name: reqText(2, 80, "Bạn điền tên sân nhé"),
