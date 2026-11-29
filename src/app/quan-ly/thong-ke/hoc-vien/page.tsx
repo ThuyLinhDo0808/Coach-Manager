@@ -3,7 +3,7 @@ import { Bar, RangeSeg } from "@/components/range-seg";
 import { requirePerm } from "@/lib/auth";
 import { avgDuprGain, pct, retention, statRange } from "@/lib/stats";
 import { sessionsLeft } from "@/lib/teaching";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { vnDate } from "@/lib/time";
 
 export const metadata = { title: "Thống kê học viên" };
@@ -12,7 +12,7 @@ export default async function ThongKeHocVienPage({ searchParams }: { searchParam
   const sp = await searchParams;
   const session = await requirePerm("thong-ke");
   const { n, months } = statRange(sp.thang, vnDate().slice(0, 7));
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [students, enrollments, attendance, classes] = await Promise.all([t.students(), t.enrollments(), t.attendanceAll(), t.classes()]);
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
   const classOfSession = new Map(sessions.map((s) => [s.id, s.class_id]));

@@ -3,7 +3,7 @@
 @AGENTS.md
 
 Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang công khai (trung tâm, đội ngũ coach, khoá học, video, lịch & sân, bài viết, đánh giá, đăng ký học thử) và khu quản lý cho đội ngũ (tuyển sinh, lớp, buổi dạy, học viên, tài chính, chia tiền). Coach trưởng / gương mặt đại diện là Coach Trung Muối. Tên dự án / repo là "Coach Manager" (`ThuyLinhDo0808/coach-manager`, tên cũ `coach-trung-muoi`); trung tâm mặc định có mã `trung-muoi` (`NEXT_PUBLIC_DEFAULT_COACH_SLUG`).
-**Liên kết với NexusZone Play** (repo `pickleball-manager`) **qua API, không dùng chung code**: hai database riêng; máy chủ NexusZone gọi các hàm `nz_*` của database này bằng khoá máy chủ đặt trong biến môi trường trên Render (chỉ các hàm đó, xem `20261130000000_nexuszone_link.sql`). Web này vẫn chỉ dùng khoá công khai. Đổi dữ liệu trả qua các hàm `nz_*` thì phải sửa cả bên pickleball-manager (`backend/src/services/academyLink.js`).
+**Liên kết với NexusZone Play** (repo `pickleball-manager`) **qua API, không dùng chung code**: hai database riêng; máy chủ NexusZone gọi các hàm `nz_*` của database này bằng khoá máy chủ đặt trong biến môi trường trên Render (chỉ các hàm đó, xem `20261130000000_nexuszone_link.sql`). Web này vẫn chỉ dùng khoá công khai. Đổi dữ liệu trả qua các hàm `nz_*` thì phải sửa cả bên pickleball-manager (`backend/src/services/academyLink.js`). Ngoại lệ duy nhất: đăng nhập khu học viên — máy chủ NexusZone dùng Auth admin của project này để tạo / tìm tài khoản cùng email, ghi `app_metadata.nz_user_id`, tạo link đăng nhập một lần về `/hoc-vien/vao`.
 
 ## Định hướng
 - **NexusZone Academy là trung tâm đào tạo — mảng chính của web.** Trang công khai đứng tên trung tâm; Coach Trung Muối là Coach trưởng, được làm nổi bật (cột trái, tab Giới thiệu, hồ sơ riêng) vì học viên ưu tiên học thầy có tiếng.
@@ -35,6 +35,7 @@ Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang cô
 - Trước khi đẩy: `npm run lint && npm run typecheck && npm test && npm run build`.
 
 ## Cấu trúc
+- **Một web, ba khu**: học viên (`/` công khai + `/hoc-vien`, đăng nhập bằng tài khoản NexusZone, dữ liệu qua `my_portal()`), Coach (`/coach`: coach, trợ giảng), Quản lý (`/quan-ly`: Team Leader, quản lý đào tạo, cổ đông, sale). Vai trò theo khu ở `ZONES` (`src/lib/permissions.ts`); `session.roles` / `perms` chỉ gồm vai trò của khu đang mở. Trang khu Coach xuất lại trang của `src/app/quan-ly/**` — trong trang dùng chung, link viết `${session.base}/…` (hoặc `zoneBase()`), dữ liệu dạy học đọc qua `teachingFor(session)`, làm mới bằng `revalidateZones()`.
 - `src/app/(public)/(tabs)/` — các tab trang công khai (dùng chung `PublicShell`); `src/app/(public)/dang-ky/` — form nhu cầu.
 - `src/app/quan-ly/` — khu quản lý (cần đăng nhập; `src/proxy.ts` chặn sớm, RLS quyết định quyền). Mục chưa có route riêng rơi vào `[...muc]`. Server action dùng chung trong `src/app/quan-ly/_actions/`.
 - Cài đặt / Nội dung chỉ dành cho owner (`requireOwner()` trong `src/lib/owner.ts`); Thu chi / Thống kê kiểm tra `session.role === "owner"`.

@@ -1,0 +1,447 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ActionForm, Submit } from "@/components/action-form";
+import { Avatar } from "@/components/avatar";
+import { Icon, Tile } from "@/components/icon";
+import { LogoMark } from "@/components/public-shell";
+import { youtubeThumb } from "@/components/thumb";
+import { getCoach } from "@/lib/data";
+import { canReportAbsence, packageLeft, skillProgress, youtubeId } from "@/lib/portal";
+import { getPortal, requireStudent, type PortalCenter, type PortalSession } from "@/lib/student";
+import { SKILLS } from "@/lib/teaching";
+import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
+import { cancelAbsence, redeemLink, reportAbsence, studentSignOut } from "./actions";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "Khu học viên", robots: { index: false } };
+
+const TABS = [
+  ["lich", "Lịch học"],
+  ["goi", "Gói buổi"],
+  ["nhan-xet", "Nhận xét"],
+  ["ky-nang", "Kỹ năng"],
+  ["video", "Video"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+const ATT: Record<string, [string, string]> = { "co-mat": ["Có mặt", "good"], vang: ["Vắng", "bad"], "bao-nghi": ["Đã báo nghỉ", "warn"] };
+const PKG: Record<string, [string, string]> = { "dang-hoc": ["Đang học", "warn"], "tot-nghiep": ["Tốt nghiệp", "good"], nghi: ["Đã nghỉ", "n"] };
+
+export default async function HocVienPage({ searchParams }: { searchParams: Promise<{ tab?: string; tt?: string; "da-gan"?: string }> }) {
+  const sp = await searchParams;
+  const me = await requireStudent();
+  const [coach, centers] = await Promise.all([getCoach(), getPortal()]);
+  const center = centers.find((c) => c.coach_id === sp.tt) ?? centers.find((c) => c.coach_id === coach?.id) ?? centers[0];
+  const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "lich";
+  const brand = coach?.display_name ?? center?.center_name ?? "Trung tâm pickleball";
+  const href = (t: Tab) => `/hoc-vien?tab=${t}${center && centers.length > 1 ? `&tt=${center.coach_id}` : ""}`;
+
+  return (
+    <div className="min-h-screen pb-10">
+      <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-[960px] items-center justify-between gap-3 px-4">
+          <Link href="/" className="logo min-w-0">
+            <LogoMark name={brand} url={coach?.avatar_url} />
+            <span className="truncate">{brand}</span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <Avatar name={center?.student.full_name ?? me.name ?? me.email} size={32} soft />
+            <form action={studentSignOut}>
+              <button className="btn sm ghost" aria-label="Đăng xuất">
+                <Icon name="out" size={16} />
+                <span className="hide-m">Đăng xuất</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[960px] px-4 pt-4">
+        {!center ? (
+          <NotLinked linked={Boolean(me.nzUserId)} />
+        ) : (
+          <>
+            <div className="phead">
+              <div className="min-w-0">
+                <h1>
+                  <Tile icon="users" color="violet" />
+                  Chào {center.student.full_name}
+                </h1>
+                <p>
+                  Học viên {center.center_name}
+                  {center.student.dupr_current != null && ` · DUPR ${center.student.dupr_start ?? "?"} → ${center.student.dupr_current}`}
+                </p>
+              </div>
+              {centers.length > 1 && (
+                <div className="acts flex-wrap">
+                  {centers.map((c) => (
+                    <Link key={c.coach_id} href={`/hoc-vien?tab=${tab}&tt=${c.coach_id}`} className={`btn sm ${c.coach_id === center.coach_id ? "primary" : "glass"}`}>
+                      {c.center_name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            {sp["da-gan"] && (
+              <div className="mb-3 rounded-[14px] bg-goodbg px-4 py-3 text-[13px] font-semibold text-good" role="status">
+                Đã gắn tài khoản với hồ sơ học viên của bạn.
+              </div>
+            )}
+            <Summary center={center} />
+            <nav className="seg mb-4" aria-label="Mục khu học viên">
+              {TABS.map(([k, label]) => (
+                <Link key={k} href={href(k)} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} scroll={false}>
+                  {label}
+                </Link>
+              ))}
+            </nav>
+            {tab === "lich" && <Schedule center={center} />}
+            {tab === "goi" && <Packages center={center} />}
+            {tab === "nhan-xet" && <Feedback center={center} />}
+            {tab === "ky-nang" && <Skills center={center} />}
+            {tab === "video" && <Videos center={center} />}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function NotLinked({ linked }: { linked: boolean }) {
+  return (
+    <div className="mx-auto grid max-w-[520px] gap-4 pt-6">
+      <div className="card">
+        <h1 className="h2 mb-1">Gắn hồ sơ học viên</h1>
+        {linked ? (
+          <>
+            <p className="mb-4 text-muted">
+              Nhập mã liên kết trung tâm gửi cho bạn (dạng <b>NZA-XXXX-XXXX</b>) để xem lịch học, số buổi còn lại và nhận xét của coach. Chưa có mã thì nhắn trung tâm xin mã nhé.
+            </p>
+            <ActionForm action={redeemLink} className="grid gap-3">
+              <label className="field">
+                <span>Mã liên kết</span>
+                <input name="code" className="input" required autoComplete="off" autoCapitalize="characters" placeholder="NZA-XXXX-XXXX" style={{ letterSpacing: "0.06em" }} />
+              </label>
+              <Submit pendingText="Đang gắn…">Gắn hồ sơ</Submit>
+            </ActionForm>
+          </>
+        ) : (
+          <>
+            <p className="mb-4 text-muted">Tài khoản này không đăng nhập bằng NexusZone nên chưa xem được khu học viên.</p>
+            <form action={studentSignOut}>
+              <button className="btn primary">Đăng nhập lại bằng NexusZone</button>
+            </form>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Summary({ center }: { center: PortalCenter }) {
+  const now = nowMs();
+  const next = center.sessions.find((s) => new Date(s.starts_at).getTime() > now && s.status !== "huy" && s.attendance !== "bao-nghi");
+  const active = center.packages.find((p) => p.status === "dang-hoc");
+  const left = active ? packageLeft(active) : null;
+  const attended = center.sessions.filter((s) => s.attendance === "co-mat").length;
+  return (
+    <div className="kpis">
+      <div className="card kpi">
+        <div className="l">Buổi tới</div>
+        <div className="v" style={{ fontSize: next ? 22 : undefined }}>{next ? vnTime(next.starts_at) : "—"}</div>
+        <div className="s">{next ? dayLabel(vnDate(next.starts_at)) : "chưa có lịch"}</div>
+      </div>
+      <div className="card kpi">
+        <div className="l">Buổi còn lại</div>
+        <div className="v">{left ?? "—"}</div>
+        <div className="s">{active ? (active.sessions_total != null ? `trên ${active.sessions_total} buổi · ${active.class_title}` : `trả theo buổi · ${active.class_title}`) : "chưa có gói đang học"}</div>
+      </div>
+      <div className="card kpi hide-m">
+        <div className="l">Đã đi học</div>
+        <div className="v">{attended}</div>
+        <div className="s">buổi trong 60 ngày qua</div>
+      </div>
+      <div className="card kpi hide-m">
+        <div className="l">Nhận xét</div>
+        <div className="v">{center.feedback.length}</div>
+        <div className="s">từ coach</div>
+      </div>
+    </div>
+  );
+}
+
+function Schedule({ center }: { center: PortalCenter }) {
+  const now = nowMs();
+  const upcoming = center.sessions.filter((s) => new Date(s.ends_at).getTime() >= now);
+  const past = center.sessions.filter((s) => new Date(s.ends_at).getTime() < now).reverse();
+  return (
+    <div className="grid items-start gap-4 md:grid-cols-[1.4fr_1fr]">
+      <section className="card">
+        <h2 className="h2">Sắp tới</h2>
+        <p className="mb-2 text-[13px] text-muted">Báo nghỉ trước {center.notice_hours} giờ để không mất buổi (theo quy định lớp học của trung tâm).</p>
+        {upcoming.length === 0 && <p className="py-3 text-muted">Chưa có buổi nào trong 60 ngày tới.</p>}
+        {upcoming.map((s) => (
+          <SessionRow key={s.id} s={s} noticeHours={center.notice_hours} now={now} />
+        ))}
+      </section>
+      <section className="card">
+        <h2 className="h2">Đã học</h2>
+        {past.length === 0 && <p className="py-3 text-muted">Chưa có buổi nào trong 60 ngày qua.</p>}
+        {past.map((s) => {
+          const att = s.status === "huy" ? (["Buổi huỷ", "n"] as const) : s.attendance ? ATT[s.attendance] : null;
+          return (
+            <div key={s.id} className="divide-row flex items-center gap-3 py-2.5 first:border-t-0">
+              <div className="w-[52px] shrink-0 text-center">
+                <div className="text-[12px] text-faint">{dayLabel(vnDate(s.starts_at)).split(",")[0]}</div>
+                <b className="num">{vnDate(s.starts_at).slice(8, 10)}/{vnDate(s.starts_at).slice(5, 7)}</b>
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-semibold">{title(s)}</div>
+                <div className="text-[13px] text-faint">{vnTime(s.starts_at)}{s.teacher_name ? ` · ${s.teacher_name}` : ""}</div>
+              </div>
+              {att ? <span className={`pill ${att[1]}`}>{att[0]}</span> : <span className="text-faint">—</span>}
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
+}
+
+const title = (s: PortalSession) => (s.kind === "hoc-thu" ? `Học thử${s.class_title ? ` · ${s.class_title}` : ""}` : `${s.class_title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`);
+
+function SessionRow({ s, noticeHours, now }: { s: PortalSession; noticeHours: number; now: number }) {
+  const off = s.attendance === "bao-nghi";
+  const cancelled = s.status === "huy";
+  const canReport = !off && canReportAbsence(s, noticeHours, now);
+  const canUndo = off && s.by_student && new Date(s.starts_at).getTime() > now;
+  return (
+    <div className="divide-row py-3 first:border-t-0">
+      <div className="flex items-start gap-3">
+        <div className="w-[52px] shrink-0 rounded-[12px] bg-page py-1.5 text-center">
+          <div className="text-[12px] text-faint">{dayLabel(vnDate(s.starts_at)).split(",")[0]}</div>
+          <b className="num">{vnDate(s.starts_at).slice(8, 10)}/{vnDate(s.starts_at).slice(5, 7)}</b>
+        </div>
+        <div className={`min-w-0 flex-1 ${cancelled ? "opacity-60" : ""}`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <b>{vnTime(s.starts_at)}–{vnTime(s.ends_at)}</b>
+            {cancelled && <span className="pill n">Buổi huỷ</span>}
+            {off && <span className="pill warn">Đã báo nghỉ</span>}
+          </div>
+          <div className="font-semibold">{title(s)}</div>
+          <div className="text-[13px] text-muted">
+            {[s.venue_name, s.teacher_name && `Coach ${s.teacher_name}`].filter(Boolean).join(" · ") || "—"}
+          </div>
+          {s.venue_address && <div className="text-[13px] text-faint">{s.venue_address}</div>}
+          {off && s.note && <div className="mt-1 text-[13px] text-faint">Lý do: {s.note}</div>}
+        </div>
+      </div>
+      {!cancelled && (s.maps_url || canReport || canUndo) && (
+        <div className="mt-2 flex flex-wrap gap-2 pl-[64px]">
+          {s.maps_url && (
+            <a href={s.maps_url} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
+              <Icon name="map" size={14} /> Bản đồ
+            </a>
+          )}
+          {canUndo && (
+            <form action={cancelAbsence}>
+              <input type="hidden" name="session_id" value={s.id} />
+              <button className="btn sm ghost">Đi học lại</button>
+            </form>
+          )}
+          {canReport && (
+            <details className="[&[open]]:w-full">
+              <summary className="btn sm ghost inline-flex cursor-pointer list-none">Báo nghỉ buổi này</summary>
+              <ActionForm action={reportAbsence} className="mt-2 grid gap-2">
+                <input type="hidden" name="session_id" value={s.id} />
+                <input name="note" className="input" maxLength={300} placeholder="Lý do (không bắt buộc)" />
+                <Submit className="btn navy" pendingText="Đang gửi…">Gửi báo nghỉ</Submit>
+              </ActionForm>
+            </details>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Packages({ center }: { center: PortalCenter }) {
+  if (!center.packages.length) return <div className="card text-muted">Bạn chưa có gói học nào ở trung tâm.</div>;
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {center.packages.map((p) => {
+        const left = packageLeft(p);
+        const pct = p.sessions_total ? Math.min(100, Math.round((p.used / p.sessions_total) * 100)) : 0;
+        const st = PKG[p.status] ?? [p.status, "n"];
+        return (
+          <div key={p.enrollment_id} className="card">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="h3 min-w-0">{p.class_title}</h3>
+              <span className={`pill ${st[1]}`}>{st[0]}</span>
+            </div>
+            {p.sessions_total != null ? (
+              <>
+                <div className="mt-3 flex items-end justify-between">
+                  <div>
+                    <div className="num text-[28px] font-extrabold leading-none">{left}</div>
+                    <div className="text-[13px] text-muted">buổi còn lại</div>
+                  </div>
+                  <div className="num text-right text-[13px] text-muted">Đã học {p.used}/{p.sessions_total}</div>
+                </div>
+                <div className="mt-3 h-2 overflow-hidden rounded-full bg-page" role="progressbar" aria-valuenow={p.used} aria-valuemin={0} aria-valuemax={p.sessions_total} aria-label="Số buổi đã học">
+                  <div className="h-full rounded-full bg-navy" style={{ width: `${pct}%` }} />
+                </div>
+              </>
+            ) : (
+              <p className="mt-3 text-muted">Trả theo buổi · đã học {p.used} buổi.</p>
+            )}
+            {p.final_dupr != null && <p className="mt-3 text-[13px] text-muted">DUPR khi tốt nghiệp: <b className="text-ink">{p.final_dupr}</b></p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function Feedback({ center }: { center: PortalCenter }) {
+  if (!center.feedback.length) return <div className="card text-muted">Chưa có nhận xét nào. Sau mỗi buổi, coach sẽ ghi nhận xét cho bạn ở đây.</div>;
+  return (
+    <div className="grid gap-3">
+      {center.feedback.map((f) => {
+        const yt = youtubeId(f.video_url);
+        return (
+          <article key={f.session_id} className="card">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="h3">{f.class_title ?? "Buổi học"}{f.seq ? ` · buổi ${f.seq}` : ""}</h3>
+              <span className="text-[13px] text-faint">{dayLabel(vnDate(f.starts_at))}{f.teacher_name ? ` · Coach ${f.teacher_name}` : ""}</span>
+            </div>
+            {SKILLS.some(([k]) => f.scores?.[k]) && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {SKILLS.filter(([k]) => f.scores?.[k]).map(([k, label]) => (
+                  <span key={k} className="chip">{label} <b className="num">{f.scores[k]}/5</b></span>
+                ))}
+              </div>
+            )}
+            {f.comment && <p className="mt-2 whitespace-pre-line">{f.comment}</p>}
+            {(f.video_url || f.homework) && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {f.video_url && (
+                  <a href={f.video_url} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
+                    <Icon name="play" size={14} /> {yt ? "Video buổi học" : "Mở video buổi học"}
+                  </a>
+                )}
+                {f.homework?.youtube_id && (
+                  <a href={`https://www.youtube.com/watch?v=${f.homework.youtube_id}`} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
+                    <Icon name="video" size={14} /> Bài tập: {f.homework.title}
+                  </a>
+                )}
+              </div>
+            )}
+          </article>
+        );
+      })}
+    </div>
+  );
+}
+
+function Skills({ center }: { center: PortalCenter }) {
+  const rows = skillProgress(center.feedback);
+  const { dupr_start: start, dupr_current: cur } = center.student;
+  const hasScores = rows.some((r) => r.latest != null);
+  return (
+    <div className="grid items-start gap-4 md:grid-cols-[1fr_1.4fr]">
+      <section className="card">
+        <h2 className="h2">DUPR</h2>
+        {cur != null || start != null ? (
+          <div className="flex items-end gap-3">
+            <div>
+              <div className="text-[13px] text-muted">Lúc vào học</div>
+              <div className="num text-[22px] font-bold">{start ?? "—"}</div>
+            </div>
+            <Icon name="right" size={18} className="mb-2 text-faint" />
+            <div>
+              <div className="text-[13px] text-muted">Hiện tại</div>
+              <div className="num text-[28px] font-extrabold">{cur ?? "—"}</div>
+            </div>
+            {start != null && cur != null && cur !== start && (
+              <span className={`pill ${cur > start ? "good" : "n"} mb-2`}>{cur > start ? "+" : ""}{Math.round((cur - start) * 100) / 100}</span>
+            )}
+          </div>
+        ) : (
+          <p className="text-muted">Chưa có DUPR. Điểm DUPR trên NexusZone sẽ tự cập nhật về đây.</p>
+        )}
+      </section>
+      <section className="card">
+        <h2 className="h2">Kỹ năng theo nhận xét của coach</h2>
+        {!hasScores ? (
+          <p className="text-muted">Chưa có điểm kỹ năng. Coach chấm 1–5 cho từng kỹ năng sau mỗi buổi.</p>
+        ) : (
+          <div className="grid gap-3.5">
+            {rows.map((r) => (
+              <div key={r.key}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <b>{r.label}</b>
+                  <span className="num text-[13px] text-muted">
+                    {r.latest != null ? <>{r.first !== r.latest && <>{r.first} → </>}<b className="text-ink">{r.latest}/5</b></> : "—"}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex gap-1" aria-hidden>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span key={n} className="h-2 flex-1 rounded-full" style={{ background: r.latest != null && n <= r.latest ? "var(--color-navy)" : "#e8e8ed" }} />
+                  ))}
+                </div>
+                {r.points.length > 1 && <div className="mt-1 text-[12px] text-faint">{r.points.length} lần chấm: {r.points.join(" · ")}</div>}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function Videos({ center }: { center: PortalCenter }) {
+  const own = center.feedback.filter((f) => f.video_url);
+  if (!center.videos.length && !own.length) return <div className="card text-muted">Chưa có video riêng cho học viên.</div>;
+  return (
+    <div className="grid gap-4">
+      {own.length > 0 && (
+        <section className="card">
+          <h2 className="h2">Video buổi học của bạn</h2>
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+            {own.map((f) => {
+              const yt = youtubeId(f.video_url);
+              return (
+                <a key={f.session_id} href={f.video_url!} target="_blank" rel="noopener noreferrer" className="block min-w-0">
+                  {yt ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={youtubeThumb(yt)} alt="" className="aspect-video w-full rounded-[14px] object-cover" loading="lazy" />
+                  ) : (
+                    <div className="grid aspect-video w-full place-items-center rounded-[14px] bg-page text-faint"><Icon name="play" /></div>
+                  )}
+                  <div className="mt-1.5 truncate font-semibold">{f.class_title ?? "Buổi học"}{f.seq ? ` · buổi ${f.seq}` : ""}</div>
+                  <div className="text-[13px] text-faint">{dayLabel(vnDate(f.starts_at))}</div>
+                </a>
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {center.videos.length > 0 && (
+        <section className="card">
+          <h2 className="h2">Bài học dành cho học viên</h2>
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3">
+            {center.videos.map((v) => (
+              <a key={v.id} href={`https://www.youtube.com/watch?v=${v.youtube_id}`} target="_blank" rel="noopener noreferrer" className="block min-w-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={youtubeThumb(v.youtube_id)} alt="" className="aspect-video w-full rounded-[14px] object-cover" loading="lazy" />
+                <div className="mt-1.5 line-clamp-2 font-semibold">{v.title}</div>
+                <div className="text-[13px] text-faint">{[v.level, v.duration_text].filter(Boolean).join(" · ") || "—"}</div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

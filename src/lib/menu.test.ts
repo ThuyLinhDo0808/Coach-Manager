@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { activeChild, menuFor, MENU } from "./menu";
-import { permsFor } from "./permissions";
+import { activeChild, COACH_MENU, menuFor, MENU } from "./menu";
+import { permsFor, rolesInZone, zonesFor } from "./permissions";
 
 describe("menu", () => {
   it("mục con đang mở: trang chi tiết và tiền tố dài nhất", () => {
@@ -29,5 +29,21 @@ describe("menu", () => {
   it("Team Leader thấy mọi nhóm", () => {
     const perms = permsFor(["chu"]);
     expect(menuFor((p) => perms.includes(p)).length).toBe(MENU.length);
+  });
+  it("khu Coach: mục con đang mở và menu của trợ giảng", () => {
+    expect(activeChild("/coach", COACH_MENU)?.child.label).toBe("Hôm nay");
+    expect(activeChild("/coach/lich-day/123e4567-e89b-12d3-a456-426614174000", COACH_MENU)?.group.key).toBe("lich");
+    expect(activeChild("/coach/hoc-vien/123e4567-e89b-12d3-a456-426614174000", COACH_MENU)?.child.label).toBe("Học viên lớp tôi");
+    const perms = permsFor(["tro-giang"]);
+    const keys = menuFor((p) => perms.includes(p), COACH_MENU).map((g) => g.key);
+    expect(keys).toEqual(["tong-quan", "lich", "tai-chinh"]);
+  });
+  it("chia khu theo vai trò: trợ giảng vào Coach, sale vào Quản lý, Team Leader kiêm coach vào cả hai", () => {
+    expect(zonesFor(["tro-giang"]).map((z) => z.value)).toEqual(["coach"]);
+    expect(zonesFor(["sale"]).map((z) => z.value)).toEqual(["quan-ly"]);
+    expect(zonesFor(["chu", "coach"]).map((z) => z.value)).toEqual(["quan-ly", "coach"]);
+    expect(rolesInZone(["chu", "coach"], "coach")).toEqual(["coach"]);
+    const salePerms = permsFor(rolesInZone(["sale", "coach"], "quan-ly"));
+    expect(menuFor((p) => salePerms.includes(p)).map((g) => g.key)).toEqual(["tong-quan", "tuyen-sinh", "tai-chinh"]);
   });
 });

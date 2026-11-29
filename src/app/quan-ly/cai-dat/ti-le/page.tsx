@@ -4,7 +4,7 @@ import { dong } from "@/lib/money";
 import { requireOwner } from "@/lib/owner";
 import { DEFAULT_RULE, PARTY_LABEL, pct, splitAmount, type SplitRule } from "@/lib/split";
 import { splitDb } from "@/lib/split-data";
-import { peopleOf, teachingDb } from "@/lib/teaching-data";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate } from "@/lib/time";
 
 export const metadata = { title: "Tỉ lệ chia & cổ đông" };
@@ -20,7 +20,7 @@ const PARTS: { key: keyof Omit<SplitRule, "shareholders">; label: string; hint: 
 export default async function TiLePage({ searchParams }: { searchParams: Promise<{ loi?: string; "da-luu"?: string }> }) {
   const session = await requireOwner();
   const sp = await searchParams;
-  const [rules, members] = await Promise.all([(await splitDb(session.coach.id)).rules(), (await teachingDb(session.coach.id)).members()]);
+  const [rules, members] = await Promise.all([(await splitDb(session.coach.id)).rules(), (await teachingFor(session)).members()]);
   const people = peopleOf(members);
   const today = vnDate();
   const current = rules.find((r) => r.effective_from <= today) ?? rules[rules.length - 1] ?? null;

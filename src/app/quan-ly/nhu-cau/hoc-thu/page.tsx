@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { getLeads } from "@/lib/admin-data";
 import { requirePerm } from "@/lib/auth";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { addDays, dayLabel, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Học thử" };
@@ -10,7 +10,7 @@ export const metadata = { title: "Học thử" };
 // Buổi học thử: đặt từ chi tiết nhu cầu (Hẹn học thử). Sau buổi, mở nhu cầu để chốt hoặc ghi chú.
 export default async function HocThuPage() {
   const session = await requirePerm("tuyen-sinh");
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const today = vnDate();
   const [sessions, leads, venues] = await Promise.all([
     t.sessionsBetween(vnIso(addDays(today, -30), "00:00"), vnIso(addDays(today, 60), "00:00")),

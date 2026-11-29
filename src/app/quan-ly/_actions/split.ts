@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requirePerm } from "@/lib/auth";
 import { requireOwner } from "@/lib/owner";
@@ -26,7 +27,7 @@ export async function saveSplitRule(form: FormData) {
     console.error("saveSplitRule", error);
     redirect(`${TI_LE}?loi=${encodeURIComponent("Chưa lưu được tỉ lệ, bạn thử lại nhé.")}#moi`);
   }
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   redirect(`${TI_LE}?da-luu=1`);
 }
 
@@ -39,7 +40,7 @@ export async function deleteSplitRule(form: FormData) {
     const { error } = await db.from("split_rules").delete().eq("coach_id", session.coach.id).eq("id", String(form.get("id")));
     if (error) throw error;
   }
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   redirect(TI_LE);
 }
 
@@ -93,7 +94,7 @@ export async function closeMonth(form: FormData) {
     console.error("closeMonth", error);
     back(`${CHIA}?thang=${month}`, error.message.includes("month_already_closed") ? "Tháng này đã chốt rồi." : error.message.includes("month_invalid") ? "Chưa chốt được tháng chưa tới." : "Chưa chốt được tháng, bạn thử lại nhé.");
   }
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   redirect(`${CHI_TRA}?thang=${month}`);
 }
 
@@ -132,7 +133,7 @@ export async function markPayout(form: FormData) {
     console.error("markPayout", error);
     back(`${CHI_TRA}?thang=${month}`, "Chưa lưu được, bạn thử lại nhé.");
   }
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   redirect(`${CHI_TRA}?thang=${month}`);
 }
 

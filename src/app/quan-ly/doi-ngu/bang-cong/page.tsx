@@ -3,7 +3,7 @@ import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { isMonth, monthRange, shiftMonth } from "@/lib/money";
 import { roleLabel } from "@/lib/permissions";
-import { peopleOf, teachingDb } from "@/lib/teaching-data";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { vnDate, vnIso } from "@/lib/time";
 
 export const metadata = { title: "Bảng công" };
@@ -14,7 +14,7 @@ export default async function BangCongPage({ searchParams }: { searchParams: Pro
   const session = await requirePerm("bang-cong");
   const month = isMonth(sp.thang) ? sp.thang : vnDate().slice(0, 7);
   const { from, to } = monthRange(month);
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [sessions, classes, members] = await Promise.all([t.sessionsBetween(vnIso(from, "00:00"), vnIso(to, "00:00")), t.classes(), t.members()]);
   const people = peopleOf(members);
   const done = sessions.filter((s) => s.status === "da-day");

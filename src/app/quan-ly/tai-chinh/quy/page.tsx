@@ -3,7 +3,7 @@ import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { dong } from "@/lib/money";
 import { EXPENSE_FUND, EXPENSE_LABEL, FUND_HINT, FUND_LABEL, payoutDb, type ExpenseCategory, type FundKey } from "@/lib/split-data";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate } from "@/lib/time";
 
 export const metadata = { title: "Các quỹ" };
@@ -17,7 +17,7 @@ export default async function QuyPage({ searchParams }: { searchParams: Promise<
   const isOwner = session.roles.includes("chu");
   const p = await payoutDb(session.coach.id);
   const [balances, expenses] = await Promise.all([p.fundBalances(), p.fundExpenses()]);
-  const classes = isOwner ? await (await teachingDb(session.coach.id)).classes() : [];
+  const classes = isOwner ? await (await teachingFor(session)).classes() : [];
   const proofs = await p.proofUrls(expenses.map((e) => e.proof_path));
   const filter = FUNDS.includes(sp.quy as FundKey) ? (sp.quy as FundKey) : null;
   const shown = filter ? expenses.filter((e) => e.fund === filter) : expenses;

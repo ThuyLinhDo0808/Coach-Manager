@@ -5,7 +5,7 @@ import { requirePerm } from "@/lib/auth";
 import { dong, isMonth, monthRange, shiftMonth } from "@/lib/money";
 import { PARTY_LABEL, type PartyKind } from "@/lib/split";
 import { splitDb } from "@/lib/split-data";
-import { peopleOf, teachingDb } from "@/lib/teaching-data";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { dmy, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Chia tiền tháng" };
@@ -18,7 +18,7 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
   const month = isMonth(sp.thang) ? sp.thang : vnDate().slice(0, 7);
   const [y, mm] = month.split("-");
   const s = await splitDb(session.coach.id);
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const { from, to } = monthRange(month);
   const [entries, closed, sessions, classes, members] = await Promise.all([
     s.entriesOfMonth(month), s.closedMonths(), t.sessionsBetween(vnIso(from, "00:00"), vnIso(to, "00:00")), t.classes(), t.members(),

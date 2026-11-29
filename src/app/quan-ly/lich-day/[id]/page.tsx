@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon";
 import { markAttendance, updateSession } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { type AttendanceStatus } from "@/lib/teaching";
-import { peopleOf, teachingDb, withRole } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { dayLabel, vnDate, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Buổi học" };
@@ -22,7 +22,8 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const sp = await searchParams;
   const session = await requirePerm("diem-danh", "lich-trung-tam");
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const s = await t.sessionById(id);
   if (!s) notFound();
   const [cls, venues, attendance, feedback, videos] = await Promise.all([
@@ -61,7 +62,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             <Icon name="map" size={16} /> Bản đồ
           </a>
         )}
-        {canReschedule && <Link href={`/quan-ly/lich-day/${id}?sua=1#sua`} className="btn sm glass">Dời / sửa</Link>}
+        {canReschedule && <Link href={`${Z}/lich-day/${id}?sua=1#sua`} className="btn sm glass">Dời / sửa</Link>}
       </PageHead>
 
       {sp.sua && canReschedule && (
@@ -79,7 +80,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
           </div>
           <div className="flex gap-2">
             <button className="btn navy flex-1">Lưu</button>
-            <Link href={`/quan-ly/lich-day/${id}`} className="btn ghost">Đóng</Link>
+            <Link href={`${Z}/lich-day/${id}`} className="btn ghost">Đóng</Link>
           </div>
         </form>
       )}
@@ -129,8 +130,8 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
                 <button className="btn sm ghost">Mở lại buổi</button>
               </form>
             )}
-            {s.lead_id && <Link href={`/quan-ly/nhu-cau?id=${s.lead_id}#chi-tiet`} className="btn sm ghost">Xem nhu cầu</Link>}
-            {cls && <Link href={`/quan-ly/khoa-hoc/${cls.id}`} className="btn sm ghost">Xem lớp</Link>}
+            {s.lead_id && session.perms.includes("tuyen-sinh") && <Link href={`${Z}/nhu-cau?id=${s.lead_id}#chi-tiet`} className="btn sm ghost">Xem nhu cầu</Link>}
+            {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm ghost">Xem lớp</Link>}
           </div>
         </section>
 
@@ -156,12 +157,14 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             const r = roster.find((x) => x.student_id === st.id);
             const left = r?.sessions_total != null ? Math.max(r.sessions_total - r.used, 0) : null;
             const cur = attOf(st.id);
+            const self = attendance.find((a) => a.student_id === st.id && a.by_student && a.status === "bao-nghi");
             return (
               <div key={st.id} className="divide-row flex flex-wrap items-center gap-2.5 py-3">
                 <Avatar name={st.full_name} soft />
-                <Link href={canSeeStudents ? `/quan-ly/hoc-vien/${st.id}` : "#"} className="min-w-[120px] flex-1">
+                <Link href={canSeeStudents ? `${Z}/hoc-vien/${st.id}` : "#"} className="min-w-[120px] flex-1">
                   <b>{st.full_name}</b>
                   <div className="text-[13px] text-faint">{left != null ? `Còn ${left} buổi` : "Trả theo buổi"}</div>
+                  {self && <div className="text-[13px] font-semibold text-warn">Tự báo nghỉ{self.note ? `: ${self.note}` : ""}</div>}
                 </Link>
                 <div className="flex gap-1.5">
                   {ATT.map((a) => (
@@ -190,7 +193,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
           {fbTargets.length > 1 && (
             <div className="mb-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {fbTargets.map((st) => (
-                <Link key={st.id} href={`/quan-ly/lich-day/${id}?hv=${st.id}#nhan-xet`} scroll={false} className={`chip ${st.id === current.id ? "on" : ""}`}>
+                <Link key={st.id} href={`${Z}/lich-day/${id}?hv=${st.id}#nhan-xet`} scroll={false} className={`chip ${st.id === current.id ? "on" : ""}`}>
                   {fbOf(st.id) && <Icon name="check" size={14} />}
                   {st.full_name}
                 </Link>

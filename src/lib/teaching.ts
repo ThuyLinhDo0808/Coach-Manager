@@ -99,7 +99,7 @@ export type Enrollment = {
 };
 
 export type AttendanceStatus = "co-mat" | "vang" | "bao-nghi";
-export type Attendance = { session_id: string; student_id: string; status: AttendanceStatus };
+export type Attendance = { session_id: string; student_id: string; status: AttendanceStatus; note?: string | null; by_student?: boolean };
 
 export const SKILLS = [
   ["giao_bong", "Giao bóng"],

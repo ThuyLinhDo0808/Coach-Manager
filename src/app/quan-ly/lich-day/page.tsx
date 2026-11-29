@@ -3,7 +3,7 @@ import { PageHead } from "@/components/admin-shell";
 import { Icon } from "@/components/icon";
 import { CalendarLegend, sessionEvent, WeekCalendar, type CalEvent } from "@/components/week-calendar";
 import { requirePerm } from "@/lib/auth";
-import { peopleOf, teachingDb, withRole } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, dmy, isDate, vnDate, vnIso, weekdayOf, weekStart } from "@/lib/time";
 
 export const metadata = { title: "Lịch trung tâm" };
@@ -13,7 +13,7 @@ const hourOf = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60
 export default async function LichDayPage({ searchParams }: { searchParams: Promise<{ tuan?: string; san?: string; ngay?: string; coach?: string }> }) {
   const sp = await searchParams;
   const session = await requirePerm("lich-trung-tam");
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const today = vnDate();
   const ws = weekStart(isDate(sp.tuan) ? sp.tuan : today);
   const we = addDays(ws, 7);

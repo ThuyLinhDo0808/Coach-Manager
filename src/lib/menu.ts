@@ -1,5 +1,5 @@
 import type { IconName } from "@/components/icon";
-import type { Perm } from "@/lib/permissions";
+import type { Perm, Zone } from "@/lib/permissions";
 
 // Khung menu khu quản lý: 3 nhóm nhãn, mỗi mục có mục con.
 // Mục con không có `href` là chưa có trang: menu hiện "Sắp có", không có link.
@@ -123,6 +123,46 @@ export const MENU: MenuGroup[] = [
   },
 ];
 
+// ── Khu Coach (/coach): coach và trợ giảng — chỉ phần việc của mình. ───────────────────
+const C = "/coach";
+
+export const COACH_SECTIONS = [
+  { key: "hang-ngay", label: "Dạy học" },
+  { key: "kinh-doanh", label: "Tiền của tôi" },
+] as const;
+
+export const COACH_MENU: MenuGroup[] = [
+  {
+    key: "tong-quan", label: "Tổng quan", icon: "home", color: "blue", section: "hang-ngay",
+    children: [{ label: "Hôm nay", href: C, perm: "tong-quan" }],
+  },
+  {
+    key: "lich", label: "Lịch dạy", short: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
+    children: [
+      { label: "Lịch của tôi", href: `${C}/lich-day/cua-toi`, perm: "lich-cua-toi" },
+      { label: "Điểm danh & nhận xét", href: `${C}/lich-day/diem-danh`, perm: "diem-danh", also: new RegExp(`^${C}/lich-day/${UUID}`) },
+    ],
+  },
+  {
+    key: "hoc-vien", label: "Học viên", icon: "users", color: "violet", section: "hang-ngay",
+    children: [{ label: "Học viên lớp tôi", href: `${C}/hoc-vien`, perm: "hoc-vien", also: new RegExp(`^${C}/hoc-vien/${UUID}`) }],
+  },
+  {
+    key: "lop", label: "Lớp của tôi", short: "Lớp", icon: "book", color: "indigo", section: "hang-ngay",
+    children: [{ label: "Lớp", href: `${C}/khoa-hoc`, perm: "lop", also: new RegExp(`^${C}/khoa-hoc/${UUID}`) }],
+  },
+  {
+    key: "tai-chinh", label: "Thu nhập", icon: "wallet", color: "emerald", section: "kinh-doanh",
+    children: [
+      { label: "Thu nhập của tôi", href: `${C}/thu-nhap`, perm: "thu-nhap" },
+      { label: "Trợ giảng", href: `${C}/tai-chinh/tro-giang`, perm: "tro-giang-bang" },
+    ],
+  },
+];
+
+export const menuOf = (zone: Zone) => (zone === "coach" ? COACH_MENU : MENU);
+export const sectionsOf = (zone: Zone): readonly { key: string; label: string }[] => (zone === "coach" ? COACH_SECTIONS : SECTIONS);
+
 /** Mục con đang mở: khớp `also`, nếu không thì tiền tố dài nhất. */
 export function activeChild(pathname: string, menu: MenuGroup[] = MENU): { group: MenuGroup; child: MenuChild } | null {
   let best: { group: MenuGroup; child: MenuChild; score: number } | null = null;
@@ -132,7 +172,7 @@ export function activeChild(pathname: string, menu: MenuGroup[] = MENU): { group
       let score = -1;
       if (child.also?.test(pathname)) score = 10_000;
       else if (pathname === child.href) score = 5_000 + child.href.length;
-      else if (child.href !== Q && pathname.startsWith(child.href + "/")) score = child.href.length;
+      else if (child.href.lastIndexOf("/") > 0 && pathname.startsWith(child.href + "/")) score = child.href.length;
       if (score > (best?.score ?? -1)) best = { group, child, score };
     }
   }

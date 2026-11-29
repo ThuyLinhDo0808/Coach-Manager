@@ -5,7 +5,7 @@ import { requirePerm } from "@/lib/auth";
 import { dong, monthRange } from "@/lib/money";
 import { reportDb } from "@/lib/split-data";
 import { countBy, funnel, pct, statRange } from "@/lib/stats";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { vnDate, vnIso } from "@/lib/time";
 import { LEAD_ORIGINS } from "@/lib/types";
 
@@ -17,7 +17,7 @@ export default async function ThongKeTuyenSinhPage({ searchParams }: { searchPar
   const { n, first, last } = statRange(sp.thang, vnDate().slice(0, 7));
   const fromIso = vnIso(`${first}-01`, "00:00");
   const toIso = vnIso(monthRange(last).to, "00:00");
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [allLeads, members, allSessionsEver, enrollments, saleEntries] = await Promise.all([
     getLeads(session.coach.id), getMembers(session.coach.id), t.sessionsBetween("2000-01-01T00:00:00Z", toIso), t.enrollments(),
     (await reportDb(session.coach.id)).entriesOfKind("sale", first, last),

@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { can, requirePerm, requireSession } from "@/lib/auth";
+import { zoneBase } from "@/lib/zone";
 import type { Perm } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/format";
 import { serverClient } from "@/lib/supabase/server";
@@ -27,7 +29,7 @@ async function ctx(...perms: Perm[]) {
   return { session, coachId: session.coach.id, db: await serverClient() };
 }
 const refresh = () => {
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   revalidatePath("/lich-san");
   revalidatePath("/khoa-hoc", "layout");
 };
@@ -88,7 +90,7 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
     if (e2) console.error("createClass sessions", e2);
   }
   refresh();
-  redirect(`/quan-ly/khoa-hoc/${cls.id}`);
+  redirect(`${await zoneBase()}/khoa-hoc/${cls.id}`);
 }
 
 export async function updateClass(f: FormData) {
@@ -162,7 +164,7 @@ export async function addSession(_p: FormState, f: FormData): Promise<FormState>
     });
   }
   refresh();
-  if (leadId) redirect(`/quan-ly/nhu-cau?id=${leadId}#chi-tiet`);
+  if (leadId) redirect(`${await zoneBase()}/nhu-cau?id=${leadId}#chi-tiet`);
   return { ok: true, message: "Đã thêm buổi" };
 }
 
@@ -212,7 +214,7 @@ export async function markAttendance(f: FormData) {
       .upsert({ session_id: sessionId, student_id: studentId, coach_id: coachId, status, marked_by: session.userId, marked_at: new Date().toISOString() });
     if (error) throw error;
   }
-  revalidatePath(`/quan-ly/lich-day/${sessionId}`);
+  revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
 }
 
 export async function saveFeedback(_p: FormState, f: FormData): Promise<FormState> {
@@ -244,9 +246,9 @@ export async function saveFeedback(_p: FormState, f: FormData): Promise<FormStat
     console.error("saveFeedback", error);
     return { message: "Chưa lưu được nhận xét." };
   }
-  revalidatePath(`/quan-ly/lich-day/${sessionId}`);
+  revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
   const next = opt(f, "next_student");
-  redirect(`/quan-ly/lich-day/${sessionId}${next ? `?hv=${next}` : "?xong=1"}#nhan-xet`);
+  redirect(`${await zoneBase()}/lich-day/${sessionId}${next ? `?hv=${next}` : "?xong=1"}#nhan-xet`);
 }
 
 // ---------------------------------------------------------------- học viên
@@ -280,7 +282,7 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
   const classId = opt(f, "class_id");
   if (classId) await enrollInternal(db, coachId, classId, data.id, opt(f, "closer_id") ?? me.userId);
   refresh();
-  redirect(classId ? `/quan-ly/khoa-hoc/${classId}` : `/quan-ly/hoc-vien/${data.id}`);
+  redirect(`${await zoneBase()}${classId ? `/khoa-hoc/${classId}` : `/hoc-vien/${data.id}`}`);
 }
 
 type Db = Awaited<ReturnType<typeof serverClient>>;
@@ -397,7 +399,7 @@ export async function graduate(_p: FormState, f: FormData): Promise<FormState> {
     .eq("id", studentId)
     .eq("coach_id", coachId);
   refresh();
-  redirect(`/quan-ly/hoc-vien/${studentId}?chung_nhan=${enrollmentId}#chung-nhan`);
+  redirect(`${await zoneBase()}/hoc-vien/${studentId}?chung_nhan=${enrollmentId}#chung-nhan`);
 }
 
 export async function markBirthdayGift(f: FormData) {
@@ -405,7 +407,7 @@ export async function markBirthdayGift(f: FormData) {
   const year = Number(str(f, "year"));
   const { error } = await db.from("students").update({ birthday_gift_year: f.get("undo") ? null : year }).eq("id", str(f, "id")).eq("coach_id", coachId);
   if (error) throw error;
-  revalidatePath("/quan-ly");
+  revalidateZones();
 }
 
 // ---------------------------------------------------------------- giờ rảnh
@@ -440,7 +442,7 @@ export async function closeLead(f: FormData) {
   const { data, error } = await db.rpc("close_lead", { p_lead: leadId, p_class: opt(f, "class_id"), p_price: int(f, "price"), p_closer: closer });
   if (error) throw error;
   refresh();
-  redirect(`/quan-ly/hoc-vien/${data}`);
+  redirect(`${await zoneBase()}/hoc-vien/${data}`);
 }
 
 // ---------------------------------------------------------------- liên kết NexusZone Play

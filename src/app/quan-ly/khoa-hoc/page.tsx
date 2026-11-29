@@ -5,14 +5,15 @@ import { Icon } from "@/components/icon";
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { CLASS_STATUSES, type ClassStatus } from "@/lib/teaching";
-import { peopleOf, teachingDb, withRole } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 
 export const metadata = { title: "Lớp" };
 
 export default async function KhoaHocLopPage({ searchParams }: { searchParams: Promise<{ tt?: string; them?: string }> }) {
   const sp = await searchParams;
   const session = await requirePerm("lop");
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const [classes, venues, courses, enrollments, members] = await Promise.all([t.classes(), t.venues(), t.courses(), t.enrollments(), t.members()]);
   const people = peopleOf(members);
   const canEdit = session.perms.includes("lop-sua");
@@ -33,7 +34,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
     <>
       <PageHead icon="book" color="indigo" title="Lớp" sub={`${count("dang-dien-ra")} lớp đang diễn ra · ${count("sap-dien-ra")} sắp diễn ra`}>
         {canEdit && (
-          <Link href="/quan-ly/khoa-hoc?them=1" className="btn primary">
+          <Link href={`${Z}/khoa-hoc?them=1`} className="btn primary">
             <Icon name="plus" /> Tạo lịch học
           </Link>
         )}
@@ -51,7 +52,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
 
       <div className="seg mb-3.5">
         {tabs.map(([v, l, n]) => (
-          <Link key={v} href={`/quan-ly/khoa-hoc?tt=${v}`} className={(isRecruitTab ? "tuyen" : tab) === v ? "on" : ""}>
+          <Link key={v} href={`${Z}/khoa-hoc?tt=${v}`} className={(isRecruitTab ? "tuyen" : tab) === v ? "on" : ""}>
             {l} {n}
           </Link>
         ))}
@@ -69,7 +70,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
             const enrolled = enrollments.filter((e) => e.class_id === c.id && e.status === "dang-hoc").length;
             const venue = venues.find((v) => v.id === c.venue_id)?.name;
             return (
-              <Link key={c.id} href={`/quan-ly/khoa-hoc/${c.id}`} className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] px-3 py-3 hover:bg-page ${i ? "divide-row" : ""}`}>
+              <Link key={c.id} href={`${Z}/khoa-hoc/${c.id}`} className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] px-3 py-3 hover:bg-page ${i ? "divide-row" : ""}`}>
                 <div className="min-w-[180px] flex-1">
                   <b>{c.title}</b>
                   <div className="text-[13px] text-faint">

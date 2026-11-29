@@ -7,7 +7,7 @@ import { getLeads, getMembers } from "@/lib/admin-data";
 import { requirePerm } from "@/lib/auth";
 import { studentDebts, categoryLabel, dong, isMonth, LEDGER_CATEGORIES, monthRange, profitByClass, shiftMonth, totals, trieu } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate } from "@/lib/time";
 import { ROLE_LABEL } from "@/lib/types";
 
@@ -30,7 +30,7 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
   const prev = shiftMonth(month, -1);
   const tab = TABS.some(([v]) => v === sp.tab) ? sp.tab! : "so";
   const m = await moneyDb(session.coach.id);
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const { from, to } = monthRange(month);
   const [rows, prevRows, open, classes, students, enrollments, allLedger, members, leads] = await Promise.all([
     m.ledgerBetween(from, to), m.ledgerBetween(monthRange(prev).from, from), m.offersOpen(), t.classes(), t.students(), t.enrollments(),

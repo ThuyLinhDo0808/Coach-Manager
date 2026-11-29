@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requirePerm } from "@/lib/auth";
 import { LEDGER_CATEGORIES, memoCode, offerAmounts } from "@/lib/money";
@@ -63,7 +64,7 @@ export async function createOffer(_p: FormState, f: FormData): Promise<FormState
     coach_id: session.coach.id, lead_id: leadId, author_id: session.userId, kind: "trang-thai",
     body: `Gửi offer ${title}: ${amount.toLocaleString("vi-VN")} đ${discount ? ` (giảm ${discount}%)` : ""}`,
   });
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   redirect(`/quan-ly/nhu-cau?id=${leadId}#chi-tiet`);
 }
 
@@ -72,7 +73,7 @@ export async function cancelOffer(f: FormData) {
   const db = await serverClient();
   const { error } = await db.from("offers").update({ status: "huy" }).eq("id", str(f, "id")).eq("coach_id", session.coach.id).in("status", ["cho", "da-bao"]);
   if (error) throw error;
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
 }
 
 /** Coach xác nhận đã nhận tiền: ghi sổ thu, tạo học viên, ghi danh lớp. */
@@ -81,7 +82,7 @@ export async function confirmOffer(f: FormData) {
   const db = await serverClient();
   const { error } = await db.rpc("confirm_offer", { p_offer: str(f, "id") });
   if (error) throw error;
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   revalidatePath("/lich-san");
 }
 
@@ -112,7 +113,7 @@ export async function addLedgerEntry(_p: FormState, f: FormData): Promise<FormSt
     console.error("addLedgerEntry", error);
     return { message: "Chưa lưu được khoản này." };
   }
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   return { ok: true, message: "Đã ghi sổ" };
 }
 
@@ -122,5 +123,5 @@ export async function deleteLedgerEntry(f: FormData) {
   // Khoản sinh ra từ offer đã xác nhận thì không xoá tay, để sổ khớp với học phí đã nhận.
   const { error } = await db.from("ledger").delete().eq("id", str(f, "id")).eq("coach_id", session.coach.id).is("offer_id", null);
   if (error) throw error;
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
 }

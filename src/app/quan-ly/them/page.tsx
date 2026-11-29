@@ -2,21 +2,22 @@ import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { Icon, Tile } from "@/components/icon";
 import { requireSession } from "@/lib/auth";
-import { menuFor, SECTIONS } from "@/lib/menu";
-import { roleLabel } from "@/lib/permissions";
+import { menuFor, menuOf, sectionsOf } from "@/lib/menu";
+import { roleLabel, zoneOf } from "@/lib/permissions";
 import { signOut } from "../../dang-nhap/actions";
 
 export const metadata = { title: "Thêm" };
 
 export default async function ThemPage() {
   const session = await requireSession();
-  const menu = menuFor((p) => session.perms.includes(p));
+  const menu = menuFor((p) => session.perms.includes(p), menuOf(session.zone));
+  const otherZones = session.zones.filter((z) => z !== session.zone).map(zoneOf);
   return (
     <>
-      <PageHead icon="more" color="slate" title="Thêm" sub={`${session.memberName ?? session.email} · ${session.roles.map(roleLabel).join(", ")}`} />
+      <PageHead icon="more" color="slate" title="Thêm" sub={`${session.memberName ?? session.email} · ${session.allRoles.map(roleLabel).join(", ")}`} />
       <div className="grid items-start gap-4 md:grid-cols-2">
         <div className="grid gap-4">
-          {SECTIONS.map((s) => {
+          {sectionsOf(session.zone).map((s) => {
             const groups = menu.filter((g) => g.section === s.key);
             if (!groups.length) return null;
             return (
@@ -53,6 +54,9 @@ export default async function ThemPage() {
           <h2 className="h2 mb-0">Tài khoản</h2>
           <div className="text-muted">{session.email}</div>
           <div className="flex flex-wrap gap-2">
+            {otherZones.map((z) => (
+              <Link key={z.value} href={z.href} className="btn navy">Sang khu {z.label}</Link>
+            ))}
             <Link href="/" className="btn ghost">Xem trang công khai</Link>
             <form action={signOut}>
               <button className="btn danger">

@@ -49,15 +49,20 @@ export function PublicShell({
     <div className="pub-root">
       <header className="pub-top">
         <Logo name={coach.display_name} url={coach.avatar_url} />
-        <div className="hide-m flex items-center gap-2.5">
-          {zalo && (
-            <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
-              <Icon name="chat" /> Nhắn Zalo
-            </a>
-          )}
-          <Link href="/dang-ky" className="btn sm primary">
-            Đăng ký học thử
+        <div className="flex items-center gap-2.5">
+          <Link href="/hoc-vien" prefetch={false} className="btn sm ghost" title="Lịch học, số buổi còn lại, nhận xét của coach">
+            <Icon name="users" /> Khu học viên
           </Link>
+          <div className="hide-m flex items-center gap-2.5">
+            {zalo && (
+              <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
+                <Icon name="chat" /> Nhắn Zalo
+              </a>
+            )}
+            <Link href="/dang-ky" className="btn sm primary">
+              Đăng ký học thử
+            </Link>
+          </div>
         </div>
       </header>
       {coach.bg_url && <div className="pub-bg" style={{ backgroundImage: `url(${JSON.stringify(coach.bg_url)})` }} aria-hidden />}

@@ -6,7 +6,7 @@ import { moneyDb } from "@/lib/money-data";
 import { monthReport } from "@/lib/report";
 import { reportDb } from "@/lib/split-data";
 import { monthlyTotals, pct, statRange } from "@/lib/stats";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { vnDate, vnIso } from "@/lib/time";
 
 export const metadata = { title: "Thống kê doanh thu" };
@@ -18,7 +18,7 @@ export default async function ThongKePage({ searchParams }: { searchParams: Prom
   const { n, months, first, last } = statRange(sp.thang, thisMonth);
   const from = `${first}-01`;
   const to = monthRange(last).to;
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [ledger, summary, sessions] = await Promise.all([
     (await moneyDb(session.coach.id)).ledgerBetween(from, to), (await reportDb(session.coach.id)).summary(first, last),
     t.sessionsBetween(vnIso(from, "00:00"), vnIso(to, "00:00")),

@@ -6,7 +6,7 @@ import { dong, shiftMonth } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
 import { payoutDb, splitDb } from "@/lib/split-data";
 import { sessionsLeft } from "@/lib/teaching";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { addDays, nowMs, vnDate, vnIso } from "@/lib/time";
 import type { IconName } from "@/components/icon";
 
@@ -16,7 +16,8 @@ export type TodoGroup = { key: string; icon: IconName; color: string; title: str
 /** Việc cần xử lý của người đang đăng nhập (chỉ các nhóm họ có quyền; dữ liệu đã lọc theo RLS). */
 export async function getTodo(session: Session): Promise<TodoGroup[]> {
   const coachId = session.coach.id;
-  const t = await teachingDb(coachId);
+  const t = await teachingFor(session);
+  const Z = session.base;
   const today = vnDate();
   const groups: TodoGroup[] = [];
 
@@ -26,19 +27,19 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
       const waiting = leads.filter((l) => l.status === "da-chot" && !l.ops_confirmed_at);
       groups.push({
         key: "cho-duyet", icon: "inbox", color: "indigo", title: "Đăng ký chờ xác nhận xếp lớp",
-        items: waiting.map((l) => ({ id: l.id, title: l.full_name, sub: l.interests.join(", ") || undefined, href: `/quan-ly/nhu-cau?id=${l.id}#chi-tiet` })),
+        items: waiting.map((l) => ({ id: l.id, title: l.full_name, sub: l.interests.join(", ") || undefined, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet` })),
       });
     }
     if (can(session, "tuyen-sinh")) {
       groups.push({
         key: "qua-24h", icon: "inbox", color: "pink", title: "Nhu cầu quá 24 giờ chưa gọi",
-        items: leads.filter((l) => isOverdue(l)).map((l) => ({ id: l.id, title: l.full_name, sub: l.phone, href: `/quan-ly/nhu-cau?id=${l.id}#chi-tiet` })),
+        items: leads.filter((l) => isOverdue(l)).map((l) => ({ id: l.id, title: l.full_name, sub: l.phone, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet` })),
       });
       groups.push({
         key: "nhac-lai", icon: "clock", color: "amber", title: "Nhu cầu đến hẹn nhắc lại",
         items: leads
           .filter((l) => l.remind_on && l.remind_on <= today && OPEN_STATUSES.includes(l.status))
-          .map((l) => ({ id: l.id, title: l.full_name, sub: `Hẹn ${l.remind_on!.split("-").reverse().join("/")}`, href: `/quan-ly/nhu-cau?id=${l.id}#chi-tiet` })),
+          .map((l) => ({ id: l.id, title: l.full_name, sub: `Hẹn ${l.remind_on!.split("-").reverse().join("/")}`, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet` })),
       });
     }
   }
@@ -47,7 +48,7 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
     const offers = await (await moneyDb(coachId)).offersOpen();
     groups.push({
       key: "bao-chuyen", icon: "wallet", color: "emerald", title: "Học viên báo đã chuyển khoản, chờ xác nhận",
-      items: offers.filter((o) => o.status === "da-bao").map((o) => ({ id: o.id, title: o.title, sub: o.memo, href: "/quan-ly/thu-chi?tab=cho" })),
+      items: offers.filter((o) => o.status === "da-bao").map((o) => ({ id: o.id, title: o.title, sub: o.memo, href: `${Z}/thu-chi?tab=cho` })),
     });
   }
 
@@ -57,13 +58,13 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
     const [py, pm] = prev.split("-");
     groups.push({
       key: "chua-chot-thang", icon: "wallet", color: "emerald", title: "Tháng trước chưa chốt chia tiền",
-      items: closed.includes(prev) ? [] : [{ id: prev, title: `Tháng ${pm}/${py}`, sub: "Kiểm tra rồi bấm Chốt tháng", href: `/quan-ly/tai-chinh/chia-tien?thang=${prev}` }],
+      items: closed.includes(prev) ? [] : [{ id: prev, title: `Tháng ${pm}/${py}`, sub: "Kiểm tra rồi bấm Chốt tháng", href: `${Z}/tai-chinh/chia-tien?thang=${prev}` }],
     });
     groups.push({
       key: "chua-tra", icon: "wallet", color: "amber", title: "Khoản đã chốt chưa trả",
       items: unpaid
         .filter((x) => x.party_kind === "nguoi")
-        .map((x) => ({ id: x.id, title: x.party_name, sub: `${dong(x.amount)} · tháng ${x.month.split("-").reverse().join("/")}`, href: `/quan-ly/tai-chinh/chi-tra?thang=${x.month}` })),
+        .map((x) => ({ id: x.id, title: x.party_name, sub: `${dong(x.amount)} · tháng ${x.month.split("-").reverse().join("/")}`, href: `${Z}/tai-chinh/chi-tra?thang=${x.month}` })),
     });
   }
 
@@ -76,7 +77,7 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
     const when = (iso: string) => vnDate(iso).split("-").reverse().slice(0, 2).join("/");
     groups.push({
       key: "chua-diem-danh", icon: "check", color: "cyan", title: "Buổi đã qua chưa điểm danh",
-      items: past.filter((s) => s.status !== "da-day").map((s) => ({ id: s.id, title: label(s), sub: when(s.starts_at), href: `/quan-ly/lich-day/${s.id}` })),
+      items: past.filter((s) => s.status !== "da-day").map((s) => ({ id: s.id, title: label(s), sub: when(s.starts_at), href: `${Z}/lich-day/${s.id}` })),
     });
     groups.push({
       key: "chua-nhan-xet", icon: "pen", color: "indigo", title: "Buổi đã dạy chưa nhận xét đủ",
@@ -85,7 +86,7 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
           const present = attendance.filter((a) => a.session_id === s.id && a.status === "co-mat");
           return present.some((a) => !feedback.some((f) => f.session_id === s.id && f.student_id === a.student_id));
         })
-        .map((s) => ({ id: s.id, title: label(s), sub: when(s.starts_at), href: `/quan-ly/lich-day/${s.id}#nhan-xet` })),
+        .map((s) => ({ id: s.id, title: label(s), sub: when(s.starts_at), href: `${Z}/lich-day/${s.id}#nhan-xet` })),
     });
   }
 
@@ -98,7 +99,7 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
       items: active
         .map((e) => ({ e, left: sessionsLeft(e.sessions_total, attendance.filter((a) => a.student_id === e.student_id && classOfSession.get(a.session_id) === e.class_id)) }))
         .filter((x) => x.left != null && x.left <= 2)
-        .map(({ e, left }) => ({ id: e.id, title: students.find((s) => s.id === e.student_id)?.full_name ?? "Học viên", sub: `Còn ${left} buổi`, href: `/quan-ly/hoc-vien/${e.student_id}` })),
+        .map(({ e, left }) => ({ id: e.id, title: students.find((s) => s.id === e.student_id)?.full_name ?? "Học viên", sub: `Còn ${left} buổi`, href: `${Z}/hoc-vien/${e.student_id}` })),
     });
   }
 
