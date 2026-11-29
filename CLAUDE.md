@@ -22,6 +22,7 @@ Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang cô
 ## Dữ liệu
 - Bảng `coaches` là hồ sơ **trung tâm** (tên, logo, giới thiệu, số liệu, liên hệ, cài đặt); `team_profiles` là hồ sơ công khai từng coach (Coach trưởng có `is_head`). Mọi bảng có `coach_id` (mã trung tâm). Quyền do RLS quyết định:
   khách chỉ đọc nội dung công khai và gửi nhu cầu qua hàm `submit_lead`; thành viên (`coach_members`, vai trò owner/sale) đọc ghi dữ liệu coach của mình.
+- Email thông báo gửi từ database (pg_net → Resend, nhắc lịch bằng pg_cron), khoá trong Supabase Vault — xem `20261204000000_email_notify.sql`. Không gửi email từ code Next.js, không thêm workflow GitHub Actions theo lịch.
 - Web chỉ dùng URL + khoá công khai (publishable key), đọc ở phía server trong `src/lib/env.ts` (nhận cả tên biến do tích hợp Vercel ↔ Supabase tự thêm). Code không bao giờ đọc service role / secret key.
 - Chưa cấu hình Supabase thì web tự dùng nội dung mẫu trong `src/lib/sample-data.ts`.
 

@@ -48,7 +48,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 18. `supabase/migrations/20261201000000_student_portal.sql` — khu học viên: hàm `my_portal`, `report_absence`, `cancel_absence`, `redeem_my_link` (chỉ dữ liệu của học viên đăng nhập bằng NexusZone), cột ghi chú / học viên tự báo nghỉ ở điểm danh
 19. `supabase/migrations/20261202000000_makeup_sessions.sql` — học bù (bảng `makeups`, buổi bù riêng `kind = 'bu'`, điểm danh gắn đăng ký gốc), dời buổi do mưa (`rain_reschedule`), số buổi đã dùng tính cả buổi bù (`enrollment_used`)
 20. `supabase/migrations/20261203000000_logic_fixes.sql` — ảnh chuyển khoản ở trang thanh toán, quản lý đào tạo xác nhận offer, báo nghỉ muộn, phí học thử (ghi thu + tự trừ vào offer), hoàn phí theo quy định, tự chia nhu cầu xoay vòng
-21. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+21. `supabase/migrations/20261204000000_email_notify.sql` — email thông báo qua Resend gửi từ database (pg_net), nhắc lịch học 19:00 bằng pg_cron, nhật ký `notify_log`
+22. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -105,10 +106,9 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 
 ### Chưa làm (cần thêm dịch vụ hoặc tài khoản học viên)
 
-- Gửi email / Zalo tự động (nhắc lịch, chúc sinh nhật, báo nhu cầu mới): Cài đặt › Thông báo và Mẫu tin nhắn mới lưu lựa chọn; mẫu tin có nút sao chép để dán sang Zalo.
+- Zalo tự động và email cho các sự kiện còn lại (sinh nhật, gói sắp hết, quá 24 giờ chưa gọi): hiện vẫn dùng mẫu tin có nút sao chép.
 - Quét QR điểm danh.
 - Đối soát chuyển khoản tự động với ngân hàng.
-- Chia nhu cầu xoay vòng cho sale mới được ghi nhận, chưa chia tự động.
 
 ## Ba khu của web
 
@@ -173,6 +173,30 @@ Bút toán chia theo buổi đã học, không đợi học viên đóng đủ t
 - **Chia nhu cầu xoay vòng** (Cài đặt › Phân quyền › Chia nhu cầu = xoay vòng): nhu cầu mới từ mọi nguồn tự giao cho sale được giao ít gần đây nhất.
 - **Lớp đang chạy**: thêm học viên khi lớp còn ít buổi hơn gói mặc định thì trang lớp nhắc số buổi sẽ dư.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/logic_fixes_test.sql`.
+
+### Email thông báo (Resend)
+
+Database tự gửi email qua Resend (tiện ích **pg_net**), nhắc lịch theo giờ bằng **pg_cron** của Supabase — không có workflow GitHub Actions theo lịch. Web vẫn chỉ dùng khoá công khai; khoá Resend nằm trong **Supabase Vault**.
+
+| Sự kiện (Cài đặt › Thông báo, kênh Email) | Gửi cho |
+|---|---|
+| Nhu cầu mới | Sale phụ trách; chưa có thì sale + quản lý; không có ai thì Team Leader |
+| Học viên báo đã chuyển khoản | Team Leader + Quản lý đào tạo |
+| Học viên báo nghỉ / báo muộn | Người dạy buổi đó |
+| Nhắc lịch học ngày mai (19:00) | Học viên đã liên kết tài khoản NexusZone (email của tài khoản đó) |
+
+Cài đặt một lần:
+1. Resend: dùng tên miền đã xác minh (ví dụ `nexuszone.vn`), tạo API key.
+2. Supabase › Database › Extensions: bật `pg_net` và `pg_cron` (migration cũng thử tự bật).
+3. Supabase › SQL Editor (thay giá trị, **không** đưa khoá vào repo hay chat):
+   ```sql
+   select vault.create_secret('re_xxxxxxxx', 'resend_api_key');
+   select vault.create_secret('NexusZone Academy <thongbao@nexuszone.vn>', 'resend_from');
+   select vault.create_secret('https://coach.nexuszone.vn', 'academy_site_url');
+   ```
+4. Chạy migration `20261204000000_email_notify.sql` (nếu đã chạy trước khi bật pg_cron thì chạy lại để đặt lịch nhắc).
+
+Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thông báo hiện 20 email gần nhất và trạng thái (*Đã gửi*, *Chưa có khoá Resend*, *Lỗi*). Lỗi gửi không làm hỏng thao tác chính. Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/email_notify_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 

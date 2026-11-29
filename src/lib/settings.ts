@@ -47,11 +47,12 @@ export const NOTIFY_EVENTS = [
   { key: "lead_new", label: "Nhu cầu mới từ form", def: ch(true, true, true) },
   { key: "lead_overdue", label: "Nhu cầu quá 24 giờ chưa gọi", def: ch(true, false, true) },
   { key: "payment_proof", label: "Học viên gửi ảnh chuyển khoản", def: ch(true, true, false) },
-  { key: "absence", label: "Học viên báo nghỉ", def: ch(true, false, false) },
+  { key: "absence", label: "Học viên báo nghỉ (email cho người dạy)", def: ch(true, true, false) },
   { key: "attendance_missing", label: "Buổi đã qua chưa điểm danh", def: ch(true, false, false) },
   { key: "review_new", label: "Đánh giá mới", def: ch(true, true, false) },
   { key: "birthday", label: "Sinh nhật học viên (trước 3 ngày)", def: ch(true, false, true) },
   { key: "package_low", label: "Gói học viên sắp hết", def: ch(true, false, false) },
+  { key: "session_reminder", label: "Nhắc lịch học ngày mai cho học viên (19:00, học viên đã liên kết NexusZone)", def: ch(false, true, false) },
 ] as const;
 export type NotifyEventKey = (typeof NOTIFY_EVENTS)[number]["key"];
 
