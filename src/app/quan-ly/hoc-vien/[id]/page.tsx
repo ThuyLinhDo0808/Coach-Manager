@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { NzLinkCard } from "@/components/nz-link-card";
 import { MakeupCard } from "@/components/makeup-card";
+import { RefundCard, type RefundQuote } from "@/components/refund-card";
 import { getSettings } from "@/lib/settings";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -65,6 +66,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
     teachers = withRole(people, "coach", "chu").map((p) => ({ id: p.id, label: p.name }));
     venueOptions = venues.map((v) => ({ id: v.id, label: v.name }));
   }
+  const refund = current && canEdit ? (((await t.db.rpc("refund_quote", { p_enrollment: current.id })).data as RefundQuote[] | null)?.[0] ?? null) : null;
   const sub = [genderLabel(st.gender), st.birth_date ? `sinh ${dmy(st.birth_date, true)}${age != null ? ` (${age} tuổi)` : ""}` : age != null ? `${age} tuổi` : null, st.lead_id ? `từ form nhu cầu ${dmy(vnDate(st.created_at), true)}` : `thêm ngày ${dmy(vnDate(st.created_at), true)}`].filter(Boolean).join(" · ");
 
   return (
@@ -195,6 +197,10 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
               );
             })}
           </section>
+
+          {current && refund && (
+            <RefundCard enrollmentId={current.id} classTitle={classOf(current.class_id)?.title ?? "Lớp"} quote={refund} afterSessions={rules.refund_after_sessions} pct={rules.refund_pct} />
+          )}
 
           <NzLinkCard studentId={st.id} linkedAt={st.nz_linked_at ?? null} dupr={st.nz_dupr ?? null} duprAt={st.nz_dupr_at ?? null} canEdit={canEdit} />
 

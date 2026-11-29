@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requirePerm } from "@/lib/auth";
-import { LEDGER_CATEGORIES, memoCode, offerAmounts } from "@/lib/money";
+import { LEDGER_CATEGORIES, memoCode, offerAmounts, withTrialDeduction } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { serverClient } from "@/lib/supabase/server";
 import { addDays, isDate, vnDate } from "@/lib/time";
@@ -37,8 +37,15 @@ export async function createOffer(_p: FormState, f: FormData): Promise<FormState
   }
   if (!title) return { message: "Chọn lớp hoặc ghi tên khoá." };
 
-  const payout = getSettings(session.coach.settings).payout;
-  const { amount, payNow } = offerAmounts(listPrice, discount, payout.deposit_pct);
+  const settings = getSettings(session.coach.settings);
+  const payout = settings.payout;
+  // Phí học thử đã thu (chưa trừ vào offer nào) được trừ khi bật Quy định lớp học › trừ phí học thử.
+  let credit = 0;
+  if (settings.rules.trial_deduct) {
+    const { data } = await db.rpc("trial_fee_credit", { p_lead: leadId });
+    credit = typeof data === "number" ? data : 0;
+  }
+  const { amount, payNow, deduction } = withTrialDeduction(offerAmounts(listPrice, discount, payout.deposit_pct), credit);
   const expires = str(f, "expires_on");
   const { error } = await db.from("offers").insert({
     coach_id: session.coach.id,
@@ -54,6 +61,7 @@ export async function createOffer(_p: FormState, f: FormData): Promise<FormState
     expires_on: isDate(expires) ? expires : addDays(vnDate(), payout.offer_days || 3),
     created_by: session.userId,
     closer_id: str(f, "closer_id") || session.userId,
+    ...(deduction > 0 ? { trial_deduction: deduction } : {}),
   });
   if (error) {
     console.error("createOffer", error);
@@ -62,7 +70,7 @@ export async function createOffer(_p: FormState, f: FormData): Promise<FormState
   await db.from("leads").update({ status: "cho-dong-tien", contacted_at: new Date().toISOString() }).eq("id", leadId).eq("coach_id", session.coach.id).neq("status", "da-chot");
   await db.from("lead_notes").insert({
     coach_id: session.coach.id, lead_id: leadId, author_id: session.userId, kind: "trang-thai",
-    body: `Gửi offer ${title}: ${amount.toLocaleString("vi-VN")} đ${discount ? ` (giảm ${discount}%)` : ""}`,
+    body: `Gửi offer ${title}: ${amount.toLocaleString("vi-VN")} đ${discount ? ` (giảm ${discount}%)` : ""}${deduction ? `, đã trừ phí học thử ${deduction.toLocaleString("vi-VN")} đ` : ""}`,
   });
   revalidateZones();
   redirect(`/quan-ly/nhu-cau?id=${leadId}#chi-tiet`);
@@ -76,9 +84,24 @@ export async function cancelOffer(f: FormData) {
   revalidateZones();
 }
 
-/** Coach xác nhận đã nhận tiền: ghi sổ thu, tạo học viên, ghi danh lớp. */
+/** Gia hạn offer đã hết hạn thêm số ngày giữ ưu đãi (Cài đặt › Thanh toán). */
+export async function extendOffer(f: FormData) {
+  const session = await requirePerm("tuyen-sinh");
+  const db = await serverClient();
+  const days = getSettings(session.coach.settings).payout.offer_days || 3;
+  const { error } = await db
+    .from("offers")
+    .update({ expires_on: addDays(vnDate(), days) })
+    .eq("id", str(f, "id"))
+    .eq("coach_id", session.coach.id)
+    .eq("status", "cho");
+  if (error) throw error;
+  revalidateZones();
+}
+
+/** Team Leader / quản lý đào tạo xác nhận đã nhận tiền: ghi sổ thu, tạo học viên, ghi danh lớp. */
 export async function confirmOffer(f: FormData) {
-  await requirePerm("tai-chinh");
+  await requirePerm("xac-nhan-tien");
   const db = await serverClient();
   const { error } = await db.rpc("confirm_offer", { p_offer: str(f, "id") });
   if (error) throw error;

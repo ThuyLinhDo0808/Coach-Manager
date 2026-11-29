@@ -47,7 +47,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 17. `supabase/migrations/20261130000000_nexuszone_link.sql` — kết nối NexusZone Play: mã liên kết học viên, lịch học sang Play, DUPR về Academy, nhu cầu từ Play (hàm `nz_*` chỉ máy chủ NexusZone gọi)
 18. `supabase/migrations/20261201000000_student_portal.sql` — khu học viên: hàm `my_portal`, `report_absence`, `cancel_absence`, `redeem_my_link` (chỉ dữ liệu của học viên đăng nhập bằng NexusZone), cột ghi chú / học viên tự báo nghỉ ở điểm danh
 19. `supabase/migrations/20261202000000_makeup_sessions.sql` — học bù (bảng `makeups`, buổi bù riêng `kind = 'bu'`, điểm danh gắn đăng ký gốc), dời buổi do mưa (`rain_reschedule`), số buổi đã dùng tính cả buổi bù (`enrollment_used`)
-20. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+20. `supabase/migrations/20261203000000_logic_fixes.sql` — ảnh chuyển khoản ở trang thanh toán, quản lý đào tạo xác nhận offer, báo nghỉ muộn, phí học thử (ghi thu + tự trừ vào offer), hoàn phí theo quy định, tự chia nhu cầu xoay vòng
+21. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -160,6 +161,18 @@ Bút toán chia theo buổi đã học, không đợi học viên đóng đủ t
 - Buổi bù hiện trong danh sách điểm danh của buổi đó (nhãn *Học bù*), trong lịch của coach dạy và khu học viên. Điểm danh ở buổi bù **trừ vào gói gốc** (`attendance.enrollment_id`), chia tiền theo học phí gói gốc, **coach dạy buổi bù nhận phần dạy**, sale vẫn là người chốt gói gốc. Bỏ lượt bù được khi chưa điểm danh; buổi bù riêng không còn ai thì tự xoá.
 - **Huỷ do mưa / sân đóng · dời buổi** (trang buổi học): huỷ buổi kèm lý do và thêm buổi thay cùng giờ tuần sau; lớp đã có buổi hôm đó thì thêm sau buổi cuối của lớp một tuần. Báo nghỉ của buổi huỷ được gỡ.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/makeup_test.sql`.
+
+### Thanh toán, học thử, hoàn phí, chia nhu cầu
+
+- **Ảnh chuyển khoản**: trang `/thanh-toan/<mã>` có ô đính kèm ảnh (bắt buộc khi Cài đặt › Thanh toán bật "phải gửi ảnh"). Ảnh vào kho riêng tư `chung-tu/<trung tâm>/offer/<mã>/`; người xác nhận bấm *Xem ảnh chuyển khoản* ở offer trong chi tiết nhu cầu.
+- **Xác nhận tiền**: Team Leader hoặc Quản lý đào tạo (quyền `xac-nhan-tien`). Cần xử lý → *Học viên báo đã chuyển khoản* dẫn thẳng tới nhu cầu.
+- **Offer hết hạn**: hiện nhãn *Hết hạn* kèm nút *Gia hạn* (thêm số ngày giữ ưu đãi) / *Huỷ*; Cần xử lý có nhóm *Offer đã hết hạn*.
+- **Phí học thử** (khi Quy định lớp học = có phí): nút *Đã thu …* ở Tuyển sinh › Học thử (và trang buổi học thử) ghi một dòng thu *Phí học thử*. Bật "trừ phí học thử" thì offer tạo sau đó tự trừ phần đã thu (học viên thấy dòng "Trừ phí học thử đã đóng").
+- **Báo nghỉ muộn**: học viên vẫn báo được tới giờ học; sau hạn thì ghi *báo muộn*, tính như vắng (trừ buổi theo quy định). Coach thấy "Báo muộn (đang tính vắng): lý do" và đổi sang *Báo nghỉ* nếu muốn không trừ.
+- **Hoàn phí** (hồ sơ học viên, Team Leader / quản lý): theo Quy định lớp học — đã học ≤ N buổi thì hoàn P% học phí các buổi còn lại, không quá số đã đóng trừ phần đã học. Ghi chi *Hoàn tiền* và cho đăng ký nghỉ.
+- **Chia nhu cầu xoay vòng** (Cài đặt › Phân quyền › Chia nhu cầu = xoay vòng): nhu cầu mới từ mọi nguồn tự giao cho sale được giao ít gần đây nhất.
+- **Lớp đang chạy**: thêm học viên khi lớp còn ít buổi hơn gói mặc định thì trang lớp nhắc số buổi sẽ dư.
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/logic_fixes_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 

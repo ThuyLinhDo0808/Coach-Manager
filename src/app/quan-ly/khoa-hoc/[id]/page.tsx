@@ -11,7 +11,7 @@ import { attendanceOf, CLASS_STATUSES, sessionsLeft } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
-import { dayLabel, vnDate, vnTime } from "@/lib/time";
+import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Lớp học" };
 
@@ -38,6 +38,10 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
   const course = courses.find((c) => c.id === cls.course_id);
   const sessionIds = new Set(sessions.map((s) => s.id));
   const today = vnDate();
+  // Học viên vào giữa chừng: gói mặc định (số buổi của khoá) có thể nhiều hơn số buổi lớp còn lại.
+  const remaining = live.filter((s) => s.status === "du-kien" && new Date(s.ends_at).getTime() > nowMs()).length;
+  const packageSize = course?.session_count ?? live.length;
+  const shortBy = packageSize - remaining;
 
   return (
     <>
@@ -169,6 +173,12 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
                   <Submit className="btn sm navy w-fit">Lưu và thêm vào lớp</Submit>
                 </ActionForm>
               </details>
+              {done > 0 && shortBy > 0 && (
+                <p className="rounded-[12px] bg-warnbg px-3 py-2 text-[13px] text-warn">
+                  Lớp chỉ còn {remaining} buổi, gói mặc định {packageSize} buổi: học viên vào bây giờ sẽ dư {shortBy} buổi khi lớp kết thúc.
+                  Sửa số buổi của đăng ký sau khi thêm, thêm buổi cho lớp, hoặc xếp học bù.
+                </p>
+              )}
               <p className="text-xs text-faint">Mọi đăng ký đều cần người chốt: người này nhận 10% mỗi buổi học viên học.</p>
             </div>
             )}

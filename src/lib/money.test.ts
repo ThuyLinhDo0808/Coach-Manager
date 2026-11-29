@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { memoCode, monthRange, offerAmounts, profitByClass, shiftMonth, totals, trieu } from "./money";
+import { memoCode, monthRange, offerAmounts, offerExpired, profitByClass, shiftMonth, totals, trieu, withTrialDeduction } from "./money";
 import { canMakeQr, crc16, plainMemo, vietQrPayload } from "./vietqr";
 
 describe("VietQR", () => {
@@ -50,5 +50,19 @@ describe("tiền", () => {
   it("định dạng và mã chuyển khoản", () => {
     expect(trieu(38400000)).toBe("38,4 tr");
     expect(memoCode("CTM", () => 0)).toBe("CTM 222222");
+  });
+});
+
+describe("trừ phí học thử vào offer", () => {
+  it("trả đủ: số cần chuyển giảm theo; đặt cọc: giữ cọc", () => {
+    expect(withTrialDeduction({ amount: 3_000_000, payNow: 3_000_000 }, 200_000)).toEqual({ amount: 2_800_000, payNow: 2_800_000, deduction: 200_000 });
+    expect(withTrialDeduction({ amount: 3_000_000, payNow: 900_000 }, 200_000)).toEqual({ amount: 2_800_000, payNow: 900_000, deduction: 200_000 });
+    expect(withTrialDeduction({ amount: 150_000, payNow: 150_000 }, 200_000)).toEqual({ amount: 0, payNow: 0, deduction: 150_000 });
+    expect(withTrialDeduction({ amount: 1_000_000, payNow: 1_000_000 }, 0).deduction).toBe(0);
+  });
+  it("offer hết hạn", () => {
+    expect(offerExpired({ status: "cho", expires_on: "2026-11-28" }, "2026-11-30")).toBe(true);
+    expect(offerExpired({ status: "cho", expires_on: "2026-11-30" }, "2026-11-30")).toBe(false);
+    expect(offerExpired({ status: "da-bao", expires_on: "2026-11-01" }, "2026-11-30")).toBe(false);
   });
 });

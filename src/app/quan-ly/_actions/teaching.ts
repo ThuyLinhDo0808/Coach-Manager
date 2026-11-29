@@ -519,3 +519,32 @@ export async function rainReschedule(f: FormData) {
   refresh();
   redirect(`${await zoneBase()}/lich-day/${String(data)}?doi=1`);
 }
+
+/** Ghi đã thu phí học thử của buổi học thử (vào sổ thu chi, mục Phí học thử). */
+export async function recordTrialFee(f: FormData) {
+  const { db } = await ctx("tuyen-sinh");
+  const sessionId = str(f, "session_id");
+  const { error } = await db.rpc("record_trial_fee", { p_session: sessionId, p_amount: int(f, "amount") });
+  if (error) {
+    const m = error.message;
+    throw new Error(
+      m.includes("already_paid") ? "Buổi này đã ghi phí học thử rồi." : m.includes("no_fee") ? "Chưa đặt phí học thử ở Cài đặt › Quy định lớp học." : m.includes("not_allowed") ? "Chỉ sale, quản lý hoặc Team Leader ghi được." : "Chưa ghi được. Bạn đã chạy migration 20261203000000_logic_fixes.sql chưa?",
+    );
+  }
+  refresh();
+  revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
+}
+
+/** Hoàn phí một đăng ký theo Quy định lớp học (ghi chi Hoàn tiền, đăng ký chuyển sang nghỉ). */
+export async function refundEnrollment(_p: FormState, f: FormData): Promise<FormState> {
+  const { db } = await ctx("hoc-vien-sua");
+  const { data, error } = await db.rpc("refund_enrollment", { p_enrollment: str(f, "enrollment_id"), p_note: opt(f, "note", 150) });
+  if (error) {
+    if (error.message.includes("not_allowed")) return { message: "Chỉ Team Leader hoặc quản lý đào tạo hoàn phí được." };
+    if (error.message.includes("refund_not_allowed")) return { message: "Đăng ký này không đủ điều kiện hoàn phí theo Quy định lớp học." };
+    console.error("refundEnrollment", error);
+    return { message: "Chưa hoàn phí được. Bạn đã chạy migration 20261203000000_logic_fixes.sql chưa?" };
+  }
+  refresh();
+  return { ok: true, message: `Đã ghi hoàn ${Number(data).toLocaleString("vi-VN")} đ vào Sổ thu chi và cho đăng ký nghỉ. Nhớ chuyển khoản cho học viên.` };
+}

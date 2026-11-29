@@ -4,7 +4,9 @@ import { PageHead } from "@/components/admin-shell";
 import { Avatar } from "@/components/avatar";
 import { FeedbackForm } from "@/components/feedback-form";
 import { Icon } from "@/components/icon";
-import { markAttendance, rainReschedule, updateSession } from "@/app/quan-ly/_actions/teaching";
+import { markAttendance, rainReschedule, recordTrialFee, updateSession } from "@/app/quan-ly/_actions/teaching";
+import { getSettings } from "@/lib/settings";
+import { dong } from "@/lib/money";
 import { requirePerm } from "@/lib/auth";
 import { type AttendanceStatus } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
@@ -167,6 +169,17 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
                 <button className="btn sm ghost">Mở lại buổi</button>
               </form>
             )}
+            {s.kind === "hoc-thu" && session.perms.includes("tuyen-sinh") && (() => {
+              const r = getSettings(session.coach.settings).rules;
+              if (s.trial_fee_paid) return <span className="pill good">Đã thu phí học thử {dong(s.trial_fee_paid)}</span>;
+              if (r.trial_mode !== "co-phi" || r.trial_fee <= 0 || s.status === "huy") return null;
+              return (
+                <form action={recordTrialFee}>
+                  <input type="hidden" name="session_id" value={id} />
+                  <button className="btn sm navy">Ghi đã thu phí học thử {dong(r.trial_fee)}</button>
+                </form>
+              );
+            })()}
             {s.lead_id && session.perms.includes("tuyen-sinh") && <Link href={`${Z}/nhu-cau?id=${s.lead_id}#chi-tiet`} className="btn sm ghost">Xem nhu cầu</Link>}
             {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm ghost">Xem lớp</Link>}
           </div>
@@ -198,14 +211,18 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             const r = roster.find((x) => x.student_id === st.id);
             const left = r?.sessions_total != null ? Math.max(r.sessions_total - r.used, 0) : null;
             const cur = attOf(st.id);
-            const self = attendance.find((a) => a.student_id === st.id && a.by_student && a.status === "bao-nghi");
+            const self = attendance.find((a) => a.student_id === st.id && a.by_student && (a.status === "bao-nghi" || a.late));
             return (
               <div key={st.id} className="divide-row flex flex-wrap items-center gap-2.5 py-3">
                 <Avatar name={st.full_name} soft />
                 <Link href={canSeeStudents ? `${Z}/hoc-vien/${st.id}` : "#"} className="min-w-[120px] flex-1">
                   <b>{st.full_name}</b>
                   <div className="text-[13px] text-faint">{left != null ? `Còn ${left} buổi` : "Trả theo buổi"}</div>
-                  {self && <div className="text-[13px] font-semibold text-warn">Tự báo nghỉ{self.note ? `: ${self.note}` : ""}</div>}
+                  {self && (
+                    <div className="text-[13px] font-semibold text-warn">
+                      {self.late ? "Báo muộn (đang tính vắng)" : "Tự báo nghỉ"}{self.note ? `: ${self.note}` : ""}
+                    </div>
+                  )}
                   {isMakeup(st.id) && <span className="pill n mt-0.5">Học bù</span>}
                 </Link>
                 <div className="flex gap-1.5">

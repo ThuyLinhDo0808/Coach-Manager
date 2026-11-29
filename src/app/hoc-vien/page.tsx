@@ -6,7 +6,7 @@ import { Icon, Tile } from "@/components/icon";
 import { LogoMark } from "@/components/public-shell";
 import { youtubeThumb } from "@/components/thumb";
 import { getCoach } from "@/lib/data";
-import { canReportAbsence, packageLeft, skillProgress, youtubeId } from "@/lib/portal";
+import { canReportAbsence, isLateNotice, packageLeft, skillProgress, youtubeId } from "@/lib/portal";
 import { getPortal, requireStudent, type PortalCenter, type PortalSession } from "@/lib/student";
 import { SKILLS } from "@/lib/teaching";
 import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
@@ -178,7 +178,7 @@ function Schedule({ center }: { center: PortalCenter }) {
     <div className="grid items-start gap-4 md:grid-cols-[1.4fr_1fr]">
       <section className="card">
         <h2 className="h2">Sắp tới</h2>
-        <p className="mb-2 text-[13px] text-muted">Báo nghỉ trước {center.notice_hours} giờ để không mất buổi (theo quy định lớp học của trung tâm).</p>
+        <p className="mb-2 text-[13px] text-muted">Báo nghỉ trước {center.notice_hours} giờ để không mất buổi (theo quy định lớp học của trung tâm). Báo sau hạn vẫn được ghi nhưng tính như vắng.</p>
         {upcoming.length === 0 && <p className="py-3 text-muted">Chưa có buổi nào trong 60 ngày tới.</p>}
         {upcoming.map((s) => (
           <SessionRow key={s.id} s={s} noticeHours={center.notice_hours} now={now} />
@@ -211,9 +211,11 @@ function Schedule({ center }: { center: PortalCenter }) {
 const title = (s: PortalSession) => (s.kind === "hoc-thu" ? `Học thử${s.class_title ? ` · ${s.class_title}` : ""}` : `${s.class_title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`);
 
 function SessionRow({ s, noticeHours, now }: { s: PortalSession; noticeHours: number; now: number }) {
-  const off = s.attendance === "bao-nghi";
+  const lateMarked = s.by_student && Boolean(s.late);
+  const off = s.attendance === "bao-nghi" || lateMarked;
   const cancelled = s.status === "huy";
-  const canReport = !off && canReportAbsence(s, noticeHours, now);
+  const canReport = !off && canReportAbsence(s, now);
+  const late = isLateNotice(s.starts_at, noticeHours, now);
   const canUndo = off && s.by_student && new Date(s.starts_at).getTime() > now;
   return (
     <div className="divide-row py-3 first:border-t-0">
@@ -227,7 +229,7 @@ function SessionRow({ s, noticeHours, now }: { s: PortalSession; noticeHours: nu
             <b>{vnTime(s.starts_at)}–{vnTime(s.ends_at)}</b>
             {cancelled && <span className="pill n">Buổi huỷ</span>}
             {s.makeup && <span className="pill good">Học bù</span>}
-            {off && <span className="pill warn">Đã báo nghỉ</span>}
+            {off && <span className="pill warn">{lateMarked ? "Đã báo muộn" : "Đã báo nghỉ"}</span>}
           </div>
           <div className="font-semibold">{title(s)}</div>
           <div className="text-[13px] text-muted">
@@ -252,8 +254,9 @@ function SessionRow({ s, noticeHours, now }: { s: PortalSession; noticeHours: nu
           )}
           {canReport && (
             <details className="[&[open]]:w-full">
-              <summary className="btn sm ghost inline-flex cursor-pointer list-none">Báo nghỉ buổi này</summary>
+              <summary className="btn sm ghost inline-flex cursor-pointer list-none">{late ? "Báo nghỉ (muộn)" : "Báo nghỉ buổi này"}</summary>
               <ActionForm action={reportAbsence} className="mt-2 grid gap-2">
+                {late && <p className="text-[13px] text-warn">Đã quá hạn báo nghỉ ({noticeHours} giờ trước buổi): buổi này vẫn tính như vắng theo quy định. Coach sẽ xem lý do và có thể không trừ buổi.</p>}
                 <input type="hidden" name="session_id" value={s.id} />
                 <input name="note" className="input" maxLength={300} placeholder="Lý do (không bắt buộc)" />
                 <Submit className="btn navy" pendingText="Đang gửi…">Gửi báo nghỉ</Submit>

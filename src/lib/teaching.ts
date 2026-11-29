@@ -52,6 +52,8 @@ export type SessionRow = {
   /** Lý do huỷ (ví dụ mưa / sân đóng) và buổi bị thay (buổi dời) — có sau migration học bù. */
   cancel_reason?: string | null;
   replaces_session_id?: string | null;
+  /** Buổi học thử: phí học thử đã thu (đồng). */
+  trial_fee_paid?: number | null;
 };
 
 export type StudentStatus = "dang-hoc" | "da-hoc" | "da-nghi";
@@ -110,6 +112,8 @@ export type Attendance = {
   by_student?: boolean;
   /** Buổi học bù: đăng ký gốc được trừ buổi (null = buổi của chính lớp). */
   enrollment_id?: string | null;
+  /** Học viên tự báo nghỉ sau hạn (tính như vắng). */
+  late?: boolean;
 };
 
 /** Điểm danh tính vào một đăng ký: buổi của lớp gốc, hoặc buổi học bù gắn đăng ký đó. */

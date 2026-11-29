@@ -16,13 +16,17 @@ export async function reportAbsence(_p: State, f: FormData): Promise<State> {
   const note = String(f.get("note") ?? "").trim().slice(0, 300);
   const db = await serverClient();
   const { error } = await db.rpc("report_absence", { p_session: session, p_note: note || null });
-  if (error) {
-    const hours = (await getPortal()).find((c) => c.sessions.some((s) => s.id === session))?.notice_hours;
-    return { message: portalError(error.message, hours) };
-  }
+  if (error) return { message: portalError(error.message) };
   revalidatePath("/hoc-vien");
   revalidateZones();
-  return { ok: true, message: "Đã báo nghỉ. Coach sẽ thấy trong danh sách buổi học." };
+  const c = (await getPortal()).find((x) => x.sessions.some((s) => s.id === session));
+  const late = c?.sessions.find((s) => s.id === session)?.late;
+  return {
+    ok: true,
+    message: late
+      ? "Đã ghi báo muộn. Theo quy định buổi này vẫn tính như vắng; coach sẽ xem lý do của bạn."
+      : "Đã báo nghỉ. Coach sẽ thấy trong danh sách buổi học.",
+  };
 }
 
 export async function cancelAbsence(f: FormData) {
