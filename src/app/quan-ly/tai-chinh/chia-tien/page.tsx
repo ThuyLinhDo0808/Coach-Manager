@@ -3,7 +3,8 @@ import { closeMonth, regenMonth } from "@/app/quan-ly/_actions/split";
 import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { dong, isMonth, monthRange, shiftMonth } from "@/lib/money";
-import { PARTY_LABEL, type PartyKind } from "@/lib/split";
+import { PARTY_LABEL, unpaidShares, type PartyKind } from "@/lib/split";
+import { moneyDb } from "@/lib/money-data";
 import { splitDb } from "@/lib/split-data";
 import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { dmy, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
@@ -24,6 +25,11 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
     s.entriesOfMonth(month), s.closedMonths(), t.sessionsBetween(vnIso(from, "00:00"), vnIso(to, "00:00")), t.classes(), t.members(),
   ]);
   const isClosed = closed.includes(month);
+  // Học viên được đem chia nhiều hơn số đã đóng (mới đóng cọc, còn nợ): chỉ cảnh báo, vẫn chốt được.
+  const [baseLines, ledger, students] = isClosed ? [[], [], []] : await Promise.all([s.baseLinesUpTo(month), (await moneyDb(session.coach.id)).ledgerAllThu(), t.students()]);
+  const unpaid = unpaidShares(baseLines, ledger, month);
+  const unpaidTotal = unpaid.reduce((n, u) => n + u.short, 0);
+  const studentName = (id: string) => students.find((x) => x.id === id)?.full_name ?? "Học viên";
   const people = peopleOf(members);
   const className = (id: string | null) => classes.find((c) => c.id === id)?.title ?? "Lớp";
   const personName = (id: string | null) => people.find((p) => p.id === id)?.name;
@@ -86,6 +92,7 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
             Chốt sẽ tính lại cả tháng, khoá số (sửa điểm danh sau đó không đổi số) và lập bảng phải trả cho từng người, từng quỹ — gồm cả tiền trợ giảng và điều chỉnh từ tháng trước.
             {month === vnDate().slice(0, 7) ? " Tháng này chưa hết: các buổi còn lại sẽ không được tính nếu chốt bây giờ." : ""}
             {missing.length > 0 || notYet.length > 0 ? " Còn mục ở “Cần kiểm tra” — nên xử lý trước khi chốt." : ""}
+            {unpaid.length > 0 ? ` Có ${unpaid.length} học viên chưa đóng đủ cho các buổi đã chia (thiếu ${dong(unpaidTotal)}) — xem “Học viên chưa đóng đủ” bên dưới; vẫn chốt được.` : ""}
           </p>
           <form action={closeMonth} className="mt-3">
             <input type="hidden" name="month" value={month} />
@@ -109,6 +116,45 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
             <div key={p.kind + p.name} className="text-[13px]">· {PARTY_LABEL[p.kind]}: {dong(p.amount)} đang ghi cho “{p.name}”. Chọn người {p.kind === "sale" ? "chốt ở đăng ký học của học viên" : "dạy ở buổi học"} rồi bấm Tính lại tháng.</div>
           ))}
           {notYet.length > 0 && <div className="text-[13px]">· {notYet.length} buổi đã qua nhưng chưa có học viên bị trừ buổi (chưa điểm danh, hoặc học viên chưa có học phí).</div>}
+        </div>
+      )}
+
+      {unpaid.length > 0 && (
+        <div className="card mb-4" style={{ background: "var(--color-warnbg)" }}>
+          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="h2 mb-0">Học viên chưa đóng đủ</h2>
+            <span className="num font-bold text-warn">Thiếu {dong(unpaidTotal)}</span>
+          </div>
+          <p className="mb-2 text-[13px] text-muted">
+            Các buổi đã học của những học viên này được chia (coach, sale, cổ đông, quỹ) nhiều hơn số tiền họ đã đóng. Chốt tháng vẫn trả đủ theo buổi — nhắc học viên đóng tiền, hoặc ghi khoản thu vào Sổ thu chi trước khi chốt.
+          </p>
+          <div className="hide-m overflow-x-auto">
+            <table className="tbl">
+              <thead>
+                <tr><th>Học viên</th><th className="text-right!">Chia tháng này</th><th className="text-right!">Đã chia tới nay</th><th className="text-right!">Đã đóng</th><th className="text-right!">Thiếu</th></tr>
+              </thead>
+              <tbody>
+                {unpaid.map((u) => (
+                  <tr key={u.student_id}>
+                    <td><Link href={`/quan-ly/hoc-vien/${u.student_id}`} className="font-semibold">{studentName(u.student_id)}</Link></td>
+                    <td className="num text-right">{dong(u.inMonth)}</td>
+                    <td className="num text-right">{dong(u.split)}</td>
+                    <td className="num text-right text-muted">{dong(u.paid)}</td>
+                    <td className="num text-right font-bold text-warn">{dong(u.short)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="only-m">
+            {unpaid.map((u, i) => (
+              <Link key={u.student_id} href={`/quan-ly/hoc-vien/${u.student_id}`} className={`block py-2.5 ${i ? "divide-row" : ""}`}>
+                <div className="flex items-center justify-between gap-2"><b>{studentName(u.student_id)}</b><span className="num font-bold text-warn">thiếu {dong(u.short)}</span></div>
+                <div className="num text-[13px] text-faint">đã chia {dong(u.split)} · đã đóng {dong(u.paid)}</div>
+              </Link>
+            ))}
+          </div>
+          <Link href="/quan-ly/thu-chi/cong-no" className="mt-2 inline-block text-[13px] font-semibold text-navy">Xem Công nợ học viên ›</Link>
         </div>
       )}
 

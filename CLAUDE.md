@@ -41,6 +41,7 @@ Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang cô
 - `src/app/(public)/(tabs)/` — các tab trang công khai (dùng chung `PublicShell`); `src/app/(public)/dang-ky/` — form nhu cầu.
 - `src/app/quan-ly/` — khu quản lý (cần đăng nhập; `src/proxy.ts` chặn sớm, RLS quyết định quyền). Mục chưa có route riêng rơi vào `[...muc]`. Server action dùng chung trong `src/app/quan-ly/_actions/`.
 - Cài đặt / Nội dung chỉ dành cho owner (`requireOwner()` trong `src/lib/owner.ts`); Thu chi / Thống kê kiểm tra `session.role === "owner"`.
+- Số buổi đã dùng của một đăng ký = điểm danh ở buổi của lớp gốc + buổi học bù gắn đăng ký đó (`attendance.enrollment_id`): ở TypeScript dùng `attendanceOf()` (`src/lib/teaching.ts`), ở SQL dùng `enrollment_used()`. Đừng đếm theo `class_id` của buổi nữa.
 - Dữ liệu theo phiên: `src/lib/teaching-data.ts` (lớp, buổi, học viên), `src/lib/money-data.ts` (sổ, offer), `src/lib/settings-data.ts`. Giờ luôn theo giờ Việt Nam qua `src/lib/time.ts`.
 - `src/lib/data.ts` đọc nội dung công khai; `src/lib/admin-data.ts` đọc theo phiên đăng nhập; `src/lib/lead-schema.ts` kiểm tra dữ liệu form.
 - Lộ trình các đợt: xem README.

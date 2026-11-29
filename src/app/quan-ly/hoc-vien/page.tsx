@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { createStudent } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { GENDERS } from "@/lib/labels";
-import { sessionsLeft, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
+import { attendanceOf, sessionsLeft, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
 import { teachingFor } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
@@ -27,13 +27,13 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
   const list = students.filter((s) => s.status === tab && (!q || s.full_name.toLowerCase().includes(q) || (s.phone ?? "").includes(q)));
   const year = Number(vnDate().slice(0, 4));
 
+  const classOfSession = new Map(sessions.map((s) => [s.id, s.class_id]));
   const rows = list.map((st) => {
     const mine = enrollments.filter((e) => e.student_id === st.id);
     const current = mine.find((e) => e.status === "dang-hoc");
     const att = attendance.filter((a) => a.student_id === st.id);
     const attended = att.filter((a) => a.status === "co-mat");
-    const classSessionIds = new Set(sessions.filter((s) => s.class_id === current?.class_id).map((s) => s.id));
-    const left = current ? sessionsLeft(current.sessions_total, att.filter((a) => classSessionIds.has(a.session_id))) : null;
+    const left = current ? sessionsLeft(current.sessions_total, attendanceOf(current, att, (sid) => classOfSession.get(sid))) : null;
     const lastId = attended.map((a) => sessions.find((s) => s.id === a.session_id)?.starts_at).filter(Boolean).sort().pop();
     return {
       st,

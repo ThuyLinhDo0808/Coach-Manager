@@ -5,7 +5,7 @@ import { isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { dong, shiftMonth } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
 import { payoutDb, splitDb } from "@/lib/split-data";
-import { sessionsLeft } from "@/lib/teaching";
+import { attendanceOf, sessionsLeft } from "@/lib/teaching";
 import { teachingFor } from "@/lib/teaching-data";
 import { addDays, nowMs, vnDate, vnIso } from "@/lib/time";
 import type { IconName } from "@/components/icon";
@@ -97,7 +97,7 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
     groups.push({
       key: "goi-sap-het", icon: "clock", color: "amber", title: "Gói sắp hết buổi (còn ≤ 2)",
       items: active
-        .map((e) => ({ e, left: sessionsLeft(e.sessions_total, attendance.filter((a) => a.student_id === e.student_id && classOfSession.get(a.session_id) === e.class_id)) }))
+        .map((e) => ({ e, left: sessionsLeft(e.sessions_total, attendanceOf(e, attendance, (sid) => classOfSession.get(sid))) }))
         .filter((x) => x.left != null && x.left <= 2)
         .map(({ e, left }) => ({ id: e.id, title: students.find((s) => s.id === e.student_id)?.full_name ?? "Học viên", sub: `Còn ${left} buổi`, href: `${Z}/hoc-vien/${e.student_id}` })),
     });

@@ -46,7 +46,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 16. `supabase/migrations/20261129000000_academy_team_profiles.sql` — web trung tâm: hồ sơ công khai từng coach (`team_profiles`), chép hồ sơ cũ thành Coach trưởng
 17. `supabase/migrations/20261130000000_nexuszone_link.sql` — kết nối NexusZone Play: mã liên kết học viên, lịch học sang Play, DUPR về Academy, nhu cầu từ Play (hàm `nz_*` chỉ máy chủ NexusZone gọi)
 18. `supabase/migrations/20261201000000_student_portal.sql` — khu học viên: hàm `my_portal`, `report_absence`, `cancel_absence`, `redeem_my_link` (chỉ dữ liệu của học viên đăng nhập bằng NexusZone), cột ghi chú / học viên tự báo nghỉ ở điểm danh
-19. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+19. `supabase/migrations/20261202000000_makeup_sessions.sql` — học bù (bảng `makeups`, buổi bù riêng `kind = 'bu'`, điểm danh gắn đăng ký gốc), dời buổi do mưa (`rain_reschedule`), số buổi đã dùng tính cả buổi bù (`enrollment_used`)
+20. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -147,6 +148,18 @@ Tuyển sinh: chỉ chuyển sang **Đã chốt** qua nút Chốt / xác nhận 
 Mỗi buổi học (không phải học thử, không bị huỷ) có học viên bị trừ buổi theo Quy định lớp học sinh **bút toán** cho từng học viên: khoản đem chia = phí buổi (trả theo buổi) hoặc giá gói ÷ số buổi (làm tròn xuống). Khoản này chia theo tỉ lệ ở Cài đặt › Tỉ lệ chia & cổ đông (mặc định sale 10%, coach đứng lớp 50%, quỹ dự phòng 5%, quỹ vận hành 10%, quỹ phát triển 5%, cổ đông 20%). Mỗi phần làm tròn xuống, phần lẻ vào quỹ vận hành. Sale = người chốt của đăng ký; coach = người dạy thực tế của buổi (kể cả dạy thay).
 
 Database tự ghi lại bút toán (`regen_session_split`) khi đổi điểm danh, trạng thái / người dạy / giờ của buổi, học phí / số buổi / người chốt của đăng ký, hoặc tỉ lệ — trừ khi tháng đó đã chốt (`split_months`). Bút toán không ai ghi tay qua API; Team Leader thấy hết, người khác chỉ thấy phần của mình. Kiểm tra trên Postgres thử: `psql -v ON_ERROR_STOP=1 -f supabase/tests/split_engine_test.sql`.
+
+### Học viên chưa đóng đủ
+
+Bút toán chia theo buổi đã học, không đợi học viên đóng đủ tiền. Trang **Chia tiền tháng** (tháng chưa chốt) liệt kê học viên có buổi trong tháng mà tổng khoản đã đem chia tới hết tháng lớn hơn số đã đóng (thu − hoàn tiền trong sổ), kèm số thiếu; nút Chốt tháng cũng nhắc. Chỉ cảnh báo — chốt vẫn trả đủ theo buổi (`unpaidShares` trong `src/lib/split.ts`).
+
+### Học bù và dời buổi do mưa
+
+- **Học bù** (Học viên › hồ sơ › mục *Học bù*, Team Leader / quản lý đào tạo): học viên báo nghỉ (không mất buổi) được (a) **ghép vào buổi có sẵn của lớp khác** trong 45 ngày tới, hoặc (b) **tạo buổi bù riêng** (ngày, giờ, phút, coach, sân). Có thể chọn "bù cho buổi nghỉ" để theo dõi buổi nào đã bù.
+- Giới hạn theo Cài đặt › Quy định lớp học: **số buổi bù tối đa / khoá** (0 = không cho bù) và **hạn học bù** (trong N ngày sau buổi cuối của lớp). Database chặn khi vượt.
+- Buổi bù hiện trong danh sách điểm danh của buổi đó (nhãn *Học bù*), trong lịch của coach dạy và khu học viên. Điểm danh ở buổi bù **trừ vào gói gốc** (`attendance.enrollment_id`), chia tiền theo học phí gói gốc, **coach dạy buổi bù nhận phần dạy**, sale vẫn là người chốt gói gốc. Bỏ lượt bù được khi chưa điểm danh; buổi bù riêng không còn ai thì tự xoá.
+- **Huỷ do mưa / sân đóng · dời buổi** (trang buổi học): huỷ buổi kèm lý do và thêm buổi thay cùng giờ tuần sau; lớp đã có buổi hôm đó thì thêm sau buổi cuối của lớp một tuần. Báo nghỉ của buổi huỷ được gỡ.
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/makeup_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 

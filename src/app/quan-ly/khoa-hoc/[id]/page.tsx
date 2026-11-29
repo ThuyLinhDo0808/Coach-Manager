@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon";
 import { addSession, createStudent, enrollStudent, unenroll, updateClass, updateEnrollment } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
-import { CLASS_STATUSES, sessionsLeft } from "@/lib/teaching";
+import { attendanceOf, CLASS_STATUSES, sessionsLeft } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
@@ -105,7 +105,7 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
             {active.map((e, i) => {
               const st = studentOf(e.student_id);
               if (!st) return null;
-              const left = sessionsLeft(e.sessions_total, attendance.filter((a) => a.student_id === st.id && sessionIds.has(a.session_id)));
+              const left = sessionsLeft(e.sessions_total, attendanceOf(e, attendance, (sid) => (sessionIds.has(sid) ? id : null)));
               return (
                 <div key={e.id} className={`py-2.5 ${i ? "divide-row" : ""}`}>
                 <div className="flex items-center gap-2.5">

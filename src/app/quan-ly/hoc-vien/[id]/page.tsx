@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { NzLinkCard } from "@/components/nz-link-card";
+import { MakeupCard } from "@/components/makeup-card";
+import { getSettings } from "@/lib/settings";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
@@ -7,9 +9,9 @@ import { Icon } from "@/components/icon";
 import { graduate, updateStudent } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { GENDERS, genderLabel } from "@/lib/labels";
-import { sessionsLeft, skillProgress, STUDENT_STATUSES } from "@/lib/teaching";
-import { teachingFor } from "@/lib/teaching-data";
-import { dmy, vnDate } from "@/lib/time";
+import { attendanceOf, sessionsLeft, skillProgress, STUDENT_STATUSES } from "@/lib/teaching";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
+import { addDays, dmy, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Hồ sơ học viên" };
 
@@ -28,8 +30,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
   const classOf = (cid: string | null | undefined) => classes.find((c) => c.id === cid);
   const attended = attendance.filter((a) => a.status === "co-mat");
   const current = enrollments.find((e) => e.status === "dang-hoc");
-  const currentSessionIds = new Set(sessions.filter((s) => s.class_id === current?.class_id).map((s) => s.id));
-  const left = current ? sessionsLeft(current.sessions_total, attendance.filter((a) => currentSessionIds.has(a.session_id))) : null;
+  const left = current ? sessionsLeft(current.sessions_total, attendanceOf(current, attendance, (sid) => sessionOf(sid)?.class_id)) : null;
   const fbSorted = feedback
     .map((f) => ({ f, s: sessionOf(f.session_id) }))
     .filter((x) => x.s)
@@ -40,6 +41,30 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
   const gain = st.dupr_start != null && st.dupr_current != null ? Number(st.dupr_current) - Number(st.dupr_start) : null;
   const gradTarget = enrollments.find((e) => e.id === sp.tot_nghiep && e.status === "dang-hoc");
   const cert = enrollments.find((e) => e.id === sp.chung_nhan && e.status === "tot-nghiep");
+  // Học bù của gói đang học.
+  const makeups = current ? await t.makeupsOfStudent(id) : [];
+  const missed = current ? sessions.filter((x) => x.class_id === current.class_id && attendance.some((a) => a.session_id === x.id && a.status === "bao-nghi")) : [];
+  const makeupSessions = await t.sessionsByIds([...new Set(makeups.flatMap((m) => [m.session_id, m.missed_session_id]).filter((x): x is string => Boolean(x)))]);
+  const rules = getSettings(session.coach.settings).rules;
+  let upcoming: { id: string; label: string }[] = [];
+  let teachers: { id: string; label: string }[] = [];
+  let venueOptions: { id: string; label: string }[] = [];
+  if (current && canEdit) {
+    const [soon, allEnrollments, members, venues] = await Promise.all([
+      t.sessionsBetween(vnIso(today, "00:00"), vnIso(addDays(today, 45), "00:00")), t.enrollments(), t.members(), t.venues(),
+    ]);
+    const people = peopleOf(members);
+    upcoming = soon
+      .filter((x) => x.kind === "day" && x.status !== "huy" && x.class_id && x.class_id !== current.class_id && new Date(x.starts_at).getTime() > nowMs() && !makeups.some((m) => m.session_id === x.id))
+      .map((x) => {
+        const c = classOf(x.class_id);
+        const n = allEnrollments.filter((e) => e.class_id === x.class_id && e.status === "dang-hoc").length;
+        const who = people.find((p) => p.id === x.teacher_id)?.name;
+        return { id: x.id, label: `${dmy(vnDate(x.starts_at))} ${vnTime(x.starts_at)} · ${c?.title ?? "Lớp"}${who ? ` · ${who}` : ""} · ${n}${c?.max_students ? `/${c.max_students}` : ""} học viên` };
+      });
+    teachers = withRole(people, "coach", "chu").map((p) => ({ id: p.id, label: p.name }));
+    venueOptions = venues.map((v) => ({ id: v.id, label: v.name }));
+  }
   const sub = [genderLabel(st.gender), st.birth_date ? `sinh ${dmy(st.birth_date, true)}${age != null ? ` (${age} tuổi)` : ""}` : age != null ? `${age} tuổi` : null, st.lead_id ? `từ form nhu cầu ${dmy(vnDate(st.created_at), true)}` : `thêm ngày ${dmy(vnDate(st.created_at), true)}`].filter(Boolean).join(" · ");
 
   return (
@@ -91,6 +116,24 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
             <Submit>Xác nhận tốt nghiệp</Submit>
           </div>
         </ActionForm>
+      )}
+
+      {current && (
+        <MakeupCard
+          enrollmentId={current.id}
+          classTitle={classOf(current.class_id)?.title ?? "Lớp"}
+          makeups={makeups}
+          sessions={makeupSessions}
+          missed={missed}
+          attendance={attendance}
+          upcoming={upcoming}
+          teachers={teachers}
+          venues={venueOptions}
+          maxMakeups={rules.makeup_max}
+          makeupDays={rules.makeup_days}
+          canEdit={canEdit}
+          base={Z}
+        />
       )}
 
       <div className="grid items-start gap-4 md:grid-cols-[1.3fr_1fr]">

@@ -463,3 +463,59 @@ export async function clearNzLink(f: FormData) {
   if (error) throw error;
   refresh();
 }
+
+// ---------------------------------------------------------------- học bù, dời buổi do mưa
+/** Câu báo lỗi học bù / dời buổi từ mã lỗi database. */
+function makeupError(message: string, detail?: string): string {
+  if (message.includes("not_allowed")) return "Chỉ Team Leader hoặc quản lý đào tạo xếp được học bù.";
+  if (message.includes("no_makeup")) return "Quy định lớp học đang đặt 0 buổi bù (không cho học bù). Sửa ở Cài đặt › Quy định lớp học.";
+  if (message.includes("makeup_limit")) return `Gói này đã dùng hết ${detail ?? ""} buổi bù theo Quy định lớp học.`.replace("  ", " ");
+  if (message.includes("too_late")) return `Quá hạn học bù (trong ${detail ?? ""} ngày sau buổi cuối của lớp).`.replace("  ", " ");
+  if (message.includes("already_in")) return "Học viên đã có trong buổi này (buổi của chính lớp mình hoặc đã xếp bù).";
+  if (message.includes("session_not_found")) return "Buổi này không xếp bù được (đã huỷ, đã qua hoặc là buổi học thử).";
+  if (message.includes("bad_time")) return "Giờ buổi bù chưa hợp lệ (thời lượng 15–240 phút, không ở quá khứ).";
+  if (message.includes("already_marked")) return "Học viên đã được điểm danh ở buổi bù này, không bỏ được nữa.";
+  return "Chưa lưu được. Bạn đã chạy migration học bù (20261202000000_makeup_sessions.sql) chưa?";
+}
+
+/** Ghép học viên vào một buổi có sẵn của lớp khác (học bù). */
+export async function addMakeup(_p: FormState, f: FormData): Promise<FormState> {
+  const { db } = await ctx("hoc-vien-sua");
+  const { error } = await db.rpc("add_makeup", {
+    p_enrollment: str(f, "enrollment_id"), p_session: str(f, "session_id"), p_missed: opt(f, "missed_session_id"), p_note: opt(f, "note", 200),
+  });
+  if (error) return { message: makeupError(error.message, error.details ?? undefined) };
+  refresh();
+  return { ok: true, message: "Đã xếp học bù. Học viên hiện trong danh sách buổi đó và trong khu học viên." };
+}
+
+/** Tạo buổi bù riêng (1-1 / nhóm nhỏ) cho học viên. */
+export async function createMakeupSession(_p: FormState, f: FormData): Promise<FormState> {
+  const { db } = await ctx("hoc-vien-sua");
+  const date = str(f, "date");
+  const time = str(f, "time");
+  if (!isDate(date) || !isTime(time)) return { message: "Chọn ngày và giờ buổi bù." };
+  const { error } = await db.rpc("create_makeup_session", {
+    p_enrollment: str(f, "enrollment_id"), p_starts: vnIso(date, time), p_minutes: int(f, "minutes") ?? 60,
+    p_teacher: opt(f, "teacher_id"), p_venue: opt(f, "venue_id"), p_missed: opt(f, "missed_session_id"), p_note: opt(f, "note", 200),
+  });
+  if (error) return { message: makeupError(error.message, error.details ?? undefined) };
+  refresh();
+  return { ok: true, message: "Đã tạo buổi bù riêng. Buổi hiện trong lịch của coach dạy và khu học viên." };
+}
+
+export async function removeMakeup(f: FormData) {
+  const { db } = await ctx("hoc-vien-sua");
+  const { error } = await db.rpc("remove_makeup", { p_makeup: str(f, "makeup_id") });
+  if (error) throw new Error(makeupError(error.message));
+  refresh();
+}
+
+/** Huỷ buổi do mưa / sân đóng và thêm buổi thay cùng giờ tuần sau (hoặc sau buổi cuối của lớp). */
+export async function rainReschedule(f: FormData) {
+  const { db } = await ctx("lop-sua");
+  const { data, error } = await db.rpc("rain_reschedule", { p_session: str(f, "session_id"), p_reason: opt(f, "reason", 200) });
+  if (error) throw new Error(makeupError(error.message));
+  refresh();
+  redirect(`${await zoneBase()}/lich-day/${String(data)}?doi=1`);
+}

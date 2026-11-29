@@ -226,6 +226,7 @@ function SessionRow({ s, noticeHours, now }: { s: PortalSession; noticeHours: nu
           <div className="flex flex-wrap items-center gap-2">
             <b>{vnTime(s.starts_at)}–{vnTime(s.ends_at)}</b>
             {cancelled && <span className="pill n">Buổi huỷ</span>}
+            {s.makeup && <span className="pill good">Học bù</span>}
             {off && <span className="pill warn">Đã báo nghỉ</span>}
           </div>
           <div className="font-semibold">{title(s)}</div>

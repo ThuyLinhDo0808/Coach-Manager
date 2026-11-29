@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { dong } from "@/lib/money";
-import { sessionsLeft } from "@/lib/teaching";
+import { attendanceOf, sessionsLeft } from "@/lib/teaching";
 import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate } from "@/lib/time";
 
@@ -24,7 +24,7 @@ export default async function GoiDaMuaPage({ searchParams }: { searchParams: Pro
   const rows = enrollments
     .filter((e) => e.status === tab)
     .map((e) => {
-      const used = attendance.filter((a) => a.student_id === e.student_id && classOf.get(a.session_id) === e.class_id);
+      const used = attendanceOf(e, attendance, (sid) => classOf.get(sid));
       return {
         e,
         student: students.find((s) => s.id === e.student_id),

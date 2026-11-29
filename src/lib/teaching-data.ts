@@ -1,7 +1,7 @@
 import "server-only";
 import type { Role } from "@/lib/permissions";
 import { serverClient } from "@/lib/supabase/server";
-import type { Attendance, ClassRow, Enrollment, Feedback, FreeSlot, SessionRow, Student } from "@/lib/teaching";
+import type { Attendance, ClassRow, Enrollment, Feedback, FreeSlot, Makeup, SessionRow, Student } from "@/lib/teaching";
 import type { Venue } from "@/lib/types";
 
 type Db = Awaited<ReturnType<typeof serverClient>>;
@@ -44,23 +44,30 @@ export async function teachingDb(coachId: string) {
     enrollmentsOfClass: async (classId: string) => must(await db.from("enrollments").select("*").eq("coach_id", coachId).eq("class_id", classId)) as Enrollment[],
     enrollmentsOfStudent: async (studentId: string) => must(await db.from("enrollments").select("*").eq("coach_id", coachId).eq("student_id", studentId)) as Enrollment[],
     attendanceOfSessions: async (ids: string[]) =>
-      ids.length ? (must(await db.from("attendance").select("session_id, student_id, status").in("session_id", ids)) as Attendance[]) : [],
+      ids.length ? (must(await db.from("attendance").select("*").in("session_id", ids)) as Attendance[]) : [],
     /** Danh sách học viên của buổi (tên, buổi đã dùng, điểm danh) — không có SĐT, học phí, ghi chú. */
     roster: async (sessionId: string) =>
-      must(await db.rpc("session_roster", { p_session: sessionId })) as { student_id: string; full_name: string; sessions_total: number | null; used: number; attendance: string | null }[],
+      must(await db.rpc("session_roster", { p_session: sessionId })) as { student_id: string; full_name: string; sessions_total: number | null; used: number; attendance: string | null; makeup?: boolean }[],
     members: async () =>
       must(await db.from("coach_members").select("user_id, role, roles, display_name").eq("coach_id", coachId).order("created_at")) as {
         user_id: string; role: string; roles: string[] | null; display_name: string | null;
       }[],
     // "*" để vẫn chạy khi database chưa có cột note / by_student (học viên tự báo nghỉ).
     attendanceOfSession: async (sessionId: string) => must(await db.from("attendance").select("*").eq("session_id", sessionId)) as Attendance[],
-    attendanceOfStudent: async (studentId: string) => must(await db.from("attendance").select("session_id, student_id, status").eq("coach_id", coachId).eq("student_id", studentId)) as Attendance[],
-    attendanceAll: async () => must(await db.from("attendance").select("session_id, student_id, status").eq("coach_id", coachId)) as Attendance[],
+    attendanceOfStudent: async (studentId: string) => must(await db.from("attendance").select("*").eq("coach_id", coachId).eq("student_id", studentId)) as Attendance[],
+    attendanceAll: async () => must(await db.from("attendance").select("*").eq("coach_id", coachId)) as Attendance[],
     feedbackOfSession: async (sessionId: string) => must(await db.from("session_feedback").select("*").eq("session_id", sessionId)) as Feedback[],
     feedbackOfStudent: async (studentId: string) => must(await db.from("session_feedback").select("*").eq("coach_id", coachId).eq("student_id", studentId)) as Feedback[],
     feedbackOfSessions: async (sessionIds: string[]) =>
       sessionIds.length ? (must(await db.from("session_feedback").select("session_id, student_id").in("session_id", sessionIds)) as { session_id: string; student_id: string }[]) : [],
     freeSlots: async () => must(await db.from("free_slots").select("*").eq("coach_id", coachId).order("weekday").order("start_time")) as FreeSlot[],
+    /** Lượt học bù (rỗng khi database chưa chạy migration học bù). */
+    makeupsOfStudent: async (studentId: string) => {
+      const r = await db.from("makeups").select("*").eq("coach_id", coachId).eq("student_id", studentId).order("created_at");
+      return (r.error ? [] : r.data) as Makeup[];
+    },
+    sessionsByIds: async (ids: string[]) =>
+      ids.length ? (must(await db.from("class_sessions").select("*").eq("coach_id", coachId).in("id", ids).order("starts_at")) as SessionRow[]) : [],
     videos: async () => must(await db.from("videos").select("id, title").eq("coach_id", coachId).order("sort")) as { id: string; title: string }[],
   };
 }
