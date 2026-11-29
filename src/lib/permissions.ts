@@ -71,3 +71,22 @@ export const hasRole = (roles: Role[], ...wanted: Role[]) => wanted.some((r) => 
 
 /** Chỉ thấy phần việc của mình (không phải Team Leader / quản lý): lịch, học viên, lớp lọc theo người dạy. */
 export const seesOnlyOwnTeaching = (roles: Role[]) => !hasRole(roles, "chu", "quan-ly");
+
+// ── Khu làm việc ────────────────────────────────────────────────────────────────
+// Một web, ba khu: trang học viên (công khai + khu học viên), khu Coach (/coach) và khu Quản lý (/quan-ly).
+// Mỗi khu chỉ dùng các vai trò thuộc khu đó: Team Leader kiêm coach vào /coach thì chỉ thấy phần mình dạy.
+
+export type Zone = "quan-ly" | "coach";
+
+export const ZONES: { value: Zone; label: string; href: string; roles: Role[] }[] = [
+  { value: "quan-ly", label: "Quản lý", href: "/quan-ly", roles: ["chu", "quan-ly", "co-dong", "sale"] },
+  { value: "coach", label: "Coach", href: "/coach", roles: ["coach", "tro-giang"] },
+];
+
+export const zoneOf = (z: Zone) => ZONES.find((x) => x.value === z)!;
+
+/** Vai trò của người này dùng được trong một khu. */
+export const rolesInZone = (roles: Role[], zone: Zone) => roles.filter((r) => zoneOf(zone).roles.includes(r));
+
+/** Các khu người này vào được (theo thứ tự ưu tiên khi vừa đăng nhập). */
+export const zonesFor = (roles: Role[]) => ZONES.filter((z) => rolesInZone(roles, z.value).length > 0);

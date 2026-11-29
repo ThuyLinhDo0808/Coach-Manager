@@ -8,7 +8,7 @@ import { requirePerm } from "@/lib/auth";
 import { GENDERS } from "@/lib/labels";
 import { sessionsLeft, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dmy, vnDate } from "@/lib/time";
 
@@ -17,7 +17,8 @@ export const metadata = { title: "Học viên" };
 export default async function HocVienPage({ searchParams }: { searchParams: Promise<{ tt?: string; them?: string; q?: string }> }) {
   const sp = await searchParams;
   const session = await requirePerm("hoc-vien");
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const [students, enrollments, classes, attendance, members] = await Promise.all([t.students(), t.enrollments(), t.classes(), t.attendanceAll(), t.members()]);
   const canEdit = session.perms.includes("hoc-vien-sua");
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
@@ -49,7 +50,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
     <>
       <PageHead icon="users" color="violet" title="Học viên" sub={`${students.filter((s) => s.status === "dang-hoc").length} đang học · ${students.length} tất cả`}>
         {canEdit && (
-          <Link href="/quan-ly/hoc-vien?them=1" className="btn primary">
+          <Link href={`${Z}/hoc-vien?them=1`} className="btn primary">
             <Icon name="plus" /> Thêm học viên
           </Link>
         )}
@@ -83,7 +84,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Link href="/quan-ly/hoc-vien" className="btn ghost">Huỷ</Link>
+            <Link href={`${Z}/hoc-vien`} className="btn ghost">Huỷ</Link>
             <Submit>Lưu học viên</Submit>
           </div>
         </ActionForm>
@@ -92,7 +93,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="seg">
           {STUDENT_STATUSES.map((s) => (
-            <Link key={s.value} href={`/quan-ly/hoc-vien?tt=${s.value}`} className={tab === s.value ? "on" : ""}>
+            <Link key={s.value} href={`${Z}/hoc-vien?tt=${s.value}`} className={tab === s.value ? "on" : ""}>
               {s.label} {students.filter((x) => x.status === s.value).length}
             </Link>
           ))}
@@ -115,7 +116,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
               {rows.map((r) => (
                 <tr key={r.st.id}>
                   <td>
-                    <Link href={`/quan-ly/hoc-vien/${r.st.id}`} className="flex items-center gap-2.5">
+                    <Link href={`${Z}/hoc-vien/${r.st.id}`} className="flex items-center gap-2.5">
                       <Avatar name={r.st.full_name} size={32} soft />
                       <b>{r.st.full_name}</b>
                     </Link>
@@ -132,7 +133,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
           </table>
           <div className="only-m">
             {rows.map((r, i) => (
-              <Link key={r.st.id} href={`/quan-ly/hoc-vien/${r.st.id}`} className={`flex items-center gap-2.5 py-[11px] ${i ? "divide-row" : ""}`}>
+              <Link key={r.st.id} href={`${Z}/hoc-vien/${r.st.id}`} className={`flex items-center gap-2.5 py-[11px] ${i ? "divide-row" : ""}`}>
                 <Avatar name={r.st.full_name} soft />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">

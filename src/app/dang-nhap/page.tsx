@@ -4,7 +4,7 @@ import { LogoMark } from "@/components/public-shell";
 import { getCoach } from "@/lib/data";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Đăng nhập quản lý", robots: { index: false } };
+export const metadata: Metadata = { title: "Đăng nhập đội ngũ", robots: { index: false } };
 
 export default async function DangNhapPage({ searchParams }: { searchParams: Promise<{ loi?: string }> }) {
   const coach = await getCoach();
@@ -17,8 +17,8 @@ export default async function DangNhapPage({ searchParams }: { searchParams: Pro
         {name}
       </Link>
       <div className="card" style={{ padding: 24 }}>
-        <h1 className="text-xl font-extrabold">Đăng nhập khu quản lý</h1>
-        <p className="mt-1 mb-4 text-muted">Dành cho đội ngũ trung tâm.</p>
+        <h1 className="text-xl font-extrabold">Đăng nhập đội ngũ</h1>
+        <p className="mt-1 mb-4 text-muted">Coach, trợ giảng và quản lý trung tâm. Đăng nhập xong tự vào đúng khu của bạn.</p>
         {loi === "chua-co-quyen" && (
           <div className="mb-3 rounded-[14px] bg-warnbg px-4 py-3 text-[13px] font-medium text-warn" role="alert">
             Tài khoản này chưa được thêm vào đội của trung tâm. Nhờ Team Leader thêm rồi đăng nhập lại.
@@ -32,6 +32,12 @@ export default async function DangNhapPage({ searchParams }: { searchParams: Pro
           </Link>
         </p>
       </div>
+      <p className="mt-4 text-center text-[13px] text-muted">
+        Bạn là học viên?{" "}
+        <Link href="/hoc-vien/dang-nhap" className="font-semibold text-ink underline underline-offset-2">
+          Vào khu học viên
+        </Link>
+      </p>
     </main>
   );
 }

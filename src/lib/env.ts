@@ -12,3 +12,6 @@ export const DEFAULT_COACH_SLUG = process.env.NEXT_PUBLIC_DEFAULT_COACH_SLUG || 
 
 /** Chưa cấu hình Supabase thì web chạy bằng nội dung mẫu (xem sample-data.ts). */
 export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_KEY);
+
+/** Web NexusZone (NexusZone Play): học viên đăng nhập khu học viên bằng tài khoản ở đó. */
+export const NEXUSZONE_WEB_URL = (process.env.NEXUSZONE_WEB_URL || "https://play.nexuszone.vn").replace(/\/+$/, "");

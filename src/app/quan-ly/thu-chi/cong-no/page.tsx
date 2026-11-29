@@ -3,13 +3,13 @@ import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { dong, studentDebts } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 
 export const metadata = { title: "Công nợ học viên" };
 
 export default async function CongNoPage() {
   const session = await requirePerm("tai-chinh");
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [students, enrollments, classes, ledger] = await Promise.all([t.students(), t.enrollments(), t.classes(), (await moneyDb(session.coach.id)).ledgerAllThu()]);
   const debts = studentDebts(students, enrollments, ledger);
   const total = debts.reduce((n, d) => n + d.debt, 0);

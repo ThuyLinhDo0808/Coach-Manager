@@ -3,7 +3,7 @@ import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { dong, isMonth, monthRange, shiftMonth } from "@/lib/money";
 import { payoutDb, reportDb, splitDb } from "@/lib/split-data";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Thu nhập của tôi" };
@@ -18,7 +18,7 @@ export default async function ThuNhapPage({ searchParams }: { searchParams: Prom
   const [y, mm] = month.split("-");
   const { from, to } = monthRange(month);
   const r = await reportDb(session.coach.id);
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [entries, due, payouts, closed, sessions, classes] = await Promise.all([
     r.myEntries(me, month, month), (await payoutDb(session.coach.id)).assistantDue(month), r.myPayouts(me), (await splitDb(session.coach.id)).closedMonths(),
     t.sessionsBetween(vnIso(from, "00:00"), vnIso(to, "00:00")), t.classes(),

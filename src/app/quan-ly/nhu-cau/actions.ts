@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requirePerm } from "@/lib/auth";
 import { fieldErrors, leadSchema } from "@/lib/lead-schema";
@@ -43,7 +44,7 @@ export async function changeStatus(form: FormData) {
   if (data.length) {
     await addNote(id, `Chuyển sang "${statusLabel(status)}"${lostReason ? ` · lý do: ${lostReason}` : ""}`, "trang-thai");
   }
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
 }
 
 export async function addLeadNote(form: FormData) {
@@ -121,7 +122,7 @@ export async function createLead(_prev: CreateState, form: FormData): Promise<Cr
     console.error("createLead", error);
     return { message: "Chưa lưu được, bạn thử lại nhé." };
   }
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   redirect(`${PATH}?id=${data.id}`);
 }
 
@@ -133,5 +134,5 @@ export async function confirmPlacement(form: FormData) {
   const classId = String(form.get("class_id") ?? "") || null;
   const { error } = await supabase.rpc("confirm_lead_placement", { p_lead: leadId, p_class: classId });
   if (error) throw error;
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
 }

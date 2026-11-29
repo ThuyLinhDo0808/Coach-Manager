@@ -52,7 +52,8 @@ export async function teachingDb(coachId: string) {
       must(await db.from("coach_members").select("user_id, role, roles, display_name").eq("coach_id", coachId).order("created_at")) as {
         user_id: string; role: string; roles: string[] | null; display_name: string | null;
       }[],
-    attendanceOfSession: async (sessionId: string) => must(await db.from("attendance").select("session_id, student_id, status").eq("session_id", sessionId)) as Attendance[],
+    // "*" để vẫn chạy khi database chưa có cột note / by_student (học viên tự báo nghỉ).
+    attendanceOfSession: async (sessionId: string) => must(await db.from("attendance").select("*").eq("session_id", sessionId)) as Attendance[],
     attendanceOfStudent: async (studentId: string) => must(await db.from("attendance").select("session_id, student_id, status").eq("coach_id", coachId).eq("student_id", studentId)) as Attendance[],
     attendanceAll: async () => must(await db.from("attendance").select("session_id, student_id, status").eq("coach_id", coachId)) as Attendance[],
     feedbackOfSession: async (sessionId: string) => must(await db.from("session_feedback").select("*").eq("session_id", sessionId)) as Feedback[],
@@ -62,6 +63,69 @@ export async function teachingDb(coachId: string) {
     freeSlots: async () => must(await db.from("free_slots").select("*").eq("coach_id", coachId).order("weekday").order("start_time")) as FreeSlot[],
     videos: async () => must(await db.from("videos").select("id, title").eq("coach_id", coachId).order("sort")) as { id: string; title: string }[],
   };
+}
+
+/**
+ * Dữ liệu dạy học theo phiên. Ở khu Coach, chỉ lấy phần người này dạy / được phân
+ * (lớp mình là coach chính, trợ giảng hoặc có buổi đứng lớp; học viên của các lớp đó) —
+ * kể cả khi họ là Team Leader và database cho đọc hết.
+ */
+export type TeachingDb = Awaited<ReturnType<typeof teachingDb>>;
+
+export async function teachingFor(session: { coach: { id: string }; zone: string; userId: string }): Promise<TeachingDb> {
+  const t = await teachingDb(session.coach.id);
+  if (session.zone !== "coach") return t;
+  const me = session.userId;
+  const scope = cacheOnce(async () => {
+    const [classes, sessions] = await Promise.all([
+      t.db.from("classes").select("id, main_coach_id, assistant_id").eq("coach_id", session.coach.id),
+      t.db.from("class_sessions").select("class_id").eq("coach_id", session.coach.id).or(`teacher_id.eq.${me},assistant_id.eq.${me}`),
+    ]);
+    const classIds = new Set<string>([
+      ...((classes.data ?? []) as { id: string; main_coach_id: string | null; assistant_id: string | null }[])
+        .filter((c) => c.main_coach_id === me || c.assistant_id === me)
+        .map((c) => c.id),
+      ...((sessions.data ?? []) as { class_id: string | null }[]).map((x) => x.class_id).filter((x): x is string => Boolean(x)),
+    ]);
+    const { data: enr } = classIds.size
+      ? await t.db.from("enrollments").select("student_id").eq("coach_id", session.coach.id).in("class_id", [...classIds])
+      : { data: [] };
+    const studentIds = new Set(((enr ?? []) as { student_id: string }[]).map((e) => e.student_id));
+    return { classIds, studentIds };
+  });
+  const mineSession = async (s: SessionRow) =>
+    s.teacher_id === me || s.assistant_id === me || (s.class_id != null && (await scope()).classIds.has(s.class_id));
+  const filterSessions = async (rows: SessionRow[]) => {
+    const keep = await Promise.all(rows.map(mineSession));
+    return rows.filter((_, i) => keep[i]);
+  };
+  return {
+    ...t,
+    classes: async () => {
+      const { classIds } = await scope();
+      return (await t.classes()).filter((c) => classIds.has(c.id));
+    },
+    classById: async (id: string) => ((await scope()).classIds.has(id) ? t.classById(id) : null),
+    sessionsBetween: async (from: string, to: string) => filterSessions(await t.sessionsBetween(from, to)),
+    sessionById: async (id: string) => {
+      const s = await t.sessionById(id);
+      return s && (await mineSession(s)) ? s : null;
+    },
+    students: async () => {
+      const { studentIds } = await scope();
+      return (await t.students()).filter((x) => studentIds.has(x.id));
+    },
+    studentById: async (id: string) => ((await scope()).studentIds.has(id) ? t.studentById(id) : null),
+    enrollments: async () => {
+      const { classIds } = await scope();
+      return (await t.enrollments()).filter((e) => e.class_id != null && classIds.has(e.class_id));
+    },
+  };
+}
+
+function cacheOnce<T>(fn: () => Promise<T>): () => Promise<T> {
+  let p: Promise<T> | null = null;
+  return () => (p ??= fn());
 }
 
 export type Person = { id: string; name: string; roles: Role[] };

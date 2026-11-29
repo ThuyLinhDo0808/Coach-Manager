@@ -8,7 +8,7 @@ import { graduate, updateStudent } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { GENDERS, genderLabel } from "@/lib/labels";
 import { sessionsLeft, skillProgress, STUDENT_STATUSES } from "@/lib/teaching";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate } from "@/lib/time";
 
 export const metadata = { title: "Hồ sơ học viên" };
@@ -17,7 +17,8 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
   const { id } = await params;
   const sp = await searchParams;
   const session = await requirePerm("hoc-vien");
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const st = await t.studentById(id);
   if (!st) notFound();
   const canEdit = session.perms.includes("hoc-vien-sua");
@@ -50,7 +51,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
           </a>
         )}
         {current && canEdit && (
-          <Link href={`/quan-ly/hoc-vien/${id}?tot_nghiep=${current.id}#tot-nghiep`} className="btn primary sm">Tốt nghiệp khoá</Link>
+          <Link href={`${Z}/hoc-vien/${id}?tot_nghiep=${current.id}#tot-nghiep`} className="btn primary sm">Tốt nghiệp khoá</Link>
         )}
       </PageHead>
 
@@ -86,7 +87,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
           </div>
           <div className="field"><label htmlFor="g_note">Nhận xét tổng kết</label><textarea id="g_note" name="final_note" className="input" maxLength={1000} /></div>
           <div className="flex justify-end gap-2">
-            <Link href={`/quan-ly/hoc-vien/${id}`} className="btn ghost">Huỷ</Link>
+            <Link href={`${Z}/hoc-vien/${id}`} className="btn ghost">Huỷ</Link>
             <Submit>Xác nhận tốt nghiệp</Submit>
           </div>
         </ActionForm>
@@ -97,7 +98,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
           <h2 className="h2">Nhận xét theo buổi</h2>
           {fbSorted.length === 0 && <div className="text-muted">Chưa có nhận xét nào. Nhận xét được viết ở trang buổi học sau khi điểm danh.</div>}
           {[...fbSorted].reverse().map(({ f, s }) => (
-            <Link key={f.session_id} href={`/quan-ly/lich-day/${f.session_id}?hv=${id}#nhan-xet`} className="divide-row block py-3 first:border-t-0">
+            <Link key={f.session_id} href={`${Z}/lich-day/${f.session_id}?hv=${id}#nhan-xet`} className="divide-row block py-3 first:border-t-0">
               <div className="flex items-center justify-between gap-2">
                 <b>{dmy(vnDate(s!.starts_at))} · {classOf(s!.class_id)?.title}{s!.seq ? ` · buổi ${s!.seq}` : ""}</b>
                 <span className={`pill ${f.shared ? "good" : "n"}`}>{f.shared ? "Cho học viên xem" : "Chỉ coach"}</span>
@@ -138,12 +139,12 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
               const done = attendance.filter((a) => ids.has(a.session_id) && a.status === "co-mat").length;
               return (
                 <div key={e.id} className={`flex items-center gap-2 py-[9px] ${i ? "divide-row" : ""}`}>
-                  <Link href={`/quan-ly/khoa-hoc/${e.class_id}`} className="min-w-0 flex-1">
+                  <Link href={`${Z}/khoa-hoc/${e.class_id}`} className="min-w-0 flex-1">
                     <b className="block truncate">{classOf(e.class_id)?.title ?? "Lớp đã xoá"}</b>
                     <div className="text-[13px] text-faint">{done}{e.sessions_total ? `/${e.sessions_total}` : ""} buổi</div>
                   </Link>
                   {e.status === "tot-nghiep" ? (
-                    <Link href={`/quan-ly/hoc-vien/${id}?chung_nhan=${e.id}#chung-nhan`} className="pill good">Tốt nghiệp{e.final_dupr != null ? ` · DUPR ${e.final_dupr}` : ""}</Link>
+                    <Link href={`${Z}/hoc-vien/${id}?chung_nhan=${e.id}#chung-nhan`} className="pill good">Tốt nghiệp{e.final_dupr != null ? ` · DUPR ${e.final_dupr}` : ""}</Link>
                   ) : (
                     <span className={`pill ${e.status === "dang-hoc" ? "warn" : "n"}`}>{e.status === "dang-hoc" ? "Đang học" : "Đã nghỉ"}</span>
                   )}
@@ -184,7 +185,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                 <Submit className="btn navy w-fit">Lưu</Submit>
               </ActionForm>
             </details>
-            {st.lead_id && <Link href={`/quan-ly/nhu-cau?id=${st.lead_id}#chi-tiet`} className="mt-3 inline-block text-[13px] font-semibold text-navy">Xem nhu cầu ban đầu ›</Link>}
+            {st.lead_id && session.perms.includes("tuyen-sinh") && <Link href={`${Z}/nhu-cau?id=${st.lead_id}#chi-tiet`} className="mt-3 inline-block text-[13px] font-semibold text-navy">Xem nhu cầu ban đầu ›</Link>}
           </section>
           )}
         </div>

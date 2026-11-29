@@ -10,7 +10,7 @@ import { headers } from "next/headers";
 import { LeadOffers } from "@/components/lead-offers";
 import { moneyDb } from "@/lib/money-data";
 import { getSettings } from "@/lib/settings";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { BOARD_STATUSES, closeRate, countByStatus, isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { LEAD_STATUSES, ROLE_LABEL, type LeadStatus } from "@/lib/types";
 
@@ -32,7 +32,7 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   const rate = closeRate(leads);
   const selected = sp.id ? (allLeads.find((l) => l.id === sp.id) ?? null) : null;
   const notes = selected ? await getLeadNotes(selected.id) : [];
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [classes, venues, students] = selected ? await Promise.all([t.classes(), t.venues(), t.students()]) : [[], [], []];
   const offers = selected ? await (await moneyDb(session.coach.id)).offersOfLead(selected.id) : [];
   const h = await headers();

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { CalendarLegend, sessionEvent, WeekCalendar, type CalEvent } from "@/components/week-calendar";
 import { requirePerm } from "@/lib/auth";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { addDays, dmy, isDate, vnDate, vnIso, weekdayOf, weekStart } from "@/lib/time";
 
 export const metadata = { title: "Lịch của tôi" };
@@ -11,7 +11,8 @@ export const metadata = { title: "Lịch của tôi" };
 export default async function LichCuaToiPage({ searchParams }: { searchParams: Promise<{ tuan?: string; ngay?: string }> }) {
   const sp = await searchParams;
   const session = await requirePerm("lich-cua-toi");
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const today = vnDate();
   const ws = weekStart(isDate(sp.tuan) ? sp.tuan : today);
   const [sessions, venues, classes] = await Promise.all([
@@ -28,7 +29,7 @@ export default async function LichCuaToiPage({ searchParams }: { searchParams: P
       title: s.kind === "hoc-thu" ? `Học thử${s.title ? ` · ${s.title}` : ""}` : `${cls?.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}${role}`,
       place: venueName(s.venue_id),
       kind: s.status === "huy" ? "x" : s.kind === "hoc-thu" ? "t" : "c",
-      href: `/quan-ly/lich-day/${s.id}`,
+      href: `${Z}/lich-day/${s.id}`,
     };
   });
   const live = sessions.filter((s) => s.status !== "huy");
@@ -37,7 +38,7 @@ export default async function LichCuaToiPage({ searchParams }: { searchParams: P
   const href = (patch: Record<string, string | undefined>) => {
     const q = new URLSearchParams();
     for (const [k, v] of Object.entries({ tuan: ws, ngay: sp.ngay, ...patch })) if (v) q.set(k, v);
-    return `/quan-ly/lich-day/cua-toi?${q}`;
+    return `${Z}/lich-day/cua-toi?${q}`;
   };
 
   return (

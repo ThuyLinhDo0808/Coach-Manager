@@ -45,7 +45,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 15. `supabase/migrations/20261128000000_profile_media.sql` — tải ảnh hồ sơ lên kho công khai `anh-cong-khai`; ảnh nền trang và bộ ảnh giới thiệu
 16. `supabase/migrations/20261129000000_academy_team_profiles.sql` — web trung tâm: hồ sơ công khai từng coach (`team_profiles`), chép hồ sơ cũ thành Coach trưởng
 17. `supabase/migrations/20261130000000_nexuszone_link.sql` — kết nối NexusZone Play: mã liên kết học viên, lịch học sang Play, DUPR về Academy, nhu cầu từ Play (hàm `nz_*` chỉ máy chủ NexusZone gọi)
-18. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+18. `supabase/migrations/20261201000000_student_portal.sql` — khu học viên: hàm `my_portal`, `report_absence`, `cancel_absence`, `redeem_my_link` (chỉ dữ liệu của học viên đăng nhập bằng NexusZone), cột ghi chú / học viên tự báo nghỉ ở điểm danh
+19. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -56,7 +57,7 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 ### Cấu hình Supabase Auth
 
 - **Authentication → Sign In / Providers → Email**: giữ bật **Confirm email**. Lời mời vào đội chỉ được nhận khi email đã xác nhận.
-- **Authentication → URL Configuration → Site URL**: đặt bằng địa chỉ web thật (ví dụ `https://coach-manager.vercel.app`) và thêm `https://coach-manager.vercel.app/**` vào Redirect URLs (cùng tên miền riêng của từng coach nếu có), để link trong thư xác nhận mở đúng trang.
+- **Authentication → URL Configuration → Site URL**: đặt `https://coach.nexuszone.vn` và thêm `https://coach.nexuszone.vn/**` vào Redirect URLs (giữ thêm địa chỉ `.vercel.app` cũ trong thời gian chuyển) (cùng tên miền riêng của từng coach nếu có), để link trong thư xác nhận mở đúng trang.
 
 ### Tạo tài khoản đăng nhập khu quản lý
 
@@ -103,9 +104,33 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 ### Chưa làm (cần thêm dịch vụ hoặc tài khoản học viên)
 
 - Gửi email / Zalo tự động (nhắc lịch, chúc sinh nhật, báo nhu cầu mới): Cài đặt › Thông báo và Mẫu tin nhắn mới lưu lựa chọn; mẫu tin có nút sao chép để dán sang Zalo.
-- Học viên đăng nhập xem lịch, nhận xét, video riêng; quét QR điểm danh.
+- Quét QR điểm danh.
 - Đối soát chuyển khoản tự động với ngân hàng.
 - Chia nhu cầu xoay vòng cho sale mới được ghi nhận, chưa chia tự động.
+
+## Ba khu của web
+
+Một web, một database, ba khu — đăng nhập xong tự vào đúng khu theo vai trò:
+
+| Khu | Đường dẫn | Ai dùng | Có gì |
+|---|---|---|---|
+| **Học viên** | `/` (trang công khai) + `/hoc-vien` | Khách, học viên | Trang trung tâm, đăng ký học thử; học viên đăng nhập bằng **tài khoản NexusZone** xem lịch học, số buổi còn lại, nhận xét sau buổi, tiến độ kỹ năng, video riêng, báo nghỉ |
+| **Coach** | `/coach` | Coach, Trợ giảng | Hôm nay, Lịch của tôi, Điểm danh & nhận xét, Học viên lớp tôi, Lớp của tôi, Thu nhập, bảng Trợ giảng — chỉ phần mình dạy / được phân |
+| **Quản lý** | `/quan-ly` | Team Leader, Quản lý đào tạo, Cổ đông, Sale | Toàn bộ vận hành; Sale chỉ thấy Tuyển sinh + Thu nhập của tôi |
+
+- Mỗi khu chỉ dùng vai trò thuộc khu đó (`ZONES` trong `src/lib/permissions.ts`): Team Leader kiêm coach vào `/coach` thì chỉ thấy lớp / học viên mình dạy (`teachingFor()` trong `src/lib/teaching-data.ts`). Người có vai trò ở cả hai khu có nút **Quản lý / Coach** đầu menu (điện thoại: trang Thêm). Vào nhầm khu thì tự chuyển sang khu của mình.
+- Trang khu Coach dùng chung code với khu Quản lý (`src/app/coach/**` chỉ xuất lại trang trong `src/app/quan-ly/**`); `src/proxy.ts` gắn khu đang mở vào request (`x-zone`), link và chuyển hướng lấy gốc khu qua `session.base` / `zoneBase()`.
+- Đội ngũ đăng nhập ở `/dang-nhap`; học viên ở `/hoc-vien/dang-nhap`.
+
+### Khu học viên và đăng nhập bằng tài khoản NexusZone
+
+1. Học viên bấm **Đăng nhập bằng tài khoản NexusZone** → sang `play.nexuszone.vn/p/academy-sso` (đăng nhập NexusZone nếu chưa, có captcha / xác thực 2 lớp như thường) → bấm **Tiếp tục**.
+2. Máy chủ NexusZone (khoá máy chủ của project này, đặt trên Render) tạo / tìm tài khoản cùng email bên này, ghi mã người chơi vào `app_metadata.nz_user_id`, tạo link đăng nhập một lần và chuyển về `/hoc-vien/vao` (chỉ địa chỉ khai báo ở `COACH_WEB_SITE_URL` / `ACADEMY_LOGIN_ORIGINS` của NexusZone). Web này kiểm tra mã `state` rồi đổi link lấy phiên bằng khoá công khai.
+3. Lần đầu: nhập mã liên kết `NZA-XXXX-XXXX` trung tâm gửi (cùng mã dùng cho Play). Đã liên kết trên Play rồi thì vào là thấy ngay.
+- Học viên không đọc thẳng bảng nào; mọi thứ qua `my_portal()` — không học phí, SĐT, ghi chú nội bộ. Nhận xét chỉ hiện khi coach để *chia sẻ*; video riêng = video buổi học trong nhận xét + bài tập + video để chế độ *Học viên*.
+- **Báo nghỉ**: trước hạn ở Quy định lớp học (*báo nghỉ trước … giờ*), quá hạn thì nhắn coach. Coach thấy "Tự báo nghỉ: lý do" ở trang buổi học; học viên huỷ được trước giờ học.
+- Biến môi trường (tuỳ chọn): `NEXUSZONE_WEB_URL` (mặc định `https://play.nexuszone.vn`). Bên NexusZone cần `COACH_WEB_SITE_URL` (hoặc `ACADEMY_LOGIN_ORIGINS`) trỏ đúng địa chỉ web này.
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/student_portal_test.sql`.
 
 ## Menu khu quản lý
 
@@ -153,3 +178,9 @@ Web này và NexusZone Play (repo `pickleball-manager`) dùng hai database riên
 - Máy chủ NexusZone gọi các hàm `nz_centers`, `nz_redeem_link`, `nz_player_overview`, `nz_set_dupr`, `nz_unlink`, `nz_submit_lead` bằng khoá máy chủ của project Supabase này, đặt ở Render (`COACH_WEB_SUPABASE_URL`, `COACH_WEB_SERVICE_KEY` — đã có từ trước cho NexusZone Admin). Người đăng nhập web này hay khách đều không gọi được các hàm đó.
 - Huỷ liên kết: ở thẻ *Tài khoản NexusZone* (Team Leader / quản lý) hoặc học viên tự huỷ trong Play.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/nexuszone_link_test.sql` (Postgres thử cần role `service_role`).
+
+## Tên miền và trang NexusZone Academy
+
+- Web này chạy ở **`https://coach.nexuszone.vn`**. Cài: Vercel → project này → Settings → Domains → thêm `coach.nexuszone.vn`; Cloudflare DNS thêm CNAME `coach` trỏ tới giá trị Vercel hiện (DNS only); Supabase Auth đổi Site URL và Redirect URLs như mục *Cấu hình Supabase Auth*.
+- Trang **`academy.nexuszone.vn`** (repo `pickleball-manager`) hiện khoá học, lớp đang tuyển (kèm số chỗ còn lại), bài viết, đánh giá và đội ngũ coach lấy từ phần **công khai** của database này; thẻ coach ở đó dẫn về `coach.nexuszone.vn/doi-ngu/<mã>`. Đăng ký học ở trang Academy vào thẳng **Tuyển sinh › Nhu cầu** (nguồn "NexusZone Academy").
+- Muốn một khoá / lớp hiện bên Academy: bật công khai cho khoá, bật **Đang tuyển** cho lớp. Thay đổi hiện bên đó sau khoảng 1 phút.

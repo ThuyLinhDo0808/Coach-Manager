@@ -11,14 +11,15 @@ import { requireSession } from "@/lib/auth";
 import { countByStatus, isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { monthRange, totals, trieu } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { addDays, dayLabel, daysToBirthday, dmy, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Tổng quan" };
 
 export default async function TongQuanPage() {
   const session = await requireSession();
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const today = vnDate();
   const [leads, students, classes, venues, enrollments, recent] = await Promise.all([
     can(session, "tuyen-sinh") ? getLeads(session.coach.id) : Promise.resolve([]), t.students(), t.classes(), t.venues(), t.enrollments(),
@@ -63,14 +64,16 @@ export default async function TongQuanPage() {
   return (
     <>
       <PageHead icon="home" color="blue" title="Hôm nay" sub={todayLabel}>
-        <Link href="/quan-ly/khoa-hoc?them=1" className="btn primary">
-          <Icon name="plus" /> Tạo lịch học
-        </Link>
+        {may("lop-sua") && (
+          <Link href={`${Z}/khoa-hoc?them=1`} className="btn primary">
+            <Icon name="plus" /> Tạo lịch học
+          </Link>
+        )}
       </PageHead>
 
       <div className="kpis">
         {may("tuyen-sinh") && (
-        <Link href="/quan-ly/nhu-cau" className="card kpi">
+        <Link href={`${Z}/nhu-cau`} className="card kpi">
           <div className="l">Nhu cầu mới</div>
           <div className="v">{counts.moi}</div>
           <div className="s" style={overdue.length ? { color: "var(--color-bad)", fontWeight: 600 } : undefined}>
@@ -78,26 +81,26 @@ export default async function TongQuanPage() {
           </div>
         </Link>
         )}
-        <Link href={may("lich-trung-tam") ? "/quan-ly/lich-day" : "/quan-ly/lich-day/cua-toi"} className="card kpi">
+        <Link href={may("lich-trung-tam") ? `${Z}/lich-day` : `${Z}/lich-day/cua-toi`} className="card kpi">
           <div className="l">Buổi hôm nay</div>
           <div className="v">{todays.length}</div>
           <div className="s">{todayStudents ? `${todayStudents} học viên` : "trong lịch của bạn"}</div>
         </Link>
         {may("hoc-vien") && (
-        <Link href="/quan-ly/hoc-vien" className="card kpi">
+        <Link href={`${Z}/hoc-vien`} className="card kpi">
           <div className="l">Học viên đang học</div>
           <div className="v">{active.length}</div>
           <div className="s">{newThisMonth ? `+${newThisMonth} trong tháng` : "không có học viên mới tháng này"}</div>
         </Link>
         )}
         {monthSum ? (
-          <Link href="/quan-ly/thu-chi" className="card kpi">
+          <Link href={`${Z}/thu-chi`} className="card kpi">
             <div className="l">Thu tháng này</div>
             <div className="v">{trieu(monthSum.thu)}</div>
             <div className="s">Còn lại {trieu(monthSum.net)}{openOffers.length ? ` · ${openOffers.length} offer đang mở` : ""}</div>
           </Link>
         ) : may("tuyen-sinh") ? (
-          <Link href="/quan-ly/nhu-cau" className="card kpi">
+          <Link href={`${Z}/nhu-cau`} className="card kpi">
             <div className="l">Đã chốt tháng này</div>
             <div className="v">{closedThisMonth}</div>
             <div className="s">{open} nhu cầu đang mở</div>
@@ -109,7 +112,7 @@ export default async function TongQuanPage() {
         <div className="grid gap-4">
           <div className="card">
             <h2 className="h2">
-              Lịch hôm nay <Link href={may("lich-trung-tam") ? "/quan-ly/lich-day" : "/quan-ly/lich-day/cua-toi"} className="btn sm ghost">Xem lịch</Link>
+              Lịch hôm nay <Link href={may("lich-trung-tam") ? `${Z}/lich-day` : `${Z}/lich-day/cua-toi`} className="btn sm ghost">Xem lịch</Link>
             </h2>
             {todays.length === 0 && <div className="text-muted">Hôm nay không có buổi nào.</div>}
             {todays.map((s) => {
@@ -125,7 +128,7 @@ export default async function TongQuanPage() {
                     <div className="truncate text-[13px] text-faint">{[venueName(s.venue_id), `${n} học viên`].filter(Boolean).join(" · ")}</div>
                   </div>
                   <span className={`pill hide-m ${done ? "good" : "warn"}`}>{done ? "Đã dạy" : "Sắp tới"}</span>
-                  <Link href={`/quan-ly/lich-day/${s.id}${done ? "#nhan-xet" : ""}`} className={`btn sm ${done ? "ghost" : "navy"}`}>
+                  <Link href={`${Z}/lich-day/${s.id}${done ? "#nhan-xet" : ""}`} className={`btn sm ${done ? "ghost" : "navy"}`}>
                     {done ? "Nhận xét" : "Điểm danh"}
                   </Link>
                 </div>
@@ -137,7 +140,7 @@ export default async function TongQuanPage() {
             <h2 className="h2">
               Nhu cầu &amp; chốt khoá <span className="text-[13px] font-medium text-faint">{open} đang mở</span>
             </h2>
-            <Link href="/quan-ly/nhu-cau" className="grid grid-cols-3 gap-2 md:grid-cols-5">
+            <Link href={`${Z}/nhu-cau`} className="grid grid-cols-3 gap-2 md:grid-cols-5">
               {pipeline.map(([label, n], i) => (
                 <div key={label} className="soft" style={i === 4 ? { background: "#ecfccb" } : undefined}>
                   <div className="num text-[22px] font-extrabold">{n}</div>
@@ -152,11 +155,11 @@ export default async function TongQuanPage() {
         <div className="grid gap-4">
           <div className="card">
             <h2 className="h2">
-              Cần xử lý {may("can-xu-ly") && <Link href="/quan-ly/can-xu-ly" className="btn sm ghost">Xem hết</Link>}
+              Cần xử lý {may("can-xu-ly") && <Link href={`${Z}/can-xu-ly`} className="btn sm ghost">Xem hết</Link>}
             </h2>
             {todo.length === 0 && <div className="text-muted">Không có việc tồn.</div>}
             {todo.map((g) => (
-              <Link key={g.key} href={g.items.length === 1 || !may("can-xu-ly") ? g.items[0].href : "/quan-ly/can-xu-ly"} className="flex items-center gap-2.5 py-[9px]">
+              <Link key={g.key} href={g.items.length === 1 || !may("can-xu-ly") ? g.items[0].href : `${Z}/can-xu-ly`} className="flex items-center gap-2.5 py-[9px]">
                 <Tile icon={g.icon} color={g.color} />
                 <span className="flex-1">{g.items.length} · {g.title.toLowerCase()}</span>
                 <span className="text-faint">›</span>
@@ -173,7 +176,7 @@ export default async function TongQuanPage() {
               return (
                 <div key={s.id} className="divide-row flex items-center gap-2.5 py-[9px]">
                   <Avatar name={s.full_name} soft />
-                  <Link href={`/quan-ly/hoc-vien/${s.id}`} className="min-w-0 flex-1">
+                  <Link href={`${Z}/hoc-vien/${s.id}`} className="min-w-0 flex-1">
                     <b className="block truncate">{s.full_name}</b>
                     <div className="text-[13px] text-faint">{days === 0 ? "Hôm nay" : dmy(addDays(today, days))} · {turning} tuổi</div>
                   </Link>

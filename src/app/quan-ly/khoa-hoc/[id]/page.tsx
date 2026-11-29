@@ -9,7 +9,7 @@ import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { CLASS_STATUSES, sessionsLeft } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
-import { peopleOf, teachingDb, withRole } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dayLabel, vnDate, vnTime } from "@/lib/time";
 
@@ -18,7 +18,8 @@ export const metadata = { title: "Lớp học" };
 export default async function LopPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const session = await requirePerm("lop");
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const cls = await t.classById(id);
   if (!cls) notFound();
   const [sessions, enrollments, venues, courses, allStudents, attendance, members] = await Promise.all([
@@ -46,7 +47,7 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
         title={cls.title}
         sub={[course?.title, personName(cls.main_coach_id) ? `coach ${personName(cls.main_coach_id)}` : null, venue?.name, cls.schedule_text, `buổi ${done}/${live.length}`, cls.center_pays_court ? "trung tâm chịu tiền sân" : null].filter(Boolean).join(" · ")}
       >
-        <Link href="/quan-ly/khoa-hoc" className="btn sm glass">
+        <Link href={`${Z}/khoa-hoc`} className="btn sm glass">
           <Icon name="left" size={16} /> Danh sách lớp
         </Link>
       </PageHead>
@@ -62,7 +63,7 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
               const d = vnDate(s.starts_at);
               const past = d < today;
               return (
-                <Link key={s.id} href={`/quan-ly/lich-day/${s.id}`} className={`flex items-center gap-3 py-2.5 ${i ? "divide-row" : ""} ${s.status === "huy" ? "opacity-50" : ""}`}>
+                <Link key={s.id} href={`${Z}/lich-day/${s.id}`} className={`flex items-center gap-3 py-2.5 ${i ? "divide-row" : ""} ${s.status === "huy" ? "opacity-50" : ""}`}>
                   <span className="num w-[52px] flex-none font-semibold text-faint">{s.seq ? `Buổi ${s.seq}` : "—"}</span>
                   <div className="min-w-0 flex-1">
                     <b className={s.status === "huy" ? "line-through" : ""}>{dayLabel(d)} · {vnTime(s.starts_at)}–{vnTime(s.ends_at)}</b>
@@ -109,7 +110,7 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
                 <div key={e.id} className={`py-2.5 ${i ? "divide-row" : ""}`}>
                 <div className="flex items-center gap-2.5">
                   <Avatar name={st.full_name} soft />
-                  <Link href={`/quan-ly/hoc-vien/${st.id}`} className="min-w-0 flex-1">
+                  <Link href={`${Z}/hoc-vien/${st.id}`} className="min-w-0 flex-1">
                     <b className="block truncate">{st.full_name}</b>
                     <div className="text-[13px] text-faint">{e.status === "tot-nghiep" ? "Đã tốt nghiệp" : left != null ? `Còn ${left} buổi` : "Trả theo buổi"}</div>
                   </Link>

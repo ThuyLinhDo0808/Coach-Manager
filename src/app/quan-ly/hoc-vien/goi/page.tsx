@@ -3,7 +3,7 @@ import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { dong } from "@/lib/money";
 import { sessionsLeft } from "@/lib/teaching";
-import { peopleOf, teachingDb } from "@/lib/teaching-data";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate } from "@/lib/time";
 
 export const metadata = { title: "Gói đã mua" };
@@ -14,7 +14,7 @@ const STATUS = { "dang-hoc": ["Đang học", "warn"], "tot-nghiep": ["Tốt nghi
 export default async function GoiDaMuaPage({ searchParams }: { searchParams: Promise<{ tt?: string }> }) {
   const sp = await searchParams;
   const session = await requirePerm("hoc-vien");
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [enrollments, students, classes, attendance, members] = await Promise.all([t.enrollments(), t.students(), t.classes(), t.attendanceAll(), t.members()]);
   const sessions = await t.sessionsOfClasses([...new Set(enrollments.map((e) => e.class_id))]);
   const classOf = new Map(sessions.map((s) => [s.id, s.class_id]));

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { updateClass, updateSession } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
-import { peopleOf, teachingDb, withRole } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, dayLabel, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Phân công lớp" };
@@ -10,7 +10,7 @@ export const metadata = { title: "Phân công lớp" };
 // Dạy chính / trợ giảng của từng lớp, và người dạy từng buổi 14 ngày tới (dạy thay).
 export default async function PhanCongPage() {
   const session = await requirePerm("phan-cong");
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const today = vnDate();
   const [classes, members, sessions, venues] = await Promise.all([
     t.classes(), t.members(), t.sessionsBetween(vnIso(today, "00:00"), vnIso(addDays(today, 15), "00:00")), t.venues(),

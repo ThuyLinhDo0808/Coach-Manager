@@ -1,13 +1,16 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/public-shell";
-import { AdminMenu, AdminTabs, SubTabs } from "@/components/admin-nav";
+import { AdminMenu, AdminTabs, SubTabs, ZoneSwitch } from "@/components/admin-nav";
 import { Avatar } from "@/components/avatar";
 import { Tile, type IconName } from "@/components/icon";
 import type { Session } from "@/lib/auth";
+import { zoneOf } from "@/lib/permissions";
 
 export function AdminShell({ session, newLeads, children }: { session: Session; newLeads: number; children: React.ReactNode }) {
   const { coach } = session;
-  const perms = session.perms;
+  const { perms, zone, base } = session;
+  const zones = session.zones.map(zoneOf).map(({ value, label, href }) => ({ value, label, href }));
+  const title = zone === "coach" ? "Khu coach" : "Khu quản lý";
   return (
     <div className="app">
       <aside className="side">
@@ -15,26 +18,27 @@ export function AdminShell({ session, newLeads, children }: { session: Session; 
           <Avatar name={coach.display_name} url={coach.avatar_url} style={{ fontSize: 13 }} />
           <div className="min-w-0">
             <b className="block truncate">{coach.display_name}</b>
-            <small>Khu quản lý</small>
+            <small>{title}</small>
           </div>
         </Link>
-        <AdminMenu perms={perms} newLeads={newLeads} />
+        <ZoneSwitch zones={zones} zone={zone} />
+        <AdminMenu perms={perms} newLeads={newLeads} zone={zone} />
       </aside>
       <div className="min-w-0">
         <div className="mtop">
-          <Link href="/quan-ly" className="logo">
-            <LogoMark name={session.coach.display_name} url={session.coach.avatar_url} />Quản lý
+          <Link href={base} className="logo">
+            <LogoMark name={session.coach.display_name} url={session.coach.avatar_url} />{zoneOf(zone).label}
           </Link>
-          <Link href="/quan-ly/them" aria-label="Tài khoản">
+          <Link href={`${base}/them`} aria-label="Tài khoản">
             <Avatar name={session.memberName ?? session.email} size={32} soft />
           </Link>
         </div>
         <main className="main">
-          <SubTabs perms={perms} />
+          <SubTabs perms={perms} zone={zone} />
           {children}
         </main>
       </div>
-      <AdminTabs perms={perms} />
+      <AdminTabs perms={perms} zone={zone} />
     </div>
   );
 }

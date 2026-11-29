@@ -5,14 +5,14 @@ import { getLeads } from "@/lib/admin-data";
 import type { Session } from "@/lib/auth";
 import { monthRange } from "@/lib/money";
 import { roleLabel, type Role } from "@/lib/permissions";
-import { peopleOf, teachingDb, withRole } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { vnDate, vnIso } from "@/lib/time";
 
 const TITLE: Record<"coach" | "sale" | "tro-giang", string> = { coach: "Coach", sale: "Sale", "tro-giang": "Trợ giảng" };
 
 /** Danh sách người theo vai trò kèm số liệu tháng này. Thêm / sửa vai trò ở Cài đặt › Phân quyền. */
 export async function TeamView({ session, role }: { session: Session; role: "coach" | "sale" | "tro-giang" }) {
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const month = vnDate().slice(0, 7);
   const { from, to } = monthRange(month);
   const [members, classes, sessions, enrollments, leads] = await Promise.all([

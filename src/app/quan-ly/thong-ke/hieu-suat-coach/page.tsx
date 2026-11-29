@@ -4,7 +4,7 @@ import { requirePerm } from "@/lib/auth";
 import { dong } from "@/lib/money";
 import { reportDb } from "@/lib/split-data";
 import { statRange } from "@/lib/stats";
-import { peopleOf, teachingDb } from "@/lib/teaching-data";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { vnDate } from "@/lib/time";
 
 export const metadata = { title: "Hiệu suất coach" };
@@ -13,7 +13,7 @@ export default async function HieuSuatCoachPage({ searchParams }: { searchParams
   const sp = await searchParams;
   const session = await requirePerm("thong-ke");
   const { n, months, first, last } = statRange(sp.thang, vnDate().slice(0, 7));
-  const [perf, members] = await Promise.all([(await reportDb(session.coach.id)).performance(first, last), (await teachingDb(session.coach.id)).members()]);
+  const [perf, members] = await Promise.all([(await reportDb(session.coach.id)).performance(first, last), (await teachingFor(session)).members()]);
   const people = peopleOf(members);
   const name = (id: string) => people.find((p) => p.id === id)?.name ?? "Thành viên";
   const byCoach = [...new Set(perf.map((p) => p.teacher_id))]

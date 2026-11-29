@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { fieldErrors } from "@/lib/lead-schema";
@@ -134,7 +135,7 @@ export async function savePayout(_prev: FormState, payload: unknown): Promise<Fo
     collect: { accept_cash, require_proof },
   });
   if (!ok) return failed("savePayout", null);
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   return SAVED;
 }
 
@@ -143,7 +144,7 @@ export async function savePermissions(_prev: FormState, payload: unknown): Promi
   const parsed = permissionsSchema.safeParse(payload);
   if (!parsed.success) return invalid(parsed.error);
   if (!(await saveSettings(session.coach.id, parsed.data))) return failed("savePermissions", null);
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   return SAVED;
 }
 
@@ -175,7 +176,7 @@ export async function saveMember(_prev: FormState, payload: unknown): Promise<Fo
   if (error?.message.includes("last_owner")) return { ok: false, message: "Đội cần ít nhất một Team Leader." };
   if (error?.message.includes("cannot_change_self")) return { ok: false, message: "Bạn không tự bỏ vai trò Team Leader của mình được." };
   if (error || !data.length) return failed("saveMember", error);
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   return SAVED;
 }
 
@@ -186,7 +187,7 @@ export async function removeMember(form: FormData) {
   const supabase = await serverClient();
   const { error } = await supabase.from("coach_members").delete().eq("coach_id", session.coach.id).eq("user_id", userId);
   if (error && !error.message.includes("last_owner")) throw error;
-  revalidatePath("/quan-ly", "layout");
+  revalidateZones();
   redirect(`${BASE}/thanh-vien`);
 }
 

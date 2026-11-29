@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { hasSupabase } from "@/lib/env";
 import { serverClient } from "@/lib/supabase/server";
-import { permsFor, type Perm, type Role } from "@/lib/permissions";
+import { permsFor, rolesInZone, zoneOf, zonesFor, type Perm, type Role, type Zone } from "@/lib/permissions";
+import { currentZone } from "@/lib/zone";
 import type { Coach, MemberRole } from "@/lib/types";
 
 export type Session = {
@@ -11,8 +12,15 @@ export type Session = {
   email: string;
   /** Vai trò chính (cột cũ, "owner" = coach chủ). */
   role: MemberRole;
-  /** Mọi vai trò của người này. */
+  /** Vai trò dùng trong khu đang mở (quyền, menu, lọc dữ liệu đều theo đây). */
   roles: Role[];
+  /** Mọi vai trò của người này (để chuyển khu). */
+  allRoles: Role[];
+  /** Khu đang mở và đường dẫn gốc của nó. */
+  zone: Zone;
+  base: string;
+  /** Các khu người này vào được. */
+  zones: Zone[];
   perms: Perm[];
   memberName: string | null;
   coach: Coach;
@@ -35,12 +43,23 @@ export const requireSession = cache(async (): Promise<Session> => {
   }
   if (!member?.coaches) redirect("/dang-nhap?loi=chua-co-quyen");
 
+  // Mỗi khu chỉ dùng vai trò thuộc khu đó. Không có vai trò nào ở khu này thì sang khu mình vào được.
+  const allRoles = rolesOf(member);
+  const zones = zonesFor(allRoles).map((z) => z.value);
+  const zone = await currentZone();
+  const roles = rolesInZone(allRoles, zone);
+  if (!roles.length) redirect(zones.length ? zoneOf(zones[0]).href : "/dang-nhap?loi=chua-co-quyen");
+
   return {
     userId: auth.user.id,
     email: auth.user.email ?? "",
     role: member.role as MemberRole,
-    roles: rolesOf(member),
-    perms: permsFor(rolesOf(member)),
+    roles,
+    allRoles,
+    zone,
+    base: zoneOf(zone).href,
+    zones,
+    perms: permsFor(roles),
     memberName: member.display_name,
     coach: member.coaches as unknown as Coach,
   };
@@ -54,9 +73,9 @@ function rolesOf(m: { role: string; roles?: string[] | null }): Role[] {
 
 export const can = (session: Session, perm: Perm) => session.perms.includes(perm);
 
-/** Bắt buộc có quyền: không có thì về Tổng quan. Dùng ở đầu mọi trang và server action. */
+/** Bắt buộc có quyền: không có thì về Tổng quan của khu đang mở. Dùng ở đầu mọi trang và server action. */
 export async function requirePerm(...anyOf: Perm[]): Promise<Session> {
   const session = await requireSession();
-  if (!anyOf.some((p) => session.perms.includes(p))) redirect("/quan-ly?khong-du-quyen=1");
+  if (!anyOf.some((p) => session.perms.includes(p))) redirect(`${session.base}?khong-du-quyen=1`);
   return session;
 }

@@ -4,7 +4,7 @@ import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { dong, isMonth, shiftMonth } from "@/lib/money";
 import { payoutDb } from "@/lib/split-data";
-import { peopleOf, teachingDb, withRole } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { vnDate } from "@/lib/time";
 
 export const metadata = { title: "Trợ giảng" };
@@ -16,7 +16,7 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
   const month = isMonth(sp.thang) ? sp.thang : vnDate().slice(0, 7);
   const [y, mm] = month.split("-");
   const p = await payoutDb(session.coach.id);
-  const t = await teachingDb(session.coach.id);
+  const t = await teachingFor(session);
   const [rates, payments, due, classes, members] = await Promise.all([p.assistantRates(), p.assistantPayments(month), p.assistantDue(month), t.classes(), t.members()]);
   const proofs = await p.proofUrls(payments.map((x) => x.proof_path));
   const people = peopleOf(members);

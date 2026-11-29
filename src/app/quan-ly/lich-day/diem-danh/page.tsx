@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
-import { teachingDb } from "@/lib/teaching-data";
+import { teachingFor } from "@/lib/teaching-data";
 import { addDays, dayLabel, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Điểm danh" };
@@ -9,7 +9,8 @@ export const metadata = { title: "Điểm danh" };
 // Các buổi cần điểm danh: hôm nay, 7 ngày tới và các buổi 14 ngày qua chưa hoàn tất.
 export default async function DiemDanhPage() {
   const session = await requirePerm("diem-danh");
-  const t = await teachingDb(session.coach.id);
+  const Z = session.base;
+  const t = await teachingFor(session);
   const today = vnDate();
   const [sessions, classes, venues, enrollments] = await Promise.all([
     t.sessionsBetween(vnIso(addDays(today, -14), "00:00"), vnIso(addDays(today, 8), "00:00")),
@@ -34,7 +35,7 @@ export default async function DiemDanhPage() {
       </h2>
       {list.length === 0 && <div className="text-muted">{empty}</div>}
       {list.map((s) => (
-        <Link key={s.id} href={`/quan-ly/lich-day/${s.id}`} className="divide-row flex items-center gap-3 py-2.5 first:border-t-0">
+        <Link key={s.id} href={`${Z}/lich-day/${s.id}`} className="divide-row flex items-center gap-3 py-2.5 first:border-t-0">
           <div className="num w-[96px] flex-none">
             <b>{vnTime(s.starts_at)}</b>
             <div className="text-xs text-faint">{dayLabel(vnDate(s.starts_at))}</div>
