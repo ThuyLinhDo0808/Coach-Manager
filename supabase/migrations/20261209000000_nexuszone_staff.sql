@@ -79,6 +79,20 @@ $$;
 revoke all on function public.accept_invite() from public, anon;
 grant execute on function public.accept_invite() to authenticated;
 
+-- Tài khoản NexusZone đang đăng nhập có đang là học viên (đã liên kết) ở trung tâm nào không. Dùng để hiện mục
+-- "Học viên" ở nút chọn khu cho người vừa là đội ngũ vừa là học viên (ví dụ coach dùng email cá nhân, vốn đã học ở đây).
+create or replace function public.am_student()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select public.nz_uid() is not null and exists (select 1 from public.students s where s.nz_user_id = public.nz_uid());
+$$;
+revoke all on function public.am_student() from public, anon;
+grant execute on function public.am_student() to authenticated;
+
 -- ================================================================ phía NexusZone (chỉ service_role)
 
 -- Tài khoản Academy p_user có phải Team Leader của trung tâm p_coach không (máy chủ NexusZone kiểm tra trước khi

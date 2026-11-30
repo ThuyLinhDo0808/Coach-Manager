@@ -22,7 +22,7 @@ export type Session = {
   /** Các khu người này vào được. */
   zones: Zone[];
   perms: Perm[];
-  /** Đăng nhập bằng tài khoản NexusZone: vào được cả khu học viên (nút chọn khu có "Học viên"). */
+  /** Vừa là đội ngũ vừa là học viên đã liên kết: nút chọn khu có thêm "Học viên". */
   student: boolean;
   memberName: string | null;
   coach: Coach;
@@ -52,6 +52,10 @@ export const requireSession = cache(async (): Promise<Session> => {
   const roles = rolesInZone(allRoles, zone);
   if (!roles.length) redirect(zones.length ? zoneOf(zones[0]).href : "/dang-nhap?loi=chua-co-quyen");
 
+  // Chỉ hiện "Học viên" ở nút chọn khu khi tài khoản NexusZone này đang là học viên đã liên kết (không phải mọi đội ngũ).
+  const student =
+    typeof (auth.user.app_metadata ?? {}).nz_user_id === "string" && (await supabase.rpc("am_student")).data === true;
+
   return {
     userId: auth.user.id,
     email: auth.user.email ?? "",
@@ -62,7 +66,7 @@ export const requireSession = cache(async (): Promise<Session> => {
     base: zoneOf(zone).href,
     zones,
     perms: permsFor(roles),
-    student: typeof (auth.user.app_metadata ?? {}).nz_user_id === "string",
+    student,
     memberName: member.display_name,
     coach: member.coaches as unknown as Coach,
   };

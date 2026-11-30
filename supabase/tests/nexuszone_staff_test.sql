@@ -34,6 +34,14 @@ set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000002';
 set local request.jwt.claims = '{"sub": "a0000000-0000-0000-0000-000000000002", "app_metadata": {"nz_user_id": "99999999-0000-0000-0000-00000000000b"}}';
 do $$ begin
   assert public.accept_invite() = 1, 'nhận 1 lời mời';
+  assert not public.am_student(), 'coach B chưa là học viên';
+end $$;
+reset role;
+-- Coach B dùng email cá nhân, vốn là học viên đã liên kết: vừa đội ngũ vừa học viên.
+insert into public.students (coach_id, full_name, nz_user_id) values ('c0000000-0000-0000-0000-000000000001', 'Coach B đi học', '99999999-0000-0000-0000-00000000000b');
+set local role authenticated;
+do $$ begin
+  assert public.am_student(), 'coach B cũng là học viên';
 end $$;
 -- Team Leader đăng nhập bằng NexusZone lần đầu: ghi nz_user_id cho dòng thành viên cũ.
 set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000001';
