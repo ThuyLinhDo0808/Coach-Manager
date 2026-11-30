@@ -109,7 +109,7 @@ export function LeadOffers({ leadId, offers, classes, isOwner, origin, depositPc
           <p className="text-xs text-faint">
             {depositPct > 0 && depositPct < 100 ? `Học viên đặt cọc ${depositPct}% khi chốt. ` : ""}
             {trialCredit > 0 ? `Đã thu phí học thử ${dong(trialCredit)}: tự trừ vào học phí của offer. ` : ""}
-            Học viên mở link, quét VietQR, gửi ảnh chuyển khoản rồi bấm “Tôi đã chuyển khoản”. Team Leader hoặc quản lý đào tạo xác nhận tiền thì nhu cầu tự chốt.
+            Học viên mở link, quét VietQR, gửi ảnh chuyển khoản rồi bấm “Tôi đã chuyển khoản”. quản lý đào tạo xác nhận tiền thì nhu cầu tự chốt.
           </p>
         </ActionForm>
       )}

@@ -8,8 +8,6 @@ import { fieldErrors } from "@/lib/lead-schema";
 import { requireOwner, saveSettings } from "@/lib/owner";
 import {
   courseSchema,
-  primaryRole,
-  memberSchema,
   notifySchema,
   payoutSchema,
   permissionsSchema,
@@ -156,62 +154,8 @@ export async function saveNotify(_prev: FormState, payload: unknown): Promise<Fo
   return SAVED;
 }
 
-export async function saveMember(_prev: FormState, payload: unknown): Promise<FormState> {
-  const session = await requireOwner();
-  const parsed = memberSchema.safeParse(payload);
-  if (!parsed.success) return invalid(parsed.error);
-  const { user_id, ...member } = parsed.data;
-  if (user_id === session.userId && !member.roles.includes("chu")) {
-    return { ok: false, message: "Bạn không tự bỏ vai trò Team Leader của chính mình được.", errors: { roles: "Giữ vai trò Team Leader" } };
-  }
-
-  const supabase = await serverClient();
-  const { data, error } = await supabase
-    .from("coach_members")
-    .update({ display_name: member.display_name, roles: member.roles, role: primaryRole(member.roles) })
-    .eq("coach_id", session.coach.id)
-    .eq("user_id", user_id)
-    .select("user_id");
-  if (error?.message.includes("last_owner")) return { ok: false, message: "Đội cần ít nhất một Team Leader." };
-  if (error?.message.includes("cannot_change_self")) return { ok: false, message: "Bạn không tự bỏ vai trò Team Leader của mình được." };
-  if (error || !data.length) return failed("saveMember", error);
-  revalidateZones();
-  return SAVED;
-}
-
-export async function removeMember(form: FormData) {
-  const session = await requireOwner();
-  const userId = String(form.get("user_id"));
-  if (userId === session.userId) return; // không tự gỡ mình; database cũng chặn
-  const supabase = await serverClient();
-  const { error } = await supabase.from("coach_members").delete().eq("coach_id", session.coach.id).eq("user_id", userId);
-  if (error && !error.message.includes("last_owner")) throw error;
-  revalidateZones();
-  redirect(`${BASE}/thanh-vien`);
-}
-
-/** Phiên đăng nhập của Team Leader để trang Thành viên gọi máy chủ NexusZone (tạo / thêm / gỡ tài khoản đội ngũ). */
-export async function staffSession(): Promise<{ token: string; coachId: string } | null> {
-  const session = await requireOwner();
-  const supabase = await serverClient();
-  const { data } = await supabase.auth.getSession();
-  return data.session ? { token: data.session.access_token, coachId: session.coach.id } : null;
-}
-
-/** Sau khi máy chủ NexusZone thêm / gỡ thành viên: làm mới trang. */
-export async function staffChanged() {
-  await requireOwner();
-  revalidateZones();
-  revalidatePath(`${BASE}/thanh-vien`);
-}
-
-export async function revokeInvite(form: FormData) {
-  const session = await requireOwner();
-  const supabase = await serverClient();
-  const { error } = await supabase.from("member_invites").delete().eq("id", String(form.get("id"))).eq("coach_id", session.coach.id).is("accepted_at", null);
-  if (error) throw error;
-  revalidatePath(`${BASE}/thanh-vien`);
-}
+// Thành viên & vai trò: chỉ Admin NexusZone thay đổi (phần mềm NexusZone Admin → máy chủ NexusZone → hàm nz_staff_*).
+// Trên web không có thao tác tạo / gỡ / đổi vai trò.
 
 // ---------------------------------------------------------------- mẫu tin nhắn
 export async function saveTemplate(_prev: FormState, payload: unknown): Promise<FormState> {
@@ -234,7 +178,7 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 /**
  * Tải một ảnh (đã nén ở trình duyệt) vào kho công khai "anh-cong-khai", trả đường dẫn công khai.
- * Đường dẫn bắt đầu bằng coach_id; database chỉ cho Team Leader của coach đó ghi.
+ * Đường dẫn bắt đầu bằng coach_id; database chỉ cho quản lý của trung tâm đó ghi.
  */
 export async function uploadPublicImage(form: FormData): Promise<{ url?: string; error?: string }> {
   const session = await requireOwner();

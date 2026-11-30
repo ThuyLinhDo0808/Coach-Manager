@@ -26,7 +26,7 @@ describe("menu", () => {
     expect(perms).toContain("lich-cua-toi");
     expect(perms).not.toContain("tai-chinh");
   });
-  it("Team Leader thấy mọi nhóm", () => {
+  it("Quản lý đào tạo thấy mọi nhóm", () => {
     const perms = permsFor(["chu"]);
     expect(menuFor((p) => perms.includes(p)).length).toBe(MENU.length);
   });
@@ -38,7 +38,7 @@ describe("menu", () => {
     const keys = menuFor((p) => perms.includes(p), COACH_MENU).map((g) => g.key);
     expect(keys).toEqual(["tong-quan", "lich", "tai-chinh"]);
   });
-  it("chia khu theo vai trò: trợ giảng vào Coach, sale vào Quản lý, Team Leader kiêm coach vào cả hai", () => {
+  it("chia khu theo vai trò: trợ giảng vào Coach, sale vào Quản lý, quản lý kiêm coach vào cả hai", () => {
     expect(zonesFor(["tro-giang"]).map((z) => z.value)).toEqual(["coach"]);
     expect(zonesFor(["sale"]).map((z) => z.value)).toEqual(["quan-ly"]);
     expect(zonesFor(["chu", "coach"]).map((z) => z.value)).toEqual(["quan-ly", "coach"]);

@@ -10,7 +10,7 @@ import { NzLoginForm } from "./nz-login-form";
 export const metadata: Metadata = { title: "Đăng nhập", robots: { index: false } };
 
 const ERRORS: Record<string, string> = {
-  "chua-co-quyen": "Tài khoản này chưa được thêm vào đội của trung tâm. Nhờ Team Leader thêm rồi đăng nhập lại.",
+  "chua-co-quyen": "Tài khoản này chưa được thêm vào đội của trung tâm. Nhờ Admin NexusZone thêm rồi đăng nhập lại.",
   "het-han": "Lượt đăng nhập đã hết hạn hoặc không hợp lệ. Bạn đăng nhập lại nhé.",
   huy: "Bạn đã huỷ đăng nhập.",
   nexuszone: "NexusZone chưa cho đăng nhập được lúc này. Bạn thử lại sau ít phút.",
@@ -19,7 +19,7 @@ const ERRORS: Record<string, string> = {
 
 /**
  * Một cửa, một cách đăng nhập: tên đăng nhập (hoặc email) + mật khẩu NexusZone. Web xem tài khoản rồi đưa vào đúng
- * khu: đội ngũ (tài khoản do Team Leader tạo / thêm) → khu làm việc (Quản lý / Coach), còn lại → khu học viên.
+ * khu: đội ngũ (tài khoản do Admin NexusZone tạo / thêm) → khu làm việc (Quản lý / Coach), còn lại → khu học viên.
  */
 export default async function DangNhapPage({ searchParams }: { searchParams: Promise<{ loi?: string; tiep?: string }> }) {
   const { loi, tiep } = await searchParams;

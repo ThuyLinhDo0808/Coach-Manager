@@ -24,7 +24,6 @@ const int = (min: number, max: number, msg: string) => z.preprocess((v) => (blan
 const optInt = (min: number, max: number, msg: string) => z.preprocess((v) => (blank(v) ? null : intLike(v)), num(min, max, msg).int(msg).nullable());
 const optDec = (min: number, max: number, msg: string) => z.preprocess((v) => (blank(v) ? null : decLike(v)), num(min, max, msg).nullable());
 const optId = z.preprocess((v) => (blank(v) ? null : v), z.guid("Lựa chọn chưa đúng").nullable());
-const id = z.guid("Thiếu mã dòng cần sửa");
 const lines = (maxItems: number, maxLen: number) =>
   z
     .array(text(maxLen))
@@ -216,34 +215,6 @@ export const payoutSchema = z
     if (!v.account_no) ctx.addIssue({ code: "custom", path: ["account_no"], message: "Bạn điền số tài khoản nhé" });
     if (!v.account_name) ctx.addIssue({ code: "custom", path: ["account_name"], message: "Bạn điền tên chủ tài khoản nhé" });
   });
-
-const email = z
-  .string({ error: "Bạn điền email nhé" })
-  .trim()
-  .toLowerCase()
-  .max(200, "Email quá dài")
-  .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/, "Email chưa đúng");
-
-export const memberSchema = z.object({
-  user_id: id,
-  display_name: nullText(60),
-  roles: z
-    .array(z.enum(["chu", "quan-ly", "co-dong", "coach", "sale", "tro-giang"], { error: "Vai trò chưa đúng" }))
-    .min(1, "Chọn ít nhất một vai trò")
-    .transform((r) => [...new Set(r)]),
-});
-
-/** Vai trò chính ghi vào cột role cũ (khớp hàm sync_member_role trong database). */
-export function primaryRole(roles: string[]): "owner" | "quan-ly" | "coach" | "sale" | "tro-giang" | "co-dong" {
-  if (roles.includes("chu")) return "owner";
-  for (const r of ["quan-ly", "coach", "sale", "tro-giang"] as const) if (roles.includes(r)) return r;
-  return "co-dong";
-}
-
-export const joinSchema = z.object({
-  email,
-  password: z.string({ error: "Bạn đặt mật khẩu nhé" }).min(8, "Mật khẩu cần ít nhất 8 ký tự").max(72, "Mật khẩu tối đa 72 ký tự"),
-});
 
 const flags = <K extends string>(keys: readonly K[]) => z.object(Object.fromEntries(keys.map((k) => [k, z.boolean()])) as Record<K, z.ZodBoolean>);
 const each = <K extends string, S extends z.ZodType>(keys: readonly K[], shape: S) => z.object(Object.fromEntries(keys.map((k) => [k, shape])) as Record<K, S>);

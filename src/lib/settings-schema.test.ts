@@ -4,9 +4,6 @@ import { DEFAULT_SETTINGS } from "./settings";
 import {
   bankAccountName,
   courseSchema,
-  primaryRole,
-  joinSchema,
-  memberSchema,
   notifySchema,
   payoutSchema,
   permissionsSchema,
@@ -180,22 +177,6 @@ describe("payoutSchema", () => {
   });
 });
 
-describe("thành viên và lời mời", () => {
-  it("thành viên: ít nhất một vai trò, mã đúng dạng", () => {
-    expect(memberSchema.parse({ user_id: ID, display_name: "Linh", roles: ["quan-ly", "co-dong"] })).toMatchObject({ roles: ["quan-ly", "co-dong"] });
-    expect(memberSchema.safeParse({ user_id: ID, display_name: "", roles: [] }).success).toBe(false);
-    expect(memberSchema.safeParse({ user_id: "abc", display_name: "", roles: ["sale"] }).success).toBe(false);
-  });
-  it("vai trò chính khớp database", () => {
-    expect(primaryRole(["coach", "chu"])).toBe("owner");
-    expect(primaryRole(["co-dong", "quan-ly"])).toBe("quan-ly");
-    expect(primaryRole(["co-dong"])).toBe("co-dong");
-  });
-  it("mật khẩu tham gia ít nhất 8 ký tự", () => {
-    expect(joinSchema.safeParse({ email: "a@b.vn", password: "1234567" }).success).toBe(false);
-    expect(joinSchema.parse({ email: "A@b.vn", password: "12345678" }).email).toBe("a@b.vn");
-  });
-});
 
 describe("templateSchema", () => {
   it("chỉ nhận key của 5 mẫu mặc định, nội dung không trống", () => {

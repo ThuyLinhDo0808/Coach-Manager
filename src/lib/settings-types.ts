@@ -77,7 +77,7 @@ export const SETTINGS_MENU = [
   { slug: "san", label: "Sân dạy", icon: "map", color: "teal", desc: "Nơi dạy, địa chỉ và bảng giá thuê theo khung giờ" },
   { slug: "mau-khoa", label: "Gói buổi", icon: "book", color: "indigo", desc: "Các gói học viên chọn khi đăng ký: số buổi, học phí, giáo trình" },
   { slug: "quy-dinh", label: "Quy định lớp học", icon: "file", color: "amber", desc: "Báo nghỉ, trừ buổi, học bù, hoàn phí và học thử — áp dụng cho mọi lớp" },
-  { slug: "ti-le", label: "Tỉ lệ chia & cổ đông", icon: "chart", color: "emerald", desc: "Cách chia học phí mỗi buổi đã dạy; chỉ Team Leader sửa" },
+  { slug: "ti-le", label: "Tỉ lệ chia & cổ đông", icon: "chart", color: "emerald", desc: "Cách chia học phí mỗi buổi đã dạy; chỉ quản lý đào tạo sửa" },
   { slug: "nhan-tien", label: "Thanh toán", icon: "wallet", color: "emerald", desc: "Tài khoản nhận học phí, cách thu tiền và đặt cọc" },
   { slug: "thanh-vien", label: "Phân quyền", icon: "team", color: "violet", desc: "Thành viên trong đội, vai trò và quyền của từng người" },
   { slug: "mau-tin", label: "Mẫu tin nhắn", icon: "chat", color: "cyan", desc: "Tin nhắn soạn sẵn để gửi học viên qua Zalo" },
