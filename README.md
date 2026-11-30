@@ -126,7 +126,7 @@ Một web, một database, ba khu — đăng nhập xong tự vào đúng khu th
 
 - Mỗi khu chỉ dùng vai trò thuộc khu đó (`ZONES` trong `src/lib/permissions.ts`): Team Leader kiêm coach vào `/coach` thì chỉ thấy lớp / học viên mình dạy (`teachingFor()` trong `src/lib/teaching-data.ts`). Người có vai trò ở cả hai khu có nút **Quản lý / Coach** đầu menu (điện thoại: trang Thêm). Vào nhầm khu thì tự chuyển sang khu của mình.
 - Trang khu Coach dùng chung code với khu Quản lý (`src/app/coach/**` chỉ xuất lại trang trong `src/app/quan-ly/**`); `src/proxy.ts` gắn khu đang mở vào request (`x-zone`), link và chuyển hướng lấy gốc khu qua `session.base` / `zoneBase()`.
-- Đội ngũ đăng nhập ở `/dang-nhap`; học viên ở `/hoc-vien/dang-nhap`.
+- Lối vào: trang chủ có nút **Khu học viên** ở góc trên; chân trang có link **Khu học viên** và **Đăng nhập đội ngũ**. Đội ngũ đăng nhập ở `/dang-nhap` (đã đăng nhập thì vào thẳng khu làm việc: coach / trợ giảng vào `/coach`, Team Leader / quản lý / sale vào `/quan-ly`, ai có cả hai thì đổi khu ở nút chọn khu đầu menu); học viên ở `/hoc-vien/dang-nhap`.
 
 ### Khu học viên và đăng nhập bằng tài khoản NexusZone
 

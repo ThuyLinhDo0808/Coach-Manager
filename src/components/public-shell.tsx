@@ -122,7 +122,15 @@ export function PublicShell({
       </div>
       <footer className="mx-auto flex max-w-[1200px] flex-col items-center gap-1 px-4 pb-28 text-center text-[13px] text-faint md:flex-row md:justify-between md:px-8 md:pb-8 md:text-left">
         <span>© {new Date().getFullYear()} {coach.display_name}{coach.tagline ? ` · ${coach.tagline}` : ""}</span>
-        {coach.area && <span>{coach.area}</span>}
+        <span className="flex items-center gap-3">
+          {coach.area && <span>{coach.area}</span>}
+          <Link href="/hoc-vien" prefetch={false} className="underline underline-offset-2 hover:text-ink">
+            Khu học viên
+          </Link>
+          <Link href="/dang-nhap" prefetch={false} className="underline underline-offset-2 hover:text-ink">
+            Đăng nhập đội ngũ
+          </Link>
+        </span>
       </footer>
       <StickyCta zalo={zalo} />
     </div>
