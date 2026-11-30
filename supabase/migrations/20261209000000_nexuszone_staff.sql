@@ -285,3 +285,86 @@ begin
     end if;
   end loop;
 end $$;
+
+-- ================================================================ Sale xác nhận tiền
+-- Sale là người xác nhận đã nhận tiền (đối chiếu ảnh chuyển khoản / sao kê / SePay); Quản lý đào tạo vẫn làm được.
+create or replace function public.confirm_offer(p_offer uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v public.offers;
+  v_student uuid;
+begin
+  select * into v from public.offers where id = p_offer for update;
+  if v.id is null or v.status not in ('cho', 'da-bao') then
+    raise exception 'offer_not_open';
+  end if;
+  if not public.has_any_role(v.coach_id, array['chu', 'quan-ly', 'sale']) then
+    raise exception 'owner_only' using errcode = '42501';
+  end if;
+  v_student := public.close_lead(v.lead_id, v.class_id, v.amount, coalesce(v.closer_id, v.created_by));
+  update public.offers set status = 'da-xac-nhan', confirmed_at = now() where id = p_offer;
+  if v.pay_now > 0 then
+    insert into public.ledger (coach_id, kind, category, amount, description, student_id, class_id, offer_id, recorded_by)
+    values (
+      v.coach_id, 'thu', case when v.pay_now < v.amount then 'tien-coc' else 'tien-goi' end, v.pay_now,
+      left(v.title || ' · ' || (select full_name from public.leads where id = v.lead_id), 200),
+      v_student, v.class_id, v.id, (select auth.uid())
+    );
+  end if;
+  return v_student;
+end;
+$$;
+
+-- Email "học viên báo đã chuyển khoản": gửi sale phụ trách nhu cầu (chưa giao ai thì mọi sale) + quản lý đào tạo.
+create or replace function public.notify_payment_reported()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  r record;
+  v_name text;
+  v_sale uuid;
+  v_html text;
+begin
+  if new.status <> 'da-bao' or old.status = 'da-bao' or not public.notify_email_on(new.coach_id, 'payment_proof') then
+    return null;
+  end if;
+  select full_name, assigned_to into v_name, v_sale from public.leads where id = new.lead_id;
+  v_html := '<p><b>' || public.nz_html(coalesce(v_name, 'Học viên')) || '</b> báo đã chuyển khoản <b>'
+    || to_char(new.pay_now, 'FM999G999G999') || ' đ</b> cho ' || public.nz_html(new.title) || '.</p>'
+    || '<p>Nội dung chuyển khoản: ' || public.nz_html(new.memo) || '<br>'
+    || case when new.proof_path is not null then 'Có ảnh chuyển khoản.' else 'Không có ảnh — đối chiếu sao kê.' end || '</p>'
+    || '<p><a href="' || public.notify_site() || '/quan-ly/nhu-cau?id=' || new.lead_id || '#chi-tiet">Kiểm tra và xác nhận</a></p>';
+  for r in
+    select distinct u.email from public.coach_members m join auth.users u on u.id = m.user_id
+    where m.coach_id = new.coach_id and (
+      m.roles && array['chu', 'quan-ly']
+      or ('sale' = any (m.roles) and (v_sale is null or m.user_id = v_sale))
+    )
+  loop
+    perform public.send_email(new.coach_id, 'payment_proof', new.id::text, r.email, 'Học viên báo đã chuyển khoản: ' || coalesce(v_name, new.title), v_html);
+  end loop;
+  return null;
+exception when others then
+  return null;
+end;
+$$;
+
+-- Sale xem ảnh chuyển khoản của offer (chung-tu/<coach_id>/offer/…) để xác nhận tiền; chứng từ khác vẫn chỉ quản lý / cổ đông.
+do $$
+begin
+  if exists (select 1 from information_schema.tables where table_schema = 'storage' and table_name = 'objects') then
+    drop policy if exists "Sale xem ảnh chuyển khoản" on storage.objects;
+    create policy "Sale xem ảnh chuyển khoản" on storage.objects for select to authenticated
+      using (
+        bucket_id = 'chung-tu' and (storage.foldername(name))[2] = 'offer'
+        and public.has_any_role(((storage.foldername(name))[1])::uuid, array['sale'])
+      );
+  end if;
+end $$;

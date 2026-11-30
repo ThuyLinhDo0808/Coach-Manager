@@ -122,7 +122,7 @@ Một web, một database, ba khu — đăng nhập xong tự vào đúng khu th
 |---|---|---|---|
 | **Học viên** | `/` (trang công khai) + `/hoc-vien` | Khách, học viên | Trang trung tâm, đăng ký học thử; học viên đăng nhập bằng **tài khoản NexusZone** xem lịch học, số buổi còn lại, nhận xét sau buổi, tiến độ kỹ năng, video riêng, báo nghỉ |
 | **Coach** | `/coach` | Coach, Trợ giảng | Hôm nay, Lịch của tôi, Điểm danh & nhận xét, Học viên lớp tôi, Lớp của tôi, Thu nhập, bảng Trợ giảng — chỉ phần mình dạy / được phân |
-| **Quản lý** | `/quan-ly` | Quản lý đào tạo, Cổ đông, Sale | Toàn bộ vận hành; Sale chỉ thấy Tuyển sinh + Thu nhập của tôi |
+| **Quản lý** | `/quan-ly` | Quản lý đào tạo, Cổ đông, Sale | Toàn bộ vận hành; Sale chỉ thấy Tuyển sinh (gồm xác nhận tiền) + Thu nhập của tôi |
 
 - Mỗi khu chỉ dùng vai trò thuộc khu đó (`ZONES` trong `src/lib/permissions.ts`): quản lý kiêm coach vào `/coach` thì chỉ thấy lớp / học viên mình dạy (`teachingFor()` trong `src/lib/teaching-data.ts`). Người có vai trò ở cả hai khu có nút **Quản lý / Coach** đầu menu (điện thoại: trang Thêm). Vào nhầm khu thì tự chuyển sang khu của mình.
 - Trang khu Coach dùng chung code với khu Quản lý (`src/app/coach/**` chỉ xuất lại trang trong `src/app/quan-ly/**`); `src/proxy.ts` gắn khu đang mở vào request (`x-zone`), link và chuyển hướng lấy gốc khu qua `session.base` / `zoneBase()`.
@@ -170,7 +170,7 @@ Bút toán chia theo buổi đã học, không đợi học viên đóng đủ t
 ### Thanh toán, học thử, hoàn phí, chia nhu cầu
 
 - **Ảnh chuyển khoản**: trang `/thanh-toan/<mã>` có ô đính kèm ảnh (bắt buộc khi Cài đặt › Thanh toán bật "phải gửi ảnh"). Ảnh vào kho riêng tư `chung-tu/<trung tâm>/offer/<mã>/`; người xác nhận bấm *Xem ảnh chuyển khoản* ở offer trong chi tiết nhu cầu.
-- **Xác nhận tiền**: Quản lý đào tạo (quyền `xac-nhan-tien`). Cần xử lý → *Học viên báo đã chuyển khoản* dẫn thẳng tới nhu cầu.
+- **Xác nhận tiền**: **Sale** (quyền `xac-nhan-tien`, xem được ảnh chuyển khoản của offer); Quản lý đào tạo vẫn làm được. Cần xử lý → *Học viên báo đã chuyển khoản* dẫn thẳng tới nhu cầu.
 - **Offer hết hạn**: hiện nhãn *Hết hạn* kèm nút *Gia hạn* (thêm số ngày giữ ưu đãi) / *Huỷ*; Cần xử lý có nhóm *Offer đã hết hạn*.
 - **Phí học thử** (khi Quy định lớp học = có phí): nút *Đã thu …* ở Tuyển sinh › Học thử (và trang buổi học thử) ghi một dòng thu *Phí học thử*. Bật "trừ phí học thử" thì offer tạo sau đó tự trừ phần đã thu (học viên thấy dòng "Trừ phí học thử đã đóng").
 - **Báo nghỉ muộn**: học viên vẫn báo được tới giờ học; sau hạn thì ghi *báo muộn*, tính như vắng (trừ buổi theo quy định). Coach thấy "Báo muộn (đang tính vắng): lý do" và đổi sang *Báo nghỉ* nếu muốn không trừ.
@@ -186,7 +186,7 @@ Database tự gửi email qua Resend (tiện ích **pg_net**), nhắc lịch the
 | Sự kiện (Cài đặt › Thông báo, kênh Email) | Gửi cho |
 |---|---|
 | Nhu cầu mới | Sale phụ trách; chưa có thì sale + quản lý; không có ai thì quản lý |
-| Học viên báo đã chuyển khoản | Quản lý đào tạo |
+| Học viên báo đã chuyển khoản | Sale phụ trách nhu cầu (chưa giao ai thì mọi sale) + Quản lý đào tạo |
 | Học viên báo nghỉ / báo muộn | Người dạy buổi đó |
 | Nhắc lịch học ngày mai (19:00) | Học viên đã liên kết tài khoản NexusZone (email của tài khoản đó) |
 | Đánh giá mới | Quản lý đào tạo |

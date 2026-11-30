@@ -74,17 +74,9 @@ begin
 end $$;
 reset role;
 
--- 4) Quản lý đào tạo xác nhận được offer (trước đây chỉ Team Leader); sale thì không.
+-- 4) Sale xác nhận được offer (từ 20261209: sale là người xác nhận tiền; quản lý đào tạo vẫn được).
 set local role authenticated;
 set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000003';
-do $$ begin
-  begin
-    perform public.confirm_offer('20000000-0000-0000-0000-000000000001');
-    assert false, 'sale không xác nhận được';
-  exception when insufficient_privilege then null;
-  end;
-end $$;
-set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000002';
 select public.confirm_offer('20000000-0000-0000-0000-000000000001');
 reset role;
 do $$ begin

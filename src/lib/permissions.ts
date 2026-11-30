@@ -11,7 +11,7 @@ export const ROLES: { value: Role; label: string; hint: string }[] = [
   { value: "chu", label: "Quản lý đào tạo", hint: "Toàn quyền vận hành trung tâm: tuyển sinh, lớp, học viên, sổ thu chi, tỉ lệ chia, chốt tháng, cài đặt" },
   { value: "co-dong", label: "Cổ đông", hint: "Xem báo cáo lãi / lỗ, các quỹ, phần của mình" },
   { value: "coach", label: "Coach", hint: "Lịch của mình, học viên lớp mình, điểm danh, thu nhập" },
-  { value: "sale", label: "Sale", hint: "Tuyển sinh, thu nhập của mình" },
+  { value: "sale", label: "Sale", hint: "Tuyển sinh, xác nhận tiền học viên đã chuyển, thu nhập của mình" },
   { value: "tro-giang", label: "Trợ giảng", hint: "Lịch được phân, điểm danh, tiền của mình; không thấy học phí, số điện thoại" },
 ];
 export const roleLabel = (r: Role) => ROLES.find((x) => x.value === (r === "quan-ly" ? "chu" : r))?.label ?? r;
@@ -57,7 +57,8 @@ const BY_ROLE: Record<Role, Perm[]> = {
   "quan-ly": ALL_PERMS,
   "co-dong": ["tong-quan", "bao-cao", "quy-xem", "phan-cua-toi"],
   coach: ["tong-quan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "thu-nhap", "tro-giang-bang"],
-  sale: ["tong-quan", "tuyen-sinh", "thu-nhap"],
+  // Sale xác nhận đã nhận tiền (đối chiếu ảnh chuyển khoản / sao kê / SePay) rồi học viên được tạo tự động.
+  sale: ["tong-quan", "tuyen-sinh", "xac-nhan-tien", "thu-nhap"],
   "tro-giang": ["tong-quan", "lich-cua-toi", "diem-danh", "thu-nhap"],
 };
 
