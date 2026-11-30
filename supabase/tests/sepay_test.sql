@@ -7,6 +7,8 @@ create table vault.decrypted_secrets (name text, decrypted_secret text);
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'chu@test.local');
 insert into public.coaches (id, slug, display_name, accepting_students, settings) values
   ('c0000000-0000-0000-0000-000000000001', 'thu-sepay', 'Trung tâm thử', true, '{"payout": {"account_no": "0123 456 789"}}');
+insert into public.coaches (id, slug, display_name, accepting_students, settings) values
+  ('c0000000-0000-0000-0000-000000000002', 'thu-va', 'Trung tâm VA', true, '{"payout": {"account_no": "96247NZ8504"}}');
 insert into public.coach_members (coach_id, user_id, role, roles, display_name) values
   ('c0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001', 'owner', '{chu}', 'Trung');
 insert into public.leads (id, coach_id, full_name, phone, origin) values ('10000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'Khách A', '0900000001', 'form');
@@ -41,12 +43,14 @@ do $$ begin
   assert public.sepay_receive('khoa-dung', '{"id": 11, "transferType": "in", "transferAmount": 500000, "content": "CTM 7K2QX9"}') ->> 'match' = 'khop', 'đủ tiền';
   -- 5) Không có mã offer: lưu, gắn trung tâm theo số tài khoản.
   assert public.sepay_receive('khoa-dung', '{"id": 12, "accountNumber": "0123456789", "transferType": "in", "transferAmount": 200000, "content": "chuyen tien"}') ->> 'match' = 'khong-khop', 'không khớp';
+  assert public.sepay_receive('khoa-dung', '{"id": 13, "accountNumber": "8898631905", "subAccount": "96247NZ8504", "transferType": "in", "transferAmount": 2000, "content": "DO THUY LINH chuyen tien"}') ->> 'match' = 'khong-khop', 'VA không có mã offer';
 end $$;
 reset role;
 do $$ begin
   assert (select status = 'da-bao' and bank_amount = 900000 from public.offers where id = '20000000-0000-0000-0000-000000000001'), 'offer đã báo chuyển, ngân hàng nhận 900.000';
-  assert (select count(*) from public.bank_transactions) = 3, 'lưu 3 giao dịch';
+  assert (select count(*) from public.bank_transactions) = 4, 'lưu 4 giao dịch';
   assert (select coach_id from public.bank_transactions where sepay_id = 12) = 'c0000000-0000-0000-0000-000000000001', 'gắn trung tâm theo số tài khoản';
+  assert (select coach_id from public.bank_transactions where sepay_id = 13) = 'c0000000-0000-0000-0000-000000000002', 'gắn trung tâm theo tài khoản ảo VA';
   assert (select count(*) from public.lead_notes where body like 'Ngân hàng báo đã nhận%') = 2, 'ghi chú vào nhu cầu';
   assert not exists (select 1 from public.enrollments), 'không tự tạo học viên — vẫn chờ xác nhận';
 end $$;

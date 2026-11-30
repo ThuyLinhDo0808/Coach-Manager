@@ -66,7 +66,7 @@ export function PayoutForm({ payout, collect, example }: { payout: PayoutSetting
                   </select>
                 </Field>
                 <Field label="Số tài khoản" error={save.err("account_no")}>
-                  <input className="input num" inputMode="numeric" maxLength={24} autoComplete="off" placeholder="0123 456 789" value={v.account_no} onChange={(e) => set("account_no", e.target.value)} />
+                  <input className="input num" inputMode="text" autoCapitalize="characters" maxLength={24} autoComplete="off" placeholder="0123 456 789 hoặc tài khoản ảo 96247NZ…" value={v.account_no} onChange={(e) => set("account_no", e.target.value)} />
                 </Field>
                 <Field label="Tên chủ tài khoản" error={save.err("account_name")}>
                   <input className="input uppercase" maxLength={60} autoComplete="off" placeholder="NGUYEN VAN A" value={v.account_name} onChange={(e) => set("account_name", e.target.value)} />

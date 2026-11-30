@@ -159,6 +159,9 @@ describe("rulesSchema, notifySchema, permissionsSchema", () => {
 
 describe("payoutSchema", () => {
   const base = { bank_bin: "970436", account_no: "0071 0009 1234 58", account_name: "Nguyễn Trung Muối", deposit_pct: 30, offer_days: "3", accept_cash: true, require_proof: false };
+  it("nhận tài khoản ảo (VA) có chữ cái, viết hoa", () => {
+    expect(payoutSchema.parse({ ...base, bank_bin: "970418", account_no: "96247nz 8504" }).account_no).toBe("96247NZ8504");
+  });
   it("chuẩn hoá số tài khoản và tên chủ tài khoản", () => {
     expect(payoutSchema.parse(base)).toMatchObject({ bank_bin: "970436", account_no: "0071000912345" + "8", account_name: "NGUYEN TRUNG MUOI", deposit_pct: 30, offer_days: 3 });
   });

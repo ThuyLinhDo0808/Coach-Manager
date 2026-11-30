@@ -198,8 +198,8 @@ export const payoutSchema = z
     bank_bin: z.string().refine((v) => v === "" || BANK_BINS.includes(v), "Bạn chọn ngân hàng trong danh sách nhé"),
     account_no: z
       .string()
-      .transform((v) => v.replace(/[\s.-]/g, ""))
-      .refine((v) => v === "" || /^[0-9A-Za-z]{6,19}$/.test(v), "Số tài khoản gồm 6–19 chữ số"),
+      .transform((v) => v.replace(/[\s.-]/g, "").toUpperCase())
+      .refine((v) => v === "" || /^[0-9A-Z]{6,19}$/.test(v), "Số tài khoản gồm 6–19 chữ số (tài khoản ảo có thể có chữ cái)"),
     account_name: z
       .string()
       .transform(bankAccountName)

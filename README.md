@@ -213,7 +213,7 @@ Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thôn
 SePay (gói miễn phí) theo dõi tài khoản nhận học phí và gọi webhook `POST /api/sepay` mỗi khoản tiền vào. Web chuyển nguyên khoá trong header `Authorization: Apikey …` và nội dung sang hàm `sepay_receive`; database so khoá với Supabase Vault, lưu giao dịch (không trùng theo mã giao dịch SePay) và tìm offer đang mở có **mã chuyển khoản** trong nội dung (không phân biệt hoa thường, dấu cách, gạch). Đủ số cần chuyển → offer sang *đã báo chuyển* + ghi chú "Ngân hàng đã nhận … — bấm Xác nhận tiền" (email cho người xác nhận nếu bật); thiếu → ghi "mới nhận x / y đ". **Không tự tạo học viên**: Team Leader / quản lý vẫn bấm Xác nhận tiền.
 
 Cài đặt một lần:
-1. my.sepay.vn → liên kết tài khoản ngân hàng nhận học phí.
+1. my.sepay.vn → liên kết tài khoản ngân hàng nhận học phí. Một số ngân hàng (ví dụ BIDV) dùng **tài khoản ảo (VA)** như `96247NZ…`: tiền phải chuyển vào VA, không chuyển vào số tài khoản chính — nên ở Cài đặt › Thanh toán điền **số VA** (có chữ cái) để mã VietQR trỏ đúng.
 2. Tích hợp WebHooks → thêm webhook "Có tiền vào", URL `https://coach.nexuszone.vn/api/sepay`, chứng thực **API Key** (tự đặt chuỗi dài khó đoán).
 3. Supabase › SQL Editor: `select vault.create_secret('<chuỗi API Key ở bước 2>', 'sepay_api_key');` (không đưa vào repo hay chat).
 4. Chuyển thử 10.000 đ với nội dung là mã một offer đang mở; Cài đặt › Thanh toán hiện giao dịch và trạng thái khớp.

@@ -83,11 +83,12 @@ begin
       and position(public.memo_norm(o.memo) in public.memo_norm(v_content)) > 0
     order by o.created_at desc limit 1;
 
+  -- Trung tâm theo số tài khoản nhận (tài khoản chính hoặc tài khoản ảo VA của SePay, ví dụ BIDV "96247NZ8504").
   v_coach := coalesce(
     v_offer.coach_id,
     (select c.id from public.coaches c
-       where nullif(c.settings -> 'payout' ->> 'account_no', '') is not null
-         and regexp_replace(c.settings -> 'payout' ->> 'account_no', '\D', '', 'g') = regexp_replace(coalesce(p ->> 'accountNumber', ''), '\D', '', 'g')
+       where length(public.memo_norm(c.settings -> 'payout' ->> 'account_no')) >= 6
+         and public.memo_norm(c.settings -> 'payout' ->> 'account_no') in (public.memo_norm(p ->> 'accountNumber'), public.memo_norm(p ->> 'subAccount'))
        limit 1)
   );
 
