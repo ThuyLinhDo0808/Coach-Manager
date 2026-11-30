@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { savePayout } from "@/app/quan-ly/cai-dat/actions";
-import { SaveAct, SaveBar, SaveError, useSave } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
 import { Hint, SectionHead, SettingsShell } from "@/components/settings/shell";
-import { Field, SegPick, SwitchRow, UnitInput } from "@/components/ui-kit";
+import { Field, Notice, SegPick, SwitchRow, UnitInput } from "@/components/ui-kit";
 import { formatVnd } from "@/lib/format";
 import type { CollectSettings, PayoutSettings } from "@/lib/settings";
 import { bankName, BANKS } from "@/lib/settings-types";
@@ -28,7 +26,6 @@ export function PayoutForm({ payout, collect, example }: { payout: PayoutSetting
     accept_cash: collect.accept_cash,
     require_proof: collect.require_proof,
   });
-  const save = useSave(savePayout, v);
   type V = typeof v;
   const set = <K extends keyof V>(k: K, val: V[K]) => setV((p) => ({ ...p, [k]: val }));
   const deposits = DEPOSITS.some((d) => d.value === v.deposit_pct) ? DEPOSITS : [...DEPOSITS, { value: v.deposit_pct, label: `${v.deposit_pct}%` }];
@@ -40,9 +37,10 @@ export function PayoutForm({ payout, collect, example }: { payout: PayoutSetting
   const amount = Math.round((price * pct) / 100 / 1000) * 1000;
 
   return (
-    <form onSubmit={save.onSubmit} noValidate>
-      <SettingsShell on="nhan-tien" act={<SaveAct save={save} />}>
-        <SaveError save={save} />
+    <form onSubmit={(e) => e.preventDefault()} noValidate>
+      <SettingsShell on="nhan-tien">
+        <Notice>Mục này chỉ xem. Admin NexusZone sửa trong phần mềm NexusZone Admin — cần thay đổi thì nhắn Admin.</Notice>
+        <fieldset disabled className="m-0 grid min-w-0 gap-4 border-0 p-0">
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div className="grid min-w-0 gap-4 *:min-w-0">
             <section className="card">
@@ -54,7 +52,7 @@ export function PayoutForm({ payout, collect, example }: { payout: PayoutSetting
                 right={<span className={`pill ${ready ? "good" : "warn"}`}>{ready ? "Đã đủ thông tin" : "Chưa đủ thông tin"}</span>}
               />
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Ngân hàng" className="md:col-span-2" error={save.err("bank_bin")}>
+                <Field label="Ngân hàng" className="md:col-span-2">
                   <select className="input" value={v.bank_bin} onChange={(e) => set("bank_bin", e.target.value)}>
                     <option value="">Chọn ngân hàng</option>
                     {BANKS.map((b) => (
@@ -65,10 +63,10 @@ export function PayoutForm({ payout, collect, example }: { payout: PayoutSetting
                     {unknownBank && <option value={v.bank_bin}>{payout.bank_name || `Mã ${v.bank_bin}`}</option>}
                   </select>
                 </Field>
-                <Field label="Số tài khoản" error={save.err("account_no")}>
+                <Field label="Số tài khoản">
                   <input className="input num" inputMode="text" autoCapitalize="characters" maxLength={24} autoComplete="off" placeholder="0123 456 789 hoặc tài khoản ảo 96247NZ…" value={v.account_no} onChange={(e) => set("account_no", e.target.value)} />
                 </Field>
-                <Field label="Tên chủ tài khoản" error={save.err("account_name")}>
+                <Field label="Tên chủ tài khoản">
                   <input className="input uppercase" maxLength={60} autoComplete="off" placeholder="NGUYEN VAN A" value={v.account_name} onChange={(e) => set("account_name", e.target.value)} />
                 </Field>
               </div>
@@ -94,9 +92,8 @@ export function PayoutForm({ payout, collect, example }: { payout: PayoutSetting
                 <div className="field">
                   <span className="label">Đặt cọc khi chốt khoá</span>
                   <SegPick label="Đặt cọc khi chốt khoá" options={deposits} value={v.deposit_pct} onChange={(d) => set("deposit_pct", d)} full />
-                  {save.err("deposit_pct") && <span className="err">{save.err("deposit_pct")}</span>}
                 </div>
-                <Field label="Offer hết hạn sau" error={save.err("offer_days")}>
+                <Field label="Offer hết hạn sau">
                   <UnitInput unit="ngày" inputMode="numeric" maxLength={2} value={v.offer_days} onChange={(e) => set("offer_days", e.target.value)} />
                 </Field>
               </div>
@@ -138,7 +135,7 @@ export function PayoutForm({ payout, collect, example }: { payout: PayoutSetting
             <Hint>Mã QR và link thanh toán gửi học viên nằm ở offer trong Tuyển sinh / Sổ thu chi.</Hint>
           </section>
         </div>
-        <SaveBar save={save} />
+        </fieldset>
       </SettingsShell>
     </form>
   );

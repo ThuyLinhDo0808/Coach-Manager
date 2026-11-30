@@ -5,44 +5,11 @@ import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requirePerm } from "@/lib/auth";
 import { requireOwner } from "@/lib/owner";
-import { parseRuleForm } from "@/lib/split";
 import { serverClient } from "@/lib/supabase/server";
 
-const TI_LE = "/quan-ly/cai-dat/ti-le";
 const CHIA = "/quan-ly/tai-chinh/chia-tien";
 
-/** Thêm (hoặc thay) tỉ lệ có hiệu lực từ một ngày. Chỉ quản lý đào tạo; database kiểm tra lại tổng 100% và quyền. */
-export async function saveSplitRule(form: FormData) {
-  const session = await requireOwner();
-  const parsed = parseRuleForm((k) => {
-    const v = form.get(k);
-    return typeof v === "string" ? v : null;
-  });
-  if (!parsed.ok) redirect(`${TI_LE}?loi=${encodeURIComponent(parsed.error)}#moi`);
-  const db = await serverClient();
-  const { error } = await db
-    .from("split_rules")
-    .upsert({ ...parsed.rule, coach_id: session.coach.id, created_by: session.userId }, { onConflict: "coach_id,effective_from" });
-  if (error) {
-    console.error("saveSplitRule", error);
-    redirect(`${TI_LE}?loi=${encodeURIComponent("Chưa lưu được tỉ lệ, bạn thử lại nhé.")}#moi`);
-  }
-  revalidateZones();
-  redirect(`${TI_LE}?da-luu=1`);
-}
-
-export async function deleteSplitRule(form: FormData) {
-  const session = await requireOwner();
-  const db = await serverClient();
-  const rules = await db.from("split_rules").select("id").eq("coach_id", session.coach.id);
-  // Luôn giữ ít nhất một tỉ lệ.
-  if ((rules.data?.length ?? 0) > 1) {
-    const { error } = await db.from("split_rules").delete().eq("coach_id", session.coach.id).eq("id", String(form.get("id")));
-    if (error) throw error;
-  }
-  revalidateZones();
-  redirect(TI_LE);
-}
+// Tỉ lệ chia & cổ đông: chỉ Admin NexusZone đặt (phần mềm NexusZone Admin → nz_split_rule_set / nz_split_rule_delete).
 
 /** Tính lại toàn bộ bút toán của một tháng chưa chốt (database chỉ cho quản lý đào tạo). */
 export async function regenMonth(form: FormData) {
