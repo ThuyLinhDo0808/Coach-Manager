@@ -30,8 +30,11 @@ export async function GET(request: NextRequest) {
     console.error("hoc-vien/vao", error.message);
     return fail("het-han");
   }
-  const res = NextResponse.redirect(new URL("/hoc-vien", request.nextUrl.origin));
+  const next = request.cookies.get("nz_sso_next")?.value ?? "";
+  const target = next.startsWith("/hoc-vien/") && !next.startsWith("//") ? next : "/hoc-vien";
+  const res = NextResponse.redirect(new URL(target, request.nextUrl.origin));
   for (const c of pending) res.cookies.set(c.name, c.value, c.options);
   res.cookies.delete({ name: "nz_sso_state", path: "/hoc-vien" });
+  res.cookies.delete({ name: "nz_sso_next", path: "/hoc-vien" });
   return res;
 }

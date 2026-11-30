@@ -6,11 +6,13 @@ import { FeedbackForm } from "@/components/feedback-form";
 import { Icon } from "@/components/icon";
 import { markAttendance, rainReschedule, recordTrialFee, updateSession } from "@/app/quan-ly/_actions/teaching";
 import { getSettings } from "@/lib/settings";
+import { CheckinQr } from "@/components/checkin-qr";
+import { headers } from "next/headers";
 import { dong } from "@/lib/money";
 import { requirePerm } from "@/lib/auth";
 import { type AttendanceStatus } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
-import { dayLabel, dmy, vnDate, vnTime } from "@/lib/time";
+import { dayLabel, dmy, nowMs, vnDate, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Buổi học" };
 
@@ -54,6 +56,11 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
     s.kind === "hoc-thu" ? `Học thử${s.title ? ` · ${s.title}` : ""}` : s.kind === "bu" ? (s.title ?? "Học bù") : `${cls?.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}/${total}` : ""}`;
   const isMakeup = (sid: string) => roster.some((r) => r.student_id === sid && r.makeup);
   const replaced = s.replaces_session_id ? classSessions.find((x) => x.id === s.replaces_session_id) : null;
+  // Điểm danh QR: link mở trang tự điểm danh ở khu học viên.
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "coach.nexuszone.vn"}`;
+  const checkinUrl = s.checkin_code ? `${origin}/hoc-vien/diem-danh/${id}?ma=${s.checkin_code}` : null;
+  const showQr = s.status !== "huy" && s.kind !== "hoc-thu" && session.perms.includes("diem-danh");
 
   return (
     <>
@@ -109,6 +116,10 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             <Link href={`${Z}/lich-day/${id}`} className="btn ghost">Đóng</Link>
           </div>
         </form>
+      )}
+
+      {showQr && (
+        <CheckinQr sessionId={id} code={s.checkin_code ?? null} url={checkinUrl} checkedIn={attendance.filter((a) => a.checked_in_at).length} total={students.length} active={new Date(s.ends_at).getTime() + 30 * 60_000 > nowMs()} />
       )}
 
       <div className="grid items-start gap-4 md:grid-cols-[1fr_1.5fr]">
@@ -224,6 +235,10 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
                     </div>
                   )}
                   {isMakeup(st.id) && <span className="pill n mt-0.5">Học bù</span>}
+                  {(() => {
+                    const at = attendance.find((a) => a.student_id === st.id)?.checked_in_at;
+                    return at ? <span className="pill good mt-0.5 ml-1">Quét QR {vnTime(at)}</span> : null;
+                  })()}
                 </Link>
                 <div className="flex gap-1.5">
                   {ATT.map((a) => (

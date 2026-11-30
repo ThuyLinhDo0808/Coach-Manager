@@ -53,7 +53,7 @@ export const MENU: MenuGroup[] = [
     children: [
       { label: "Danh sách", href: `${Q}/hoc-vien`, perm: "hoc-vien", also: new RegExp(`^${Q}/hoc-vien/${UUID}`) },
       { label: "Gói đã mua", href: `${Q}/hoc-vien/goi`, perm: "hoc-vien" },
-      { label: "Tiến độ kỹ năng", perm: "hoc-vien" },
+      { label: "Tiến độ kỹ năng", href: `${Q}/hoc-vien/ky-nang`, perm: "hoc-vien" },
       { label: "Đánh giá", href: `${Q}/hoc-vien/danh-gia`, perm: "danh-gia" },
     ],
   },
@@ -145,7 +145,10 @@ export const COACH_MENU: MenuGroup[] = [
   },
   {
     key: "hoc-vien", label: "Học viên", icon: "users", color: "violet", section: "hang-ngay",
-    children: [{ label: "Học viên lớp tôi", href: `${C}/hoc-vien`, perm: "hoc-vien", also: new RegExp(`^${C}/hoc-vien/${UUID}`) }],
+    children: [
+      { label: "Học viên lớp tôi", href: `${C}/hoc-vien`, perm: "hoc-vien", also: new RegExp(`^${C}/hoc-vien/${UUID}`) },
+      { label: "Tiến độ kỹ năng", href: `${C}/hoc-vien/ky-nang`, perm: "hoc-vien" },
+    ],
   },
   {
     key: "lop", label: "Lớp của tôi", short: "Lớp", icon: "book", color: "indigo", section: "hang-ngay",

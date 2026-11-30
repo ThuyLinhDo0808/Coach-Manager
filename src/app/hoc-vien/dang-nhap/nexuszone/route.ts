@@ -12,5 +12,10 @@ export function GET(request: NextRequest) {
   url.searchParams.set("state", state);
   const res = NextResponse.redirect(url);
   res.cookies.set("nz_sso_state", state, { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", maxAge: 600, path: "/hoc-vien" });
+  // Trang cần quay lại sau khi đăng nhập (chỉ trong khu học viên).
+  const next = request.nextUrl.searchParams.get("tiep") ?? "";
+  if (next.startsWith("/hoc-vien/") && !next.startsWith("//") && next.length <= 300) {
+    res.cookies.set("nz_sso_next", next, { httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:", maxAge: 600, path: "/hoc-vien" });
+  }
   return res;
 }

@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 type OfferView = {
   title: string; student_name: string; list_price: number; discount_pct: number; amount: number; pay_now: number;
   memo: string; expires_on: string | null; status: "cho" | "da-bao" | "da-xac-nhan" | "huy"; coach_name: string; payout: unknown; zalo: string | null;
-  require_proof?: boolean; has_proof?: boolean; coach_id?: string; trial_deduction?: number;
+  require_proof?: boolean; has_proof?: boolean; coach_id?: string; trial_deduction?: number; bank_received?: boolean;
 };
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -60,7 +60,12 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
               <Icon name="check" className="mr-1 inline" /> Coach đã xác nhận nhận tiền. Hẹn gặp bạn ở sân!
             </div>
           )}
-          {o.status === "da-bao" && (
+          {o.status === "da-bao" && o.bank_received && (
+            <div className="mt-4 rounded-[14px] bg-goodbg px-4 py-3 text-center font-semibold text-good" role="status">
+              <Icon name="check" className="mr-1 inline" /> Ngân hàng đã nhận tiền của bạn. Coach sẽ xác nhận và xếp lớp sớm.
+            </div>
+          )}
+          {o.status === "da-bao" && !o.bank_received && (
             <div className="mt-4 rounded-[14px] bg-warnbg px-4 py-3 text-center font-semibold text-warn" role="status">
               Đã ghi nhận bạn báo chuyển khoản. Coach sẽ kiểm tra và xác nhận sớm.
             </div>
