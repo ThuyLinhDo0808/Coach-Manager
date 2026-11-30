@@ -3,6 +3,9 @@ import { PageHead } from "@/components/admin-shell";
 import { getLeads } from "@/lib/admin-data";
 import { requirePerm } from "@/lib/auth";
 import { teachingFor } from "@/lib/teaching-data";
+import { recordTrialFee } from "@/app/quan-ly/_actions/teaching";
+import { dong } from "@/lib/money";
+import { getSettings } from "@/lib/settings";
 import { addDays, dayLabel, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Học thử" };
@@ -22,6 +25,8 @@ export default async function HocThuPage() {
   const past = trials.filter((s) => vnDate(s.starts_at) < today).reverse();
   const lead = (id: string | null) => leads.find((l) => l.id === id);
   const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name;
+  const rules = getSettings(session.coach.settings).rules;
+  const charges = rules.trial_mode === "co-phi" && rules.trial_fee > 0;
 
   const list = (title: string, items: typeof trials, empty: string) => (
     <section className="card">
@@ -41,6 +46,14 @@ export default async function HocThuPage() {
               <div className="text-[13px] text-faint">{[venueName(s.venue_id), l?.interests.join(", ")].filter(Boolean).join(" · ")}</div>
             </div>
             {l && <span className={`pill ${closed ? "good" : "n"}`}>{closed ? "Đã chốt" : "Chưa chốt"}</span>}
+            {s.trial_fee_paid ? (
+              <span className="pill good">Đã thu {dong(s.trial_fee_paid)}</span>
+            ) : charges ? (
+              <form action={recordTrialFee}>
+                <input type="hidden" name="session_id" value={s.id} />
+                <button className="btn sm navy" title="Ghi vào Sổ thu chi; trừ vào học phí khi gửi offer">Đã thu {dong(rules.trial_fee)}</button>
+              </form>
+            ) : null}
             {l && <Link href={`/quan-ly/nhu-cau?id=${l.id}#chi-tiet`} className="btn sm ghost">Mở nhu cầu</Link>}
           </div>
         );

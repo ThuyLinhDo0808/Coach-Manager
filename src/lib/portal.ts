@@ -9,12 +9,14 @@ export const packageLeft = (p: { sessions_total: number | null; used: number }) 
 /** Hạn chót báo nghỉ của một buổi (ms). */
 export const absenceDeadline = (startsAt: string, noticeHours: number) => new Date(startsAt).getTime() - noticeHours * 3_600_000;
 
-/** Buổi này học viên còn tự báo nghỉ được không. */
-export function canReportAbsence(s: { starts_at: string; status: string; attendance: string | null }, noticeHours: number, now: number) {
+/** Buổi này học viên còn tự báo nghỉ được không (tới giờ học; quá hạn thì là báo muộn). */
+export function canReportAbsence(s: { starts_at: string; status: string; attendance: string | null; late?: boolean }, now: number) {
   if (s.status === "huy" || new Date(s.starts_at).getTime() <= now) return false;
-  if (s.attendance && s.attendance !== "bao-nghi") return false;
-  return now <= absenceDeadline(s.starts_at, noticeHours);
+  return !s.attendance || s.attendance === "bao-nghi" || Boolean(s.late);
 }
+
+/** Báo nghỉ lúc này có bị tính là báo muộn (quá hạn ở Quy định lớp học) không. */
+export const isLateNotice = (startsAt: string, noticeHours: number, now: number) => now > absenceDeadline(startsAt, noticeHours);
 
 export type SkillRow = { key: string; label: string; first: number | null; latest: number | null; points: number[] };
 
@@ -35,8 +37,8 @@ export function youtubeId(url: string | null | undefined): string | null {
 }
 
 /** Câu báo lỗi cho học viên từ mã lỗi của database. */
-export function portalError(message: string, noticeHours?: number): string {
-  if (message.includes("too_late")) return `Đã quá hạn báo nghỉ (trước ${noticeHours ?? 12} giờ). Bạn nhắn trực tiếp coach nhé.`;
+export function portalError(message: string): string {
+  if (message.includes("too_late")) return "Buổi học đã bắt đầu, không báo nghỉ được nữa. Bạn nhắn trực tiếp coach nhé.";
   if (message.includes("already_marked")) return "Buổi này đã được điểm danh, không báo nghỉ được nữa.";
   if (message.includes("session_not_found")) return "Không tìm thấy buổi học này trong lịch của bạn.";
   if (message.includes("not_linked")) return "Tài khoản chưa đăng nhập bằng NexusZone.";

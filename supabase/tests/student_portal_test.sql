@@ -54,12 +54,8 @@ end $$;
 select public.report_absence('f0000000-0000-0000-0000-000000000002', 'Bận việc');
 do $$
 begin
-  begin
-    perform public.report_absence('f0000000-0000-0000-0000-000000000003');
-    assert false, 'quá hạn 12 giờ phải bị chặn';
-  exception when raise_exception then
-    assert sqlerrm = 'too_late', 'lỗi too_late';
-  end;
+  -- Quá hạn 12 giờ: vẫn ghi nhưng là báo muộn (tính như vắng).
+  perform public.report_absence('f0000000-0000-0000-0000-000000000003', 'Kẹt xe');
   begin
     perform public.report_absence('f0000000-0000-0000-0000-000000000004');
     assert false, 'buổi lớp khác phải bị chặn';
@@ -69,13 +65,15 @@ begin
   begin
     perform public.report_absence('f0000000-0000-0000-0000-000000000001');
     assert false, 'buổi đã qua phải bị chặn';
-  exception when raise_exception then null;
+  exception when raise_exception then
+    assert sqlerrm = 'too_late', 'buổi đã bắt đầu: too_late';
   end;
 end $$;
 reset role;
 do $$ begin
   assert (select status from public.attendance where session_id = 'f0000000-0000-0000-0000-000000000002') = 'bao-nghi', 'đã ghi báo nghỉ';
   assert (select by_student and note = 'Bận việc' from public.attendance where session_id = 'f0000000-0000-0000-0000-000000000002'), 'ghi chú + học viên tự báo';
+  assert (select status = 'vang' and late and by_student from public.attendance where session_id = 'f0000000-0000-0000-0000-000000000003'), 'báo muộn = vắng, đánh dấu late';
 end $$;
 set local role authenticated;
 select public.cancel_absence('f0000000-0000-0000-0000-000000000002');

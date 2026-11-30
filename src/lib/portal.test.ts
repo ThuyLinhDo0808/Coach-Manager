@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canReportAbsence, packageLeft, portalError, skillProgress, youtubeId } from "./portal";
+import { canReportAbsence, isLateNotice, packageLeft, portalError, skillProgress, youtubeId } from "./portal";
 
 const H = 3_600_000;
 const now = Date.parse("2026-12-01T00:00:00Z");
@@ -11,13 +11,16 @@ describe("khu học viên", () => {
     expect(packageLeft({ sessions_total: 2, used: 5 })).toBe(0);
     expect(packageLeft({ sessions_total: null, used: 5 })).toBeNull();
   });
-  it("báo nghỉ: trước hạn được, quá hạn / đã điểm danh / huỷ thì không", () => {
-    expect(canReportAbsence({ starts_at: at(48), status: "du-kien", attendance: null }, 12, now)).toBe(true);
-    expect(canReportAbsence({ starts_at: at(48), status: "du-kien", attendance: "bao-nghi" }, 12, now)).toBe(true);
-    expect(canReportAbsence({ starts_at: at(5), status: "du-kien", attendance: null }, 12, now)).toBe(false);
-    expect(canReportAbsence({ starts_at: at(48), status: "huy", attendance: null }, 12, now)).toBe(false);
-    expect(canReportAbsence({ starts_at: at(48), status: "du-kien", attendance: "co-mat" }, 12, now)).toBe(false);
-    expect(canReportAbsence({ starts_at: at(-2), status: "da-day", attendance: null }, 0, now)).toBe(false);
+  it("báo nghỉ: tới giờ học vẫn báo được (quá hạn là báo muộn); đã điểm danh / huỷ thì không", () => {
+    expect(canReportAbsence({ starts_at: at(48), status: "du-kien", attendance: null }, now)).toBe(true);
+    expect(canReportAbsence({ starts_at: at(48), status: "du-kien", attendance: "bao-nghi" }, now)).toBe(true);
+    expect(canReportAbsence({ starts_at: at(5), status: "du-kien", attendance: null }, now)).toBe(true);
+    expect(canReportAbsence({ starts_at: at(5), status: "du-kien", attendance: "vang", late: true }, now)).toBe(true);
+    expect(canReportAbsence({ starts_at: at(48), status: "huy", attendance: null }, now)).toBe(false);
+    expect(canReportAbsence({ starts_at: at(48), status: "du-kien", attendance: "co-mat" }, now)).toBe(false);
+    expect(canReportAbsence({ starts_at: at(-2), status: "da-day", attendance: null }, now)).toBe(false);
+    expect(isLateNotice(at(5), 12, now)).toBe(true);
+    expect(isLateNotice(at(48), 12, now)).toBe(false);
   });
   it("tiến độ kỹ năng: điểm đầu và gần nhất theo thứ tự buổi", () => {
     const rows = skillProgress([
@@ -36,7 +39,7 @@ describe("khu học viên", () => {
     expect(youtubeId("https://drive.google.com/file/x")).toBeNull();
   });
   it("câu báo lỗi", () => {
-    expect(portalError("too_late", 24)).toContain("24 giờ");
+    expect(portalError("too_late")).toContain("đã bắt đầu");
     expect(portalError("code_invalid")).toContain("Mã liên kết");
     expect(portalError("lạ")).toContain("thử lại");
   });

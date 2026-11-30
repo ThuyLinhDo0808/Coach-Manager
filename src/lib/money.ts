@@ -3,6 +3,7 @@ export const LEDGER_CATEGORIES: { value: string; label: string; kind: LedgerKind
   { value: "tien-goi", label: "Tiền gói", kind: "thu" },
   { value: "phi-buoi", label: "Phí buổi", kind: "thu" },
   { value: "tien-coc", label: "Tiền cọc", kind: "thu" },
+  { value: "phi-hoc-thu", label: "Phí học thử", kind: "thu" },
   { value: "thue-san", label: "Thuê sân", kind: "chi" },
   { value: "dung-cu", label: "Dụng cụ", kind: "chi" },
   { value: "hoa-hong", label: "Hoa hồng", kind: "chi" },
@@ -42,6 +43,12 @@ export type Offer = {
   created_by: string | null;
   confirmed_at: string | null;
   created_at: string;
+  /** Ảnh chuyển khoản học viên tải lên (kho chung-tu) và phí học thử đã trừ — có sau migration 20261203. */
+  proof_path?: string | null;
+  trial_deduction?: number;
+  /** SePay: số tiền ngân hàng đã báo nhận cho offer này (có sau migration 20261206). */
+  bank_amount?: number | null;
+  bank_received_at?: string | null;
 };
 
 const vn = new Intl.NumberFormat("vi-VN");
@@ -76,6 +83,20 @@ export function offerAmounts(listPrice: number, discountPct: number, depositPct:
   const payNow = depositPct > 0 && depositPct < 100 ? round((amount * depositPct) / 100) : amount;
   return { amount, payNow };
 }
+
+/**
+ * Trừ phí học thử đã thu vào offer: học phí giảm đúng phần đã thu (không âm); số cần chuyển lần này giữ nguyên
+ * nếu là tiền cọc (không vượt học phí mới), trả đủ thì bằng học phí mới.
+ */
+export function withTrialDeduction(a: { amount: number; payNow: number }, credit: number) {
+  const deduction = Math.max(0, Math.min(credit, a.amount));
+  const amount = a.amount - deduction;
+  const payNow = a.payNow >= a.amount ? amount : Math.min(a.payNow, amount);
+  return { amount, payNow, deduction };
+}
+
+/** Offer còn chờ chuyển khoản nhưng đã qua hạn. */
+export const offerExpired = (o: { status: string; expires_on: string | null }, today: string) => o.status === "cho" && o.expires_on != null && o.expires_on < today;
 
 /** Mã ngắn dễ đọc cho nội dung chuyển khoản, ví dụ "CTM 7K2QX9". */
 export function memoCode(prefix: string, random: () => number = Math.random): string {

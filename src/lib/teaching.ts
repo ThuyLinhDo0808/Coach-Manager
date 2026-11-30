@@ -36,7 +36,7 @@ export type SessionRow = {
   id: string;
   class_id: string | null;
   lead_id: string | null;
-  kind: "day" | "hoc-thu";
+  kind: "day" | "hoc-thu" | "bu";
   seq: number | null;
   title: string | null;
   starts_at: string;
@@ -49,6 +49,11 @@ export type SessionRow = {
   /** Người dạy thực tế (dạy thay khi khác coach dạy chính của lớp). */
   teacher_id: string | null;
   assistant_id: string | null;
+  /** Lý do huỷ (ví dụ mưa / sân đóng) và buổi bị thay (buổi dời) — có sau migration học bù. */
+  cancel_reason?: string | null;
+  replaces_session_id?: string | null;
+  /** Buổi học thử: phí học thử đã thu (đồng). */
+  trial_fee_paid?: number | null;
 };
 
 export type StudentStatus = "dang-hoc" | "da-hoc" | "da-nghi";
@@ -99,7 +104,36 @@ export type Enrollment = {
 };
 
 export type AttendanceStatus = "co-mat" | "vang" | "bao-nghi";
-export type Attendance = { session_id: string; student_id: string; status: AttendanceStatus; note?: string | null; by_student?: boolean };
+export type Attendance = {
+  session_id: string;
+  student_id: string;
+  status: AttendanceStatus;
+  note?: string | null;
+  by_student?: boolean;
+  /** Buổi học bù: đăng ký gốc được trừ buổi (null = buổi của chính lớp). */
+  enrollment_id?: string | null;
+  /** Học viên tự báo nghỉ sau hạn (tính như vắng). */
+  late?: boolean;
+};
+
+/** Điểm danh tính vào một đăng ký: buổi của lớp gốc, hoặc buổi học bù gắn đăng ký đó. */
+export function attendanceOf(
+  e: { id: string; class_id: string | null; student_id: string },
+  attendance: Attendance[],
+  classOfSession: (sessionId: string) => string | null | undefined,
+): Attendance[] {
+  return attendance.filter((a) => a.student_id === e.student_id && (a.enrollment_id ? a.enrollment_id === e.id : classOfSession(a.session_id) === e.class_id));
+}
+
+export type Makeup = {
+  id: string;
+  enrollment_id: string;
+  student_id: string;
+  session_id: string;
+  missed_session_id: string | null;
+  note: string | null;
+  created_at: string;
+};
 
 export const SKILLS = [
   ["giao_bong", "Giao bóng"],

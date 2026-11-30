@@ -189,7 +189,6 @@ export const rulesSchema = z.object({
   trial_mode: z.enum(["co-phi", "mien-phi", "khong-nhan"]),
   trial_fee: int(0, 10_000_000, "Phí học thử chưa đúng"),
   trial_deduct: z.boolean(),
-  signup_cutoff_hours: int(0, 168, "Số giờ từ 0 đến 168"),
 });
 
 const BANK_BINS = BANKS.map((b) => b.bin) as string[];
@@ -199,8 +198,8 @@ export const payoutSchema = z
     bank_bin: z.string().refine((v) => v === "" || BANK_BINS.includes(v), "Bạn chọn ngân hàng trong danh sách nhé"),
     account_no: z
       .string()
-      .transform((v) => v.replace(/[\s.-]/g, ""))
-      .refine((v) => v === "" || /^[0-9A-Za-z]{6,19}$/.test(v), "Số tài khoản gồm 6–19 chữ số"),
+      .transform((v) => v.replace(/[\s.-]/g, "").toUpperCase())
+      .refine((v) => v === "" || /^[0-9A-Z]{6,19}$/.test(v), "Số tài khoản gồm 6–19 chữ số (tài khoản ảo có thể có chữ cái)"),
     account_name: z
       .string()
       .transform(bankAccountName)

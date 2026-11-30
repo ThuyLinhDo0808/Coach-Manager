@@ -22,6 +22,8 @@ npm run dev
 
 Migration nằm trong `supabase/migrations/`. Biến môi trường trên Vercel: xem `.env.example`.
 
+Vùng chạy: Supabase ở Singapore nên `vercel.json` đặt hàm của Vercel chạy ở `sin1` (Singapore) — trang khu quản lý gọi database nhiều lần, chạy cùng vùng nhanh hơn rõ rệt. Kiểm tra: mở DevTools › Network, chọn một trang, xem header `x-vercel-id` (ví dụ `sin1::sin1::…` — phần cuối là nơi hàm chạy), hoặc Vercel › Project › Settings › Functions › Function Region.
+
 Quy ước dự án: [CLAUDE.md](CLAUDE.md).
 
 ### Chạy migration bằng tay (SQL Editor của Supabase)
@@ -46,7 +48,12 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 16. `supabase/migrations/20261129000000_academy_team_profiles.sql` — web trung tâm: hồ sơ công khai từng coach (`team_profiles`), chép hồ sơ cũ thành Coach trưởng
 17. `supabase/migrations/20261130000000_nexuszone_link.sql` — kết nối NexusZone Play: mã liên kết học viên, lịch học sang Play, DUPR về Academy, nhu cầu từ Play (hàm `nz_*` chỉ máy chủ NexusZone gọi)
 18. `supabase/migrations/20261201000000_student_portal.sql` — khu học viên: hàm `my_portal`, `report_absence`, `cancel_absence`, `redeem_my_link` (chỉ dữ liệu của học viên đăng nhập bằng NexusZone), cột ghi chú / học viên tự báo nghỉ ở điểm danh
-19. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+19. `supabase/migrations/20261202000000_makeup_sessions.sql` — học bù (bảng `makeups`, buổi bù riêng `kind = 'bu'`, điểm danh gắn đăng ký gốc), dời buổi do mưa (`rain_reschedule`), số buổi đã dùng tính cả buổi bù (`enrollment_used`)
+20. `supabase/migrations/20261203000000_logic_fixes.sql` — ảnh chuyển khoản ở trang thanh toán, quản lý đào tạo xác nhận offer, báo nghỉ muộn, phí học thử (ghi thu + tự trừ vào offer), hoàn phí theo quy định, tự chia nhu cầu xoay vòng
+21. `supabase/migrations/20261204000000_email_notify.sql` — email thông báo qua Resend gửi từ database (pg_net), nhắc lịch học 19:00 bằng pg_cron, nhật ký `notify_log`
+22. `supabase/migrations/20261205000000_email_alerts.sql` — email đánh giá mới, cảnh báo 08:00 (nhu cầu quá 24 giờ, buổi chưa điểm danh, gói sắp hết, sinh nhật)
+23. `supabase/migrations/20261206000000_sepay.sql` — đối soát chuyển khoản qua SePay: bảng `bank_transactions`, hàm `sepay_receive` (webhook `/api/sepay`), offer ghi "Ngân hàng đã nhận"
+24. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -103,10 +110,8 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 
 ### Chưa làm (cần thêm dịch vụ hoặc tài khoản học viên)
 
-- Gửi email / Zalo tự động (nhắc lịch, chúc sinh nhật, báo nhu cầu mới): Cài đặt › Thông báo và Mẫu tin nhắn mới lưu lựa chọn; mẫu tin có nút sao chép để dán sang Zalo.
+- Zalo tự động: hiện vẫn dùng mẫu tin có nút sao chép.
 - Quét QR điểm danh.
-- Đối soát chuyển khoản tự động với ngân hàng.
-- Chia nhu cầu xoay vòng cho sale mới được ghi nhận, chưa chia tự động.
 
 ## Ba khu của web
 
@@ -147,6 +152,73 @@ Tuyển sinh: chỉ chuyển sang **Đã chốt** qua nút Chốt / xác nhận 
 Mỗi buổi học (không phải học thử, không bị huỷ) có học viên bị trừ buổi theo Quy định lớp học sinh **bút toán** cho từng học viên: khoản đem chia = phí buổi (trả theo buổi) hoặc giá gói ÷ số buổi (làm tròn xuống). Khoản này chia theo tỉ lệ ở Cài đặt › Tỉ lệ chia & cổ đông (mặc định sale 10%, coach đứng lớp 50%, quỹ dự phòng 5%, quỹ vận hành 10%, quỹ phát triển 5%, cổ đông 20%). Mỗi phần làm tròn xuống, phần lẻ vào quỹ vận hành. Sale = người chốt của đăng ký; coach = người dạy thực tế của buổi (kể cả dạy thay).
 
 Database tự ghi lại bút toán (`regen_session_split`) khi đổi điểm danh, trạng thái / người dạy / giờ của buổi, học phí / số buổi / người chốt của đăng ký, hoặc tỉ lệ — trừ khi tháng đó đã chốt (`split_months`). Bút toán không ai ghi tay qua API; Team Leader thấy hết, người khác chỉ thấy phần của mình. Kiểm tra trên Postgres thử: `psql -v ON_ERROR_STOP=1 -f supabase/tests/split_engine_test.sql`.
+
+### Học viên chưa đóng đủ
+
+Bút toán chia theo buổi đã học, không đợi học viên đóng đủ tiền. Trang **Chia tiền tháng** (tháng chưa chốt) liệt kê học viên có buổi trong tháng mà tổng khoản đã đem chia tới hết tháng lớn hơn số đã đóng (thu − hoàn tiền trong sổ), kèm số thiếu; nút Chốt tháng cũng nhắc. Chỉ cảnh báo — chốt vẫn trả đủ theo buổi (`unpaidShares` trong `src/lib/split.ts`).
+
+### Học bù và dời buổi do mưa
+
+- **Học bù** (Học viên › hồ sơ › mục *Học bù*, Team Leader / quản lý đào tạo): học viên báo nghỉ (không mất buổi) được (a) **ghép vào buổi có sẵn của lớp khác** trong 45 ngày tới, hoặc (b) **tạo buổi bù riêng** (ngày, giờ, phút, coach, sân). Có thể chọn "bù cho buổi nghỉ" để theo dõi buổi nào đã bù.
+- Giới hạn theo Cài đặt › Quy định lớp học: **số buổi bù tối đa / khoá** (0 = không cho bù) và **hạn học bù** (trong N ngày sau buổi cuối của lớp). Database chặn khi vượt.
+- Buổi bù hiện trong danh sách điểm danh của buổi đó (nhãn *Học bù*), trong lịch của coach dạy và khu học viên. Điểm danh ở buổi bù **trừ vào gói gốc** (`attendance.enrollment_id`), chia tiền theo học phí gói gốc, **coach dạy buổi bù nhận phần dạy**, sale vẫn là người chốt gói gốc. Bỏ lượt bù được khi chưa điểm danh; buổi bù riêng không còn ai thì tự xoá.
+- **Huỷ do mưa / sân đóng · dời buổi** (trang buổi học): huỷ buổi kèm lý do và thêm buổi thay cùng giờ tuần sau; lớp đã có buổi hôm đó thì thêm sau buổi cuối của lớp một tuần. Báo nghỉ của buổi huỷ được gỡ.
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/makeup_test.sql`.
+
+### Thanh toán, học thử, hoàn phí, chia nhu cầu
+
+- **Ảnh chuyển khoản**: trang `/thanh-toan/<mã>` có ô đính kèm ảnh (bắt buộc khi Cài đặt › Thanh toán bật "phải gửi ảnh"). Ảnh vào kho riêng tư `chung-tu/<trung tâm>/offer/<mã>/`; người xác nhận bấm *Xem ảnh chuyển khoản* ở offer trong chi tiết nhu cầu.
+- **Xác nhận tiền**: Team Leader hoặc Quản lý đào tạo (quyền `xac-nhan-tien`). Cần xử lý → *Học viên báo đã chuyển khoản* dẫn thẳng tới nhu cầu.
+- **Offer hết hạn**: hiện nhãn *Hết hạn* kèm nút *Gia hạn* (thêm số ngày giữ ưu đãi) / *Huỷ*; Cần xử lý có nhóm *Offer đã hết hạn*.
+- **Phí học thử** (khi Quy định lớp học = có phí): nút *Đã thu …* ở Tuyển sinh › Học thử (và trang buổi học thử) ghi một dòng thu *Phí học thử*. Bật "trừ phí học thử" thì offer tạo sau đó tự trừ phần đã thu (học viên thấy dòng "Trừ phí học thử đã đóng").
+- **Báo nghỉ muộn**: học viên vẫn báo được tới giờ học; sau hạn thì ghi *báo muộn*, tính như vắng (trừ buổi theo quy định). Coach thấy "Báo muộn (đang tính vắng): lý do" và đổi sang *Báo nghỉ* nếu muốn không trừ.
+- **Hoàn phí** (hồ sơ học viên, Team Leader / quản lý): theo Quy định lớp học — đã học ≤ N buổi thì hoàn P% học phí các buổi còn lại, không quá số đã đóng trừ phần đã học. Ghi chi *Hoàn tiền* và cho đăng ký nghỉ.
+- **Chia nhu cầu xoay vòng** (Cài đặt › Phân quyền › Chia nhu cầu = xoay vòng): nhu cầu mới từ mọi nguồn tự giao cho sale được giao ít gần đây nhất.
+- **Lớp đang chạy**: thêm học viên khi lớp còn ít buổi hơn gói mặc định thì trang lớp nhắc số buổi sẽ dư.
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/logic_fixes_test.sql`.
+
+### Email thông báo (Resend)
+
+Database tự gửi email qua Resend (tiện ích **pg_net**), nhắc lịch theo giờ bằng **pg_cron** của Supabase — không có workflow GitHub Actions theo lịch. Web vẫn chỉ dùng khoá công khai; khoá Resend nằm trong **Supabase Vault**.
+
+| Sự kiện (Cài đặt › Thông báo, kênh Email) | Gửi cho |
+|---|---|
+| Nhu cầu mới | Sale phụ trách; chưa có thì sale + quản lý; không có ai thì Team Leader |
+| Học viên báo đã chuyển khoản | Team Leader + Quản lý đào tạo |
+| Học viên báo nghỉ / báo muộn | Người dạy buổi đó |
+| Nhắc lịch học ngày mai (19:00) | Học viên đã liên kết tài khoản NexusZone (email của tài khoản đó) |
+| Đánh giá mới | Team Leader |
+| Nhu cầu quá 24 giờ chưa gọi (08:00, gom 1 email) | Sale phụ trách; chưa có thì sale + quản lý |
+| Buổi đã qua chưa điểm danh (08:00) | Người dạy buổi đó |
+| Gói còn ≤ 2 buổi / hết buổi (08:00, báo lại khi số buổi đổi) | Người chốt gói; chưa có thì quản lý |
+| Sinh nhật học viên trong 3 ngày (08:00) | Coach chính của lớp + quản lý |
+
+Mặc định chỉ bật email cho nhu cầu mới, báo chuyển khoản, báo nghỉ, nhắc lịch học và đánh giá mới; các cảnh báo 08:00 bật ở Cài đặt › Thông báo.
+
+Cài đặt một lần:
+1. Resend: dùng tên miền đã xác minh (ví dụ `nexuszone.vn`), tạo API key.
+2. Supabase › Database › Extensions: bật `pg_net` và `pg_cron` (migration cũng thử tự bật).
+3. Supabase › SQL Editor (thay giá trị, **không** đưa khoá vào repo hay chat):
+   ```sql
+   select vault.create_secret('re_xxxxxxxx', 'resend_api_key');
+   select vault.create_secret('NexusZone Academy <thongbao@nexuszone.vn>', 'resend_from');
+   select vault.create_secret('https://coach.nexuszone.vn', 'academy_site_url');
+   ```
+4. Chạy migration `20261204000000_email_notify.sql` (nếu đã chạy trước khi bật pg_cron thì chạy lại để đặt lịch nhắc).
+
+Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thông báo hiện 20 email gần nhất và trạng thái (*Đã gửi*, *Chưa có khoá Resend*, *Lỗi*). Lỗi gửi không làm hỏng thao tác chính. Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/email_notify_test.sql` và `email_alerts_test.sql`.
+
+### Đối soát ngân hàng (SePay)
+
+SePay (gói miễn phí) theo dõi tài khoản nhận học phí và gọi webhook `POST /api/sepay` mỗi khoản tiền vào. Web chuyển nguyên khoá trong header `Authorization: Apikey …` và nội dung sang hàm `sepay_receive`; database so khoá với Supabase Vault, lưu giao dịch (không trùng theo mã giao dịch SePay) và tìm offer đang mở có **mã chuyển khoản** trong nội dung (không phân biệt hoa thường, dấu cách, gạch). Đủ số cần chuyển → offer sang *đã báo chuyển* + ghi chú "Ngân hàng đã nhận … — bấm Xác nhận tiền" (email cho người xác nhận nếu bật); thiếu → ghi "mới nhận x / y đ". **Không tự tạo học viên**: Team Leader / quản lý vẫn bấm Xác nhận tiền.
+
+Cài đặt một lần:
+1. my.sepay.vn → liên kết tài khoản ngân hàng nhận học phí. Một số ngân hàng (ví dụ BIDV) dùng **tài khoản ảo (VA)** như `96247NZ…`: tiền phải chuyển vào VA, không chuyển vào số tài khoản chính — nên ở Cài đặt › Thanh toán điền **số VA** (có chữ cái) để mã VietQR trỏ đúng.
+2. Tích hợp WebHooks → thêm webhook "Có tiền vào", URL `https://coach.nexuszone.vn/api/sepay`, chứng thực **API Key** (tự đặt chuỗi dài khó đoán).
+3. Supabase › SQL Editor: `select vault.create_secret('<chuỗi API Key ở bước 2>', 'sepay_api_key');` (không đưa vào repo hay chat).
+4. Chuyển thử 10.000 đ với nội dung là mã một offer đang mở; Cài đặt › Thanh toán hiện giao dịch và trạng thái khớp.
+
+Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 

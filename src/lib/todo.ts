@@ -5,7 +5,7 @@ import { isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { dong, shiftMonth } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
 import { payoutDb, splitDb } from "@/lib/split-data";
-import { sessionsLeft } from "@/lib/teaching";
+import { attendanceOf, sessionsLeft } from "@/lib/teaching";
 import { teachingFor } from "@/lib/teaching-data";
 import { addDays, nowMs, vnDate, vnIso } from "@/lib/time";
 import type { IconName } from "@/components/icon";
@@ -44,12 +44,22 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
     }
   }
 
-  if (can(session, "tai-chinh")) {
+  if (can(session, "xac-nhan-tien") || can(session, "tuyen-sinh")) {
     const offers = await (await moneyDb(coachId)).offersOpen();
-    groups.push({
-      key: "bao-chuyen", icon: "wallet", color: "emerald", title: "Học viên báo đã chuyển khoản, chờ xác nhận",
-      items: offers.filter((o) => o.status === "da-bao").map((o) => ({ id: o.id, title: o.title, sub: o.memo, href: `${Z}/thu-chi?tab=cho` })),
-    });
+    if (can(session, "xac-nhan-tien")) {
+      groups.push({
+        key: "bao-chuyen", icon: "wallet", color: "emerald", title: "Học viên báo đã chuyển khoản, chờ xác nhận",
+        items: offers.filter((o) => o.status === "da-bao").map((o) => ({ id: o.id, title: o.title, sub: `${o.memo}${o.bank_amount && o.bank_amount >= o.pay_now ? " · ngân hàng đã nhận" : o.proof_path ? " · có ảnh" : ""}`, href: `${Z}/nhu-cau?id=${o.lead_id}#chi-tiet` })),
+      });
+    }
+    if (can(session, "tuyen-sinh")) {
+      groups.push({
+        key: "offer-het-han", icon: "clock", color: "amber", title: "Offer đã hết hạn — gia hạn hoặc huỷ",
+        items: offers
+          .filter((o) => o.status === "cho" && o.expires_on != null && o.expires_on < today)
+          .map((o) => ({ id: o.id, title: o.title, sub: `Hết hạn ${o.expires_on!.split("-").reverse().join("/")}`, href: `${Z}/nhu-cau?id=${o.lead_id}#chi-tiet` })),
+      });
+    }
   }
 
   if (session.roles.includes("chu")) {
@@ -95,11 +105,11 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
     const active = enrollments.filter((e) => e.status === "dang-hoc" && e.sessions_total != null);
     const classOfSession = new Map((await t.sessionsOfClasses([...new Set(active.map((e) => e.class_id))])).map((s) => [s.id, s.class_id]));
     groups.push({
-      key: "goi-sap-het", icon: "clock", color: "amber", title: "Gói sắp hết buổi (còn ≤ 2)",
+      key: "goi-sap-het", icon: "clock", color: "amber", title: "Gói sắp hết / đã hết buổi (còn ≤ 2)",
       items: active
-        .map((e) => ({ e, left: sessionsLeft(e.sessions_total, attendance.filter((a) => a.student_id === e.student_id && classOfSession.get(a.session_id) === e.class_id)) }))
+        .map((e) => ({ e, left: sessionsLeft(e.sessions_total, attendanceOf(e, attendance, (sid) => classOfSession.get(sid))) }))
         .filter((x) => x.left != null && x.left <= 2)
-        .map(({ e, left }) => ({ id: e.id, title: students.find((s) => s.id === e.student_id)?.full_name ?? "Học viên", sub: `Còn ${left} buổi`, href: `${Z}/hoc-vien/${e.student_id}` })),
+        .map(({ e, left }) => ({ id: e.id, title: students.find((s) => s.id === e.student_id)?.full_name ?? "Học viên", sub: left === 0 ? "Hết buổi · mời học tiếp hoặc tốt nghiệp" : `Còn ${left} buổi`, href: `${Z}/hoc-vien/${e.student_id}` })),
     });
   }
 

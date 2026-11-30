@@ -31,7 +31,6 @@ export type RulesSettings = {
   trial_mode: TrialMode;
   trial_fee: number; // đồng
   trial_deduct: boolean; // trừ phí học thử khi đăng ký khoá
-  signup_cutoff_hours: number; // chốt đăng ký trước giờ học
 };
 
 export const NOTIFY_CHANNELS = [
@@ -47,11 +46,12 @@ export const NOTIFY_EVENTS = [
   { key: "lead_new", label: "Nhu cầu mới từ form", def: ch(true, true, true) },
   { key: "lead_overdue", label: "Nhu cầu quá 24 giờ chưa gọi", def: ch(true, false, true) },
   { key: "payment_proof", label: "Học viên gửi ảnh chuyển khoản", def: ch(true, true, false) },
-  { key: "absence", label: "Học viên báo nghỉ", def: ch(true, false, false) },
+  { key: "absence", label: "Học viên báo nghỉ (email cho người dạy)", def: ch(true, true, false) },
   { key: "attendance_missing", label: "Buổi đã qua chưa điểm danh", def: ch(true, false, false) },
   { key: "review_new", label: "Đánh giá mới", def: ch(true, true, false) },
   { key: "birthday", label: "Sinh nhật học viên (trước 3 ngày)", def: ch(true, false, true) },
   { key: "package_low", label: "Gói học viên sắp hết", def: ch(true, false, false) },
+  { key: "session_reminder", label: "Nhắc lịch học ngày mai cho học viên (19:00, học viên đã liên kết NexusZone)", def: ch(false, true, false) },
 ] as const;
 export type NotifyEventKey = (typeof NOTIFY_EVENTS)[number]["key"];
 
@@ -102,7 +102,6 @@ export const DEFAULT_SETTINGS: CoachSettings = {
     trial_mode: "co-phi",
     trial_fee: 200000,
     trial_deduct: true,
-    signup_cutoff_hours: 24,
   },
   notify: {
     events: Object.fromEntries(NOTIFY_EVENTS.map((e) => [e.key, { ...e.def }])) as Record<NotifyEventKey, ChannelFlags>,
@@ -114,6 +113,13 @@ export const DEFAULT_SETTINGS: CoachSettings = {
 };
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/** Gộp với mặc định, chỉ giữ khoá có trong mặc định (bỏ cài đặt cũ đã gỡ, ví dụ chốt đăng ký). */
+function pick<T extends object>(defaults: T, raw: Record<string, unknown>): T {
+  const out = { ...defaults } as Record<string, unknown>;
+  for (const k of Object.keys(defaults)) if (k in raw) out[k] = raw[k];
+  return out as T;
+}
 
 /** Gộp từng khoá của một nhóm 2 tầng (events, permissions) với mặc định; bỏ qua khoá lạ. */
 function mergeEach<T extends Record<string, object>>(defaults: T, raw: unknown): T {
@@ -128,7 +134,7 @@ export function getSettings(raw: unknown): CoachSettings {
     ...r,
     payout: { ...DEFAULT_SETTINGS.payout, ...(r.payout ?? {}) },
     collect: { ...DEFAULT_SETTINGS.collect, ...obj(r.collect) },
-    rules: { ...DEFAULT_SETTINGS.rules, ...obj(r.rules) },
+    rules: pick(DEFAULT_SETTINGS.rules, obj(r.rules)),
     notify: {
       events: mergeEach(DEFAULT_SETTINGS.notify.events, notify.events),
       quiet: { ...DEFAULT_SETTINGS.notify.quiet, ...obj(notify.quiet) },
@@ -165,6 +171,5 @@ export function rulesText(r: RulesSettings): string[] {
   if (r.trial_mode === "khong-nhan") out.push("Hiện chưa nhận học thử.");
   else if (r.trial_mode === "mien-phi" || r.trial_fee <= 0) out.push("Học thử miễn phí 1 buổi.");
   else out.push(`Học thử ${dong(r.trial_fee)}${r.trial_deduct ? ", trừ vào học phí nếu đăng ký khoá" : ""}.`);
-  if (r.signup_cutoff_hours > 0) out.push(`Đăng ký trước giờ học ít nhất ${r.signup_cutoff_hours} giờ.`);
   return out;
 }

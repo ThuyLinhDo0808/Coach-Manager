@@ -5,7 +5,10 @@ import { LeadCard } from "@/components/lead-card";
 import { LeadDetail } from "@/components/lead-detail";
 import { NewLeadForm } from "@/components/new-lead-form";
 import { getAdminCourses, getLeadNotes, getLeads, getMembers } from "@/lib/admin-data";
-import { requirePerm } from "@/lib/auth";
+import { can, requirePerm } from "@/lib/auth";
+import { payoutDb } from "@/lib/split-data";
+import { serverClient } from "@/lib/supabase/server";
+import { vnDate } from "@/lib/time";
 import { headers } from "next/headers";
 import { LeadOffers } from "@/components/lead-offers";
 import { moneyDb } from "@/lib/money-data";
@@ -35,6 +38,11 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   const t = await teachingFor(session);
   const [classes, venues, students] = selected ? await Promise.all([t.classes(), t.venues(), t.students()]) : [[], [], []];
   const offers = selected ? await (await moneyDb(session.coach.id)).offersOfLead(selected.id) : [];
+  // Ảnh chuyển khoản (kho riêng tư, đường dẫn ký tạm 1 giờ) và phí học thử còn để trừ.
+  const proofMap = can(session, "xac-nhan-tien") ? await (await payoutDb(session.coach.id)).proofUrls(offers.map((o) => o.proof_path ?? null)) : new Map<string, string>();
+  const trialCredit = selected && getSettings(session.coach.settings).rules.trial_deduct
+    ? (((await (await serverClient()).rpc("trial_fee_credit", { p_lead: selected.id })).data as number | null) ?? 0)
+    : 0;
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}`;
   const openClasses = classes.filter((c) => c.status === "sap-dien-ra" || c.status === "dang-dien-ra").map((c) => ({ id: c.id, label: c.title, price: c.price }));
@@ -136,7 +144,10 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
               leadId={selected.id}
               offers={offers}
               classes={openClasses}
-              isOwner={session.perms.includes("tai-chinh")}
+              isOwner={session.perms.includes("xac-nhan-tien")}
+              proofUrls={Object.fromEntries(proofMap)}
+              today={vnDate()}
+              trialCredit={trialCredit}
               members={members}
               meId={session.userId}
               origin={origin}

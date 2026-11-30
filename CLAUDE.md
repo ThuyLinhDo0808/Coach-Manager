@@ -22,6 +22,7 @@ Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang cô
 ## Dữ liệu
 - Bảng `coaches` là hồ sơ **trung tâm** (tên, logo, giới thiệu, số liệu, liên hệ, cài đặt); `team_profiles` là hồ sơ công khai từng coach (Coach trưởng có `is_head`). Mọi bảng có `coach_id` (mã trung tâm). Quyền do RLS quyết định:
   khách chỉ đọc nội dung công khai và gửi nhu cầu qua hàm `submit_lead`; thành viên (`coach_members`, vai trò owner/sale) đọc ghi dữ liệu coach của mình.
+- Email thông báo gửi từ database (pg_net → Resend, nhắc lịch bằng pg_cron), khoá trong Supabase Vault — xem `20261204000000_email_notify.sql`. Không gửi email từ code Next.js, không thêm workflow GitHub Actions theo lịch.
 - Web chỉ dùng URL + khoá công khai (publishable key), đọc ở phía server trong `src/lib/env.ts` (nhận cả tên biến do tích hợp Vercel ↔ Supabase tự thêm). Code không bao giờ đọc service role / secret key.
 - Chưa cấu hình Supabase thì web tự dùng nội dung mẫu trong `src/lib/sample-data.ts`.
 
@@ -41,6 +42,7 @@ Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang cô
 - `src/app/(public)/(tabs)/` — các tab trang công khai (dùng chung `PublicShell`); `src/app/(public)/dang-ky/` — form nhu cầu.
 - `src/app/quan-ly/` — khu quản lý (cần đăng nhập; `src/proxy.ts` chặn sớm, RLS quyết định quyền). Mục chưa có route riêng rơi vào `[...muc]`. Server action dùng chung trong `src/app/quan-ly/_actions/`.
 - Cài đặt / Nội dung chỉ dành cho owner (`requireOwner()` trong `src/lib/owner.ts`); Thu chi / Thống kê kiểm tra `session.role === "owner"`.
+- Số buổi đã dùng của một đăng ký = điểm danh ở buổi của lớp gốc + buổi học bù gắn đăng ký đó (`attendance.enrollment_id`): ở TypeScript dùng `attendanceOf()` (`src/lib/teaching.ts`), ở SQL dùng `enrollment_used()`. Đừng đếm theo `class_id` của buổi nữa.
 - Dữ liệu theo phiên: `src/lib/teaching-data.ts` (lớp, buổi, học viên), `src/lib/money-data.ts` (sổ, offer), `src/lib/settings-data.ts`. Giờ luôn theo giờ Việt Nam qua `src/lib/time.ts`.
 - `src/lib/data.ts` đọc nội dung công khai; `src/lib/admin-data.ts` đọc theo phiên đăng nhập; `src/lib/lead-schema.ts` kiểm tra dữ liệu form.
 - Lộ trình các đợt: xem README.

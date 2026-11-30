@@ -130,3 +130,37 @@ export function parseRuleForm(get: (k: string) => string | null): { ok: true; ru
   if (total !== 10000) return { ok: false, error: `Tổng các phần đang là ${pct(total)}%, phải đúng 100%.` };
   return { ok: true, rule };
 }
+
+export type UnpaidShare = { student_id: string; split: number; inMonth: number; paid: number; short: number };
+
+/**
+ * Học viên đã được đem chia (theo buổi đã học) nhiều hơn số tiền đã đóng — để cảnh báo trước khi chốt tháng.
+ * lines: mỗi (buổi × học viên) một dòng khoản đem chia, tới hết tháng đang xem. ledger: sổ thu chi (thu cộng, hoàn tiền trừ).
+ */
+export function unpaidShares(
+  lines: { student_id: string; base_amount: number; month: string }[],
+  ledger: { student_id: string | null; amount: number; kind: string; category: string }[],
+  month: string,
+): UnpaidShare[] {
+  const split = new Map<string, { total: number; inMonth: number }>();
+  for (const l of lines) {
+    if (l.month > month) continue;
+    const cur = split.get(l.student_id) ?? { total: 0, inMonth: 0 };
+    cur.total += l.base_amount;
+    if (l.month === month) cur.inMonth += l.base_amount;
+    split.set(l.student_id, cur);
+  }
+  const paid = new Map<string, number>();
+  for (const r of ledger) {
+    if (!r.student_id) continue;
+    const delta = r.kind === "thu" ? r.amount : r.category === "hoan-tien" ? -r.amount : 0;
+    paid.set(r.student_id, (paid.get(r.student_id) ?? 0) + delta);
+  }
+  return [...split]
+    .map(([student_id, v]) => {
+      const p = paid.get(student_id) ?? 0;
+      return { student_id, split: v.total, inMonth: v.inMonth, paid: p, short: v.total - p };
+    })
+    .filter((x) => x.short > 0 && x.inMonth > 0)
+    .sort((a, b) => b.short - a.short);
+}

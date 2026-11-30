@@ -29,6 +29,7 @@ export type Perm =
   | "giao-an"
   | "tuyen-sinh"
   | "xac-nhan-xep-lop"
+  | "xac-nhan-tien"
   | "tai-chinh"
   | "tro-giang-bang"
   | "quy-xem"
@@ -44,7 +45,7 @@ export type Perm =
 
 export const ALL_PERMS: Perm[] = [
   "tong-quan", "can-xu-ly", "lich-cua-toi", "lich-trung-tam", "diem-danh", "hoc-vien", "hoc-vien-sua", "danh-gia",
-  "lop", "lop-sua", "goi-buoi", "giao-an", "tuyen-sinh", "xac-nhan-xep-lop", "tai-chinh", "tro-giang-bang", "quy-xem",
+  "lop", "lop-sua", "goi-buoi", "giao-an", "tuyen-sinh", "xac-nhan-xep-lop", "xac-nhan-tien", "tai-chinh", "tro-giang-bang", "quy-xem",
   "bao-cao", "thu-nhap", "phan-cua-toi", "thong-ke", "doi-ngu", "phan-cong", "bang-cong", "cai-dat", "ti-le",
 ];
 
@@ -52,7 +53,7 @@ const BY_ROLE: Record<Role, Perm[]> = {
   chu: ALL_PERMS,
   "quan-ly": [
     "tong-quan", "can-xu-ly", "lich-trung-tam", "diem-danh", "hoc-vien", "hoc-vien-sua", "lop", "lop-sua",
-    "tuyen-sinh", "xac-nhan-xep-lop", "quy-xem", "bao-cao", "phan-cong",
+    "tuyen-sinh", "xac-nhan-xep-lop", "xac-nhan-tien", "quy-xem", "bao-cao", "phan-cong",
   ],
   "co-dong": ["tong-quan", "bao-cao", "quy-xem", "phan-cua-toi"],
   coach: ["tong-quan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "thu-nhap", "tro-giang-bang"],

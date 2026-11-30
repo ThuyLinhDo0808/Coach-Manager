@@ -59,7 +59,6 @@ describe("rulesText", () => {
       "Sau 2 buổi không hài lòng: hoàn 70% học phí còn lại.",
       "Trời mưa / sân đóng: dời sang cùng giờ tuần sau, không mất buổi.",
       "Học thử 200.000 đ, trừ vào học phí nếu đăng ký khoá.",
-      "Đăng ký trước giờ học ít nhất 24 giờ.",
     ]);
   });
 
@@ -85,7 +84,8 @@ describe("rulesText", () => {
     expect(rulesText({ ...base, trial_deduct: false, trial_fee: 150000 })).toContain("Học thử 150.000 đ.");
   });
 
-  it("bỏ dòng chốt đăng ký khi để 0 giờ", () => {
-    expect(rulesText({ ...base, signup_cutoff_hours: 0 }).join(" ")).not.toContain("Đăng ký trước");
+  it("bỏ cài đặt chốt đăng ký cũ còn lưu trong database", () => {
+    expect("signup_cutoff_hours" in getSettings({ rules: { signup_cutoff_hours: 24, notice_hours: 6 } }).rules).toBe(false);
+    expect(getSettings({ rules: { notice_hours: 6 } }).rules.notice_hours).toBe(6);
   });
 });

@@ -23,6 +23,10 @@ export type PortalSession = {
   attendance: AttendanceStatus | null;
   by_student: boolean;
   note: string | null;
+  /** Buổi học bù (ghép lớp khác hoặc buổi bù riêng). */
+  makeup?: boolean;
+  /** Học viên báo nghỉ sau hạn: tính như vắng. */
+  late?: boolean;
 };
 
 export type PortalFeedback = {

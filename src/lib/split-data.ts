@@ -34,6 +34,12 @@ export async function splitDb(coachId: string) {
     /** Bút toán của tháng; RLS tự lọc: Team Leader thấy hết, người khác chỉ thấy phần của mình. */
     entriesOfMonth: (month: string) =>
       optional(db.from("split_entries").select("*").eq("coach_id", coachId).eq("month", month).order("entry_date").limit(20000), [] as SplitEntry[]),
+    /** Mỗi (buổi × học viên) một dòng khoản đem chia, tới hết tháng (dòng quỹ vận hành có ở mọi khoản). */
+    baseLinesUpTo: (month: string) =>
+      optional(
+        db.from("split_entries").select("student_id, base_amount, month").eq("coach_id", coachId).eq("party_kind", "quy-van-hanh").lte("month", month).limit(50000),
+        [] as { student_id: string; base_amount: number; month: string }[],
+      ),
     closedMonths: async () => (await optional(db.from("split_months").select("month").eq("coach_id", coachId), [] as { month: string }[])).map((m) => m.month),
   };
 }

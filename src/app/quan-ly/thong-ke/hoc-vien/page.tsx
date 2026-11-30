@@ -2,7 +2,7 @@ import { PageHead } from "@/components/admin-shell";
 import { Bar, RangeSeg } from "@/components/range-seg";
 import { requirePerm } from "@/lib/auth";
 import { avgDuprGain, pct, retention, statRange } from "@/lib/stats";
-import { sessionsLeft } from "@/lib/teaching";
+import { attendanceOf, sessionsLeft } from "@/lib/teaching";
 import { teachingFor } from "@/lib/teaching-data";
 import { vnDate } from "@/lib/time";
 
@@ -33,7 +33,7 @@ export default async function ThongKeHocVienPage({ searchParams }: { searchParam
   const present = att.filter((a) => a.status === "co-mat").length;
   const lowPackages = enrollments
     .filter((e) => e.status === "dang-hoc" && e.sessions_total != null)
-    .map((e) => sessionsLeft(e.sessions_total, attendance.filter((a) => a.student_id === e.student_id && classOfSession.get(a.session_id) === e.class_id)))
+    .map((e) => sessionsLeft(e.sessions_total, attendanceOf(e, attendance, (sid) => classOfSession.get(sid))))
     .filter((left) => left != null && left <= 2).length;
   const byStatus = [
     ["Đang học", active.length],

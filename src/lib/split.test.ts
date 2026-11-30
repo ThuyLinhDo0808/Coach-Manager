@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_RULE, deducted, perSessionBase, splitAmount, totalsByParty, parsePct, parseRuleForm, type SplitRule } from "./split";
+import { DEFAULT_RULE, deducted, perSessionBase, splitAmount, totalsByParty, parsePct, parseRuleForm, unpaidShares, type SplitRule } from "./split";
 
 const rule: SplitRule = {
   ...DEFAULT_RULE,
@@ -77,5 +77,27 @@ describe("form tỉ lệ", () => {
     expect(parsePct("2,5")).toBe(250);
     expect(parsePct("101")).toBeNull();
     expect(parsePct("abc")).toBeNull();
+  });
+});
+
+describe("cảnh báo học viên chưa trả đủ", () => {
+  it("chỉ liệt kê học viên được chia nhiều hơn số đã đóng và có buổi trong tháng", () => {
+    const lines = [
+      { student_id: "a", base_amount: 300_000, month: "2026-11" },
+      { student_id: "a", base_amount: 300_000, month: "2026-12" },
+      { student_id: "a", base_amount: 300_000, month: "2027-01" },
+      { student_id: "b", base_amount: 300_000, month: "2026-12" },
+      { student_id: "c", base_amount: 300_000, month: "2026-11" },
+    ];
+    const ledger = [
+      { student_id: "a", amount: 400_000, kind: "thu", category: "tien-coc" },
+      { student_id: "b", amount: 3_000_000, kind: "thu", category: "tien-goi" },
+      { student_id: "b", amount: 2_800_000, kind: "chi", category: "hoan-tien" },
+      { student_id: null, amount: 9_000_000, kind: "thu", category: "khac" },
+    ];
+    expect(unpaidShares(lines, ledger, "2026-12")).toEqual([
+      { student_id: "a", split: 600_000, inMonth: 300_000, paid: 400_000, short: 200_000 },
+      { student_id: "b", split: 300_000, inMonth: 300_000, paid: 200_000, short: 100_000 },
+    ]);
   });
 });

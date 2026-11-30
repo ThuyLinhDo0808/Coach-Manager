@@ -4,11 +4,13 @@ import { PageHead } from "@/components/admin-shell";
 import { Avatar } from "@/components/avatar";
 import { FeedbackForm } from "@/components/feedback-form";
 import { Icon } from "@/components/icon";
-import { markAttendance, updateSession } from "@/app/quan-ly/_actions/teaching";
+import { markAttendance, rainReschedule, recordTrialFee, updateSession } from "@/app/quan-ly/_actions/teaching";
+import { getSettings } from "@/lib/settings";
+import { dong } from "@/lib/money";
 import { requirePerm } from "@/lib/auth";
 import { type AttendanceStatus } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
-import { dayLabel, vnDate, vnTime } from "@/lib/time";
+import { dayLabel, dmy, vnDate, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Buổi học" };
 
@@ -18,7 +20,7 @@ const ATT: { value: AttendanceStatus; label: string; color: string }[] = [
   { value: "bao-nghi", label: "Báo nghỉ", color: "var(--color-warn)" },
 ];
 
-export default async function BuoiHocPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hv?: string; sua?: string; xong?: string }> }) {
+export default async function BuoiHocPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hv?: string; sua?: string; xong?: string; doi?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const session = await requirePerm("diem-danh", "lich-trung-tam");
@@ -30,7 +32,8 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
     s.class_id ? t.classById(s.class_id) : null, t.venues(), t.attendanceOfSession(id), t.feedbackOfSession(id), t.videos(),
   ]);
   // Danh sách học viên qua hàm session_roster: chỉ tên + số buổi, không có SĐT / học phí / ghi chú (trợ giảng dùng được).
-  const roster = s.class_id ? await t.roster(id) : [];
+  // Buổi bù riêng (không gắn lớp) cũng có danh sách: học viên học bù.
+  const roster = s.class_id || s.kind === "bu" ? await t.roster(id) : [];
   const students = roster.map((r) => ({ id: r.student_id, full_name: r.full_name }));
   const classSessions = s.class_id ? await t.sessionsOfClass(s.class_id) : [];
   const people = peopleOf(await t.members());
@@ -47,7 +50,10 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
   const fbTargets = students.filter((st) => attOf(st.id) === "co-mat");
   const current = fbTargets.find((st) => st.id === sp.hv) ?? fbTargets.find((st) => !fbOf(st.id)) ?? fbTargets[0] ?? null;
   const nextStudent = current ? (fbTargets.find((st) => st.id !== current.id && !fbOf(st.id)) ?? null) : null;
-  const title = s.kind === "hoc-thu" ? `Học thử${s.title ? ` · ${s.title}` : ""}` : `${cls?.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}/${total}` : ""}`;
+  const title =
+    s.kind === "hoc-thu" ? `Học thử${s.title ? ` · ${s.title}` : ""}` : s.kind === "bu" ? (s.title ?? "Học bù") : `${cls?.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}/${total}` : ""}`;
+  const isMakeup = (sid: string) => roster.some((r) => r.student_id === sid && r.makeup);
+  const replaced = s.replaces_session_id ? classSessions.find((x) => x.id === s.replaces_session_id) : null;
 
   return (
     <>
@@ -64,6 +70,26 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
         )}
         {canReschedule && <Link href={`${Z}/lich-day/${id}?sua=1#sua`} className="btn sm glass">Dời / sửa</Link>}
       </PageHead>
+
+      {sp.doi && (
+        <div className="card mb-4 text-[13px] font-semibold text-good" role="status">
+          Đã huỷ buổi cũ và tạo buổi thay này. Học viên thấy lịch mới ở khu học viên; nhớ nhắn nhóm lớp.
+        </div>
+      )}
+      {(s.status === "huy" && s.cancel_reason) || replaced ? (
+        <div className="card mb-4 text-[13px]">
+          {s.status === "huy" && s.cancel_reason && <div>Lý do huỷ: <b>{s.cancel_reason}</b></div>}
+          {replaced && (
+            <div>
+              Buổi thay cho{" "}
+              <Link href={`${Z}/lich-day/${replaced.id}`} className="font-semibold text-navy underline underline-offset-2">
+                {dmy(vnDate(replaced.starts_at))} {vnTime(replaced.starts_at)}
+              </Link>{" "}
+              (đã huỷ{replaced.cancel_reason ? `: ${replaced.cancel_reason}` : ""}).
+            </div>
+          )}
+        </div>
+      ) : null}
 
       {sp.sua && canReschedule && (
         <form action={updateSession} id="sua" className="card mb-4 grid grid-cols-2 items-end gap-3 md:grid-cols-5">
@@ -118,11 +144,24 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
           </div>
           <div className="divide-row mt-3 flex flex-wrap gap-2 pt-3">
             {!canReschedule ? null : s.status !== "huy" ? (
-              <form action={updateSession}>
-                <input type="hidden" name="id" value={id} />
-                <input type="hidden" name="status" value="huy" />
-                <button className="btn sm danger">Huỷ buổi</button>
-              </form>
+              <>
+                <form action={updateSession}>
+                  <input type="hidden" name="id" value={id} />
+                  <input type="hidden" name="status" value="huy" />
+                  <button className="btn sm danger">Huỷ buổi</button>
+                </form>
+                {s.kind === "day" && s.class_id && s.status === "du-kien" && session.perms.includes("lop-sua") && (
+                  <details className="w-full">
+                    <summary className="btn sm ghost inline-flex cursor-pointer list-none">Huỷ do mưa / sân đóng · dời buổi</summary>
+                    <form action={rainReschedule} className="mt-2 grid gap-2">
+                      <input type="hidden" name="session_id" value={id} />
+                      <input name="reason" className="input" maxLength={200} defaultValue="Mưa / sân đóng" aria-label="Lý do huỷ" />
+                      <p className="text-xs text-faint">Huỷ buổi này và thêm một buổi thay cùng giờ tuần sau (lớp đã có buổi hôm đó thì thêm sau buổi cuối của lớp một tuần). Học viên báo nghỉ buổi này được gỡ báo nghỉ.</p>
+                      <button className="btn sm navy w-fit">Huỷ và dời buổi</button>
+                    </form>
+                  </details>
+                )}
+              </>
             ) : (
               <form action={updateSession}>
                 <input type="hidden" name="id" value={id} />
@@ -130,6 +169,17 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
                 <button className="btn sm ghost">Mở lại buổi</button>
               </form>
             )}
+            {s.kind === "hoc-thu" && session.perms.includes("tuyen-sinh") && (() => {
+              const r = getSettings(session.coach.settings).rules;
+              if (s.trial_fee_paid) return <span className="pill good">Đã thu phí học thử {dong(s.trial_fee_paid)}</span>;
+              if (r.trial_mode !== "co-phi" || r.trial_fee <= 0 || s.status === "huy") return null;
+              return (
+                <form action={recordTrialFee}>
+                  <input type="hidden" name="session_id" value={id} />
+                  <button className="btn sm navy">Ghi đã thu phí học thử {dong(r.trial_fee)}</button>
+                </form>
+              );
+            })()}
             {s.lead_id && session.perms.includes("tuyen-sinh") && <Link href={`${Z}/nhu-cau?id=${s.lead_id}#chi-tiet`} className="btn sm ghost">Xem nhu cầu</Link>}
             {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm ghost">Xem lớp</Link>}
           </div>
@@ -150,21 +200,30 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
           </h2>
           {students.length === 0 && (
             <div className="text-muted">
-              {s.kind === "hoc-thu" ? "Buổi học thử: không cần điểm danh. Sau buổi, mở nhu cầu để chốt hoặc ghi chú." : "Lớp chưa có học viên. Thêm học viên ở trang lớp."}
+              {s.kind === "hoc-thu"
+                ? "Buổi học thử: không cần điểm danh. Sau buổi, mở nhu cầu để chốt hoặc ghi chú."
+                : s.kind === "bu"
+                  ? "Buổi bù chưa có học viên. Xếp học bù ở trang học viên (mục Học bù)."
+                  : "Lớp chưa có học viên. Thêm học viên ở trang lớp."}
             </div>
           )}
           {students.map((st) => {
             const r = roster.find((x) => x.student_id === st.id);
             const left = r?.sessions_total != null ? Math.max(r.sessions_total - r.used, 0) : null;
             const cur = attOf(st.id);
-            const self = attendance.find((a) => a.student_id === st.id && a.by_student && a.status === "bao-nghi");
+            const self = attendance.find((a) => a.student_id === st.id && a.by_student && (a.status === "bao-nghi" || a.late));
             return (
               <div key={st.id} className="divide-row flex flex-wrap items-center gap-2.5 py-3">
                 <Avatar name={st.full_name} soft />
                 <Link href={canSeeStudents ? `${Z}/hoc-vien/${st.id}` : "#"} className="min-w-[120px] flex-1">
                   <b>{st.full_name}</b>
                   <div className="text-[13px] text-faint">{left != null ? `Còn ${left} buổi` : "Trả theo buổi"}</div>
-                  {self && <div className="text-[13px] font-semibold text-warn">Tự báo nghỉ{self.note ? `: ${self.note}` : ""}</div>}
+                  {self && (
+                    <div className="text-[13px] font-semibold text-warn">
+                      {self.late ? "Báo muộn (đang tính vắng)" : "Tự báo nghỉ"}{self.note ? `: ${self.note}` : ""}
+                    </div>
+                  )}
+                  {isMakeup(st.id) && <span className="pill n mt-0.5">Học bù</span>}
                 </Link>
                 <div className="flex gap-1.5">
                   {ATT.map((a) => (

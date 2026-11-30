@@ -9,7 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { publicClient } from "@/lib/supabase/public";
 import { dmy, vnDate } from "@/lib/time";
 import { canMakeQr, vietQrPayload } from "@/lib/vietqr";
-import { reportPaid } from "./actions";
+import { PayForm } from "./pay-form";
 
 export const metadata: Metadata = { title: "Thanh toán học phí", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -17,6 +17,7 @@ export const dynamic = "force-dynamic";
 type OfferView = {
   title: string; student_name: string; list_price: number; discount_pct: number; amount: number; pay_now: number;
   memo: string; expires_on: string | null; status: "cho" | "da-bao" | "da-xac-nhan" | "huy"; coach_name: string; payout: unknown; zalo: string | null;
+  require_proof?: boolean; has_proof?: boolean; coach_id?: string; trial_deduction?: number;
 };
 
 function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
@@ -78,8 +79,9 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
           )}
 
           <div className="mt-4">
-            {o.discount_pct > 0 && <Line label="Học phí gốc" value={dong(o.list_price)} />}
+            {(o.discount_pct > 0 || (o.trial_deduction ?? 0) > 0) && <Line label="Học phí gốc" value={dong(o.list_price)} />}
             {o.discount_pct > 0 && <Line label="Ưu đãi" value={`−${o.discount_pct}%`} />}
+            {(o.trial_deduction ?? 0) > 0 && <Line label="Trừ phí học thử đã đóng" value={`−${dong(o.trial_deduction!)}`} />}
             <Line label="Học phí" value={dong(o.amount)} />
             {o.pay_now < o.amount && <Line label="Còn lại đóng sau" value={dong(o.amount - o.pay_now)} />}
             <Line label={o.pay_now < o.amount ? "Đặt cọc lần này" : "Cần chuyển"} value={dong(o.pay_now)} strong />
@@ -94,13 +96,7 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
             {open && o.expires_on && <Line label="Hạn ưu đãi" value={dmy(o.expires_on, true)} />}
           </div>
 
-          {open && (
-            <form action={reportPaid} className="mt-4 grid gap-2">
-              <input type="hidden" name="token" value={token} />
-              <button className="btn primary" style={{ height: 52, fontSize: 15 }}>Tôi đã chuyển khoản</button>
-              <p className="text-center text-xs text-faint">Quét mã bằng app ngân hàng: số tiền và nội dung đã điền sẵn. Chuyển xong bấm nút trên để coach kiểm tra.</p>
-            </form>
-          )}
+          {open && o.coach_id && <PayForm token={token} coachId={o.coach_id} requireProof={o.require_proof ?? true} />}
           {zalo && (
             <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn ghost mt-3 w-full">
               <Icon name="chat" /> Nhắn Zalo cho coach
