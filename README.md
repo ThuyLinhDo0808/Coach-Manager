@@ -53,7 +53,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 21. `supabase/migrations/20261204000000_email_notify.sql` — email thông báo qua Resend gửi từ database (pg_net), nhắc lịch học 19:00 bằng pg_cron, nhật ký `notify_log`
 22. `supabase/migrations/20261205000000_email_alerts.sql` — email đánh giá mới, cảnh báo 08:00 (nhu cầu quá 24 giờ, buổi chưa điểm danh, gói sắp hết, sinh nhật)
 23. `supabase/migrations/20261206000000_sepay.sql` — đối soát chuyển khoản qua SePay: bảng `bank_transactions`, hàm `sepay_receive` (webhook `/api/sepay`), offer ghi "Ngân hàng đã nhận"
-24. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+24. `supabase/migrations/20261207000000_report_paid_after_bank.sql` — học viên bấm "Tôi đã chuyển khoản" sau khi SePay đã báo tiền về vẫn thành công (nhận thêm ảnh), trang thanh toán hiện "Ngân hàng đã nhận tiền"
+25. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 

@@ -55,4 +55,17 @@ do $$ begin
   assert not exists (select 1 from public.enrollments), 'không tự tạo học viên — vẫn chờ xác nhận';
 end $$;
 
+-- 6) Học viên bấm "Tôi đã chuyển khoản" sau khi SePay đã khớp: vẫn thành công, nhận thêm ảnh.
+create temp table t_tok on commit drop as select token from public.offers where id = '20000000-0000-0000-0000-000000000001';
+grant select on t_tok to anon;
+set local role anon;
+do $$
+declare v uuid := (select token from t_tok);
+begin
+  assert (public.get_offer(v) ->> 'bank_received')::boolean, 'trang thanh toán biết ngân hàng đã nhận';
+  assert public.report_offer_paid(v, 'c0000000-0000-0000-0000-000000000001/offer/' || v || '/anh.jpg'), 'bấm sau khi SePay khớp vẫn thành công';
+  assert (public.get_offer(v) ->> 'has_proof')::boolean, 'nhận thêm ảnh';
+end $$;
+reset role;
+
 rollback;
