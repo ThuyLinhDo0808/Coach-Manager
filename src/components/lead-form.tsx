@@ -57,6 +57,7 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: 
     sports: [] as string[],
     pickleball_duration: "",
     dupr: "",
+    dupr_id: "",
     self_level: "",
     availability: {} as Record<string, string[]>,
     interestIds: preselectedCourseId ? [preselectedCourseId] : ([] as string[]),
@@ -211,6 +212,12 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: 
               <div className="field">
                 <label htmlFor="dupr">DUPR (nếu có)</label>
                 <input id="dupr" className="input" inputMode="decimal" placeholder="Ví dụ 3.2" value={f.dupr} onChange={(e) => set("dupr", e.target.value)} />
+              </div>
+              <div className="field md:col-span-2">
+                <label htmlFor="dupr_id">DUPR ID (nếu có)</label>
+                <input id="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" value={f.dupr_id} onChange={(e) => set("dupr_id", e.target.value)} />
+                <span className="text-[12px] text-faint">Mở app DUPR → nút chia sẻ → Copy DUPR ID. Trung tâm dùng ID để cập nhật điểm DUPR cho bạn.</span>
+                {err("dupr_id")}
               </div>
             </div>
             <div className="field">

@@ -177,6 +177,7 @@ export type Lead = {
   sports: string[];
   pickleball_duration: string | null;
   dupr: string | null;
+  dupr_id?: string | null;
   self_level: string | null;
   course_id: string | null;
   interests: string[];
