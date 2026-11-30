@@ -49,7 +49,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 19. `supabase/migrations/20261202000000_makeup_sessions.sql` — học bù (bảng `makeups`, buổi bù riêng `kind = 'bu'`, điểm danh gắn đăng ký gốc), dời buổi do mưa (`rain_reschedule`), số buổi đã dùng tính cả buổi bù (`enrollment_used`)
 20. `supabase/migrations/20261203000000_logic_fixes.sql` — ảnh chuyển khoản ở trang thanh toán, quản lý đào tạo xác nhận offer, báo nghỉ muộn, phí học thử (ghi thu + tự trừ vào offer), hoàn phí theo quy định, tự chia nhu cầu xoay vòng
 21. `supabase/migrations/20261204000000_email_notify.sql` — email thông báo qua Resend gửi từ database (pg_net), nhắc lịch học 19:00 bằng pg_cron, nhật ký `notify_log`
-22. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+22. `supabase/migrations/20261205000000_email_alerts.sql` — email đánh giá mới, cảnh báo 08:00 (nhu cầu quá 24 giờ, buổi chưa điểm danh, gói sắp hết, sinh nhật)
+23. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -106,7 +107,7 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 
 ### Chưa làm (cần thêm dịch vụ hoặc tài khoản học viên)
 
-- Zalo tự động và email cho các sự kiện còn lại (sinh nhật, gói sắp hết, quá 24 giờ chưa gọi): hiện vẫn dùng mẫu tin có nút sao chép.
+- Zalo tự động: hiện vẫn dùng mẫu tin có nút sao chép.
 - Quét QR điểm danh.
 - Đối soát chuyển khoản tự động với ngân hàng.
 
@@ -184,6 +185,13 @@ Database tự gửi email qua Resend (tiện ích **pg_net**), nhắc lịch the
 | Học viên báo đã chuyển khoản | Team Leader + Quản lý đào tạo |
 | Học viên báo nghỉ / báo muộn | Người dạy buổi đó |
 | Nhắc lịch học ngày mai (19:00) | Học viên đã liên kết tài khoản NexusZone (email của tài khoản đó) |
+| Đánh giá mới | Team Leader |
+| Nhu cầu quá 24 giờ chưa gọi (08:00, gom 1 email) | Sale phụ trách; chưa có thì sale + quản lý |
+| Buổi đã qua chưa điểm danh (08:00) | Người dạy buổi đó |
+| Gói còn ≤ 2 buổi / hết buổi (08:00, báo lại khi số buổi đổi) | Người chốt gói; chưa có thì quản lý |
+| Sinh nhật học viên trong 3 ngày (08:00) | Coach chính của lớp + quản lý |
+
+Mặc định chỉ bật email cho nhu cầu mới, báo chuyển khoản, báo nghỉ, nhắc lịch học và đánh giá mới; các cảnh báo 08:00 bật ở Cài đặt › Thông báo.
 
 Cài đặt một lần:
 1. Resend: dùng tên miền đã xác minh (ví dụ `nexuszone.vn`), tạo API key.
@@ -196,7 +204,7 @@ Cài đặt một lần:
    ```
 4. Chạy migration `20261204000000_email_notify.sql` (nếu đã chạy trước khi bật pg_cron thì chạy lại để đặt lịch nhắc).
 
-Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thông báo hiện 20 email gần nhất và trạng thái (*Đã gửi*, *Chưa có khoá Resend*, *Lỗi*). Lỗi gửi không làm hỏng thao tác chính. Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/email_notify_test.sql`.
+Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thông báo hiện 20 email gần nhất và trạng thái (*Đã gửi*, *Chưa có khoá Resend*, *Lỗi*). Lỗi gửi không làm hỏng thao tác chính. Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/email_notify_test.sql` và `email_alerts_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 
