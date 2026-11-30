@@ -60,6 +60,15 @@ export async function getMemberRows(coachId: string): Promise<MemberRow[]> {
   })) as MemberRow[];
 }
 
+/** Tài khoản NexusZone của đội ngũ (tên đăng nhập, do trung tâm tạo hay có sẵn), theo nz_user_id. */
+export async function getStaffAccounts(coachId: string): Promise<Map<string, { username: string | null; created_by_academy: boolean }>> {
+  const supabase = await serverClient();
+  const { data, error } = await supabase.from("staff_accounts").select("nz_user_id, username, created_by_academy").eq("coach_id", coachId).is("removed_at", null);
+  // Database chưa chạy migration tài khoản đội ngũ: chưa có gì.
+  if (error) return new Map();
+  return new Map(data.map((r) => [r.nz_user_id as string, { username: r.username as string | null, created_by_academy: Boolean(r.created_by_academy) }]));
+}
+
 /** Lời mời chưa được nhận. */
 export async function getPendingInvites(coachId: string): Promise<InviteRow[]> {
   const supabase = await serverClient();

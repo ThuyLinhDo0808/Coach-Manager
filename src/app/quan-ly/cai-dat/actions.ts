@@ -8,7 +8,6 @@ import { fieldErrors } from "@/lib/lead-schema";
 import { requireOwner, saveSettings } from "@/lib/owner";
 import {
   courseSchema,
-  inviteSchema,
   primaryRole,
   memberSchema,
   notifySchema,
@@ -191,28 +190,19 @@ export async function removeMember(form: FormData) {
   redirect(`${BASE}/thanh-vien`);
 }
 
-export async function inviteMember(_prev: FormState, payload: unknown): Promise<FormState> {
+/** Phiên đăng nhập của Team Leader để trang Thành viên gọi máy chủ NexusZone (tạo / thêm / gỡ tài khoản đội ngũ). */
+export async function staffSession(): Promise<{ token: string; coachId: string } | null> {
   const session = await requireOwner();
-  const parsed = inviteSchema.safeParse(payload);
-  if (!parsed.success) return invalid(parsed.error);
-
   const supabase = await serverClient();
-  const { data: existing } = await supabase
-    .from("coach_members")
-    .select("user_id")
-    .eq("coach_id", session.coach.id)
-    .eq("email", parsed.data.email)
-    .limit(1);
-  if (existing?.length || parsed.data.email === session.email.toLowerCase()) {
-    return { ok: false, message: "Email này đã ở trong đội rồi.", errors: { email: "Đã là thành viên" } };
-  }
-  const { error } = await supabase
-    .from("member_invites")
-    .insert({ ...parsed.data, role: primaryRole(parsed.data.roles), coach_id: session.coach.id, created_by: session.userId });
-  if (error?.code === "23505") return { ok: false, message: "Email này đã được mời, đang chờ nhận.", errors: { email: "Đã mời rồi" } };
-  if (error) return failed("inviteMember", error);
+  const { data } = await supabase.auth.getSession();
+  return data.session ? { token: data.session.access_token, coachId: session.coach.id } : null;
+}
+
+/** Sau khi máy chủ NexusZone thêm / gỡ thành viên: làm mới trang. */
+export async function staffChanged() {
+  await requireOwner();
+  revalidateZones();
   revalidatePath(`${BASE}/thanh-vien`);
-  return { ok: true, message: `Đã ghi lời mời cho ${parsed.data.email}. Bạn gửi link tạo mật khẩu cho họ nhé.` };
 }
 
 export async function revokeInvite(form: FormData) {

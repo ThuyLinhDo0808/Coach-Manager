@@ -15,3 +15,8 @@ export const hasSupabase = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 /** Web NexusZone (NexusZone Play): học viên đăng nhập khu học viên bằng tài khoản ở đó. */
 export const NEXUSZONE_WEB_URL = (process.env.NEXUSZONE_WEB_URL || "https://play.nexuszone.vn").replace(/\/+$/, "");
+
+/** API của NexusZone (máy chủ NexusZone Play): trang /dang-nhap và trang Thành viên gọi thẳng từ trình duyệt. */
+export const NEXUSZONE_API_URL = (process.env.NEXUSZONE_API_URL || "https://api.nexuszone.vn").replace(/\/+$/, "");
+/** Mã site Cloudflare Turnstile (chống bot) của NexusZone — cần khi máy chủ NexusZone bật kiểm tra robot. */
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || "";

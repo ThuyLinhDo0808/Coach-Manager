@@ -233,15 +233,6 @@ export const memberSchema = z.object({
     .transform((r) => [...new Set(r)]),
 });
 
-export const inviteSchema = z.object({
-  email,
-  roles: z
-    .array(z.enum(["quan-ly", "co-dong", "coach", "sale", "tro-giang"], { error: "Vai trò chưa đúng" }))
-    .min(1, "Chọn ít nhất một vai trò")
-    .transform((r) => [...new Set(r)]),
-  display_name: nullText(60),
-});
-
 /** Vai trò chính ghi vào cột role cũ (khớp hàm sync_member_role trong database). */
 export function primaryRole(roles: string[]): "owner" | "quan-ly" | "coach" | "sale" | "tro-giang" | "co-dong" {
   if (roles.includes("chu")) return "owner";

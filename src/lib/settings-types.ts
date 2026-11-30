@@ -32,6 +32,12 @@ export type MemberRow = {
   roles: Role[];
   display_name: string | null;
   email: string | null;
+  /** Tài khoản NexusZone đăng nhập (null: thành viên cũ chưa đăng nhập bằng NexusZone). */
+  nz_user_id: string | null;
+  /** Tên đăng nhập NexusZone (bảng staff_accounts), nếu có. */
+  username?: string | null;
+  /** Tài khoản do trung tâm tạo: gỡ khỏi đội thì xoá / khoá luôn. */
+  created_by_academy?: boolean;
   commission_pct: number;
   wage_per_session: number;
   created_at: string;
@@ -40,7 +46,11 @@ export type MemberRow = {
 export type InviteRole = Exclude<MemberRole, "owner">;
 export type InviteRow = {
   id: string;
-  email: string;
+  /** Lời mời cũ theo email; lời mời mới theo tài khoản NexusZone (nz_user_id), email trống. */
+  email: string | null;
+  nz_user_id: string | null;
+  username?: string | null;
+  created_by_academy?: boolean;
   role: InviteRole;
   roles: Role[];
   display_name: string | null;

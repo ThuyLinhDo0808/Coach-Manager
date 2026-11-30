@@ -2,7 +2,7 @@ import Link from "next/link";
 import { revokeInvite } from "@/app/quan-ly/cai-dat/actions";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { InviteForm, MemberForm, PermissionsForm } from "@/components/settings/member-forms";
+import { MemberForm, PermissionsForm, StaffForm, StaffRemoveButton } from "@/components/settings/member-forms";
 import { SettingsShell } from "@/components/settings/shell";
 import type { CoachSettings } from "@/lib/settings";
 import type { InviteRow, MemberRow } from "@/lib/settings-types";
@@ -26,24 +26,32 @@ export function MembersView({
   settings,
   selfId,
   editId,
+  apiUrl,
 }: {
   members: MemberRow[];
   invites: InviteRow[];
   settings: CoachSettings;
   selfId: string;
   editId?: string;
+  apiUrl: string;
 }) {
   const editing = members.find((m) => m.user_id === editId) ?? null;
   const count = (r: Role) => members.filter((m) => m.roles.includes(r)).length;
-  const sub = [`${members.length} người`, `${count("coach")} coach`, `${count("sale")} sale`, `${count("tro-giang")} trợ giảng`, invites.length ? `${invites.length} lời mời đang chờ` : null].filter(Boolean).join(", ");
-  const nameOf = (m: MemberRow) => m.display_name ?? m.email ?? roleLabel(m.roles[0]);
+  const sub = [`${members.length} người`, `${count("coach")} coach`, `${count("sale")} sale`, `${count("tro-giang")} trợ giảng`, invites.length ? `${invites.length} chờ đăng nhập lần đầu` : null].filter(Boolean).join(", ");
+  const nameOf = (m: MemberRow) => m.display_name ?? (m.username ? `@${m.username}` : null) ?? m.email ?? roleLabel(m.roles[0]);
+  const subOf = (m: { display_name: string | null; username?: string | null; email: string | null }) =>
+    m.display_name ? (m.username ? `@${m.username}` : m.email) : null;
+  const inviteName = (i: InviteRow) => i.display_name ?? (i.username ? `@${i.username}` : null) ?? i.email ?? "Thành viên mới";
   const face = (name: string, roles: Role[], size: number) => <Avatar name={name} size={size} style={{ background: COLOR[roles[0]] ?? "var(--slate)", color: "#fff" }} />;
-  const revoke = (i: InviteRow) => (
+  const revoke = (i: InviteRow) =>
+    i.nz_user_id ? (
+      <StaffRemoveButton apiUrl={apiUrl} nzUserId={i.nz_user_id} name={inviteName(i)} created={i.created_by_academy} label="Huỷ" />
+    ) : (
     <form action={revokeInvite}>
       <input type="hidden" name="id" value={i.id} />
       <button className="btn sm ghost">Thu hồi</button>
     </form>
-  );
+    );
 
   return (
     <SettingsShell
@@ -51,7 +59,7 @@ export function MembersView({
       sub={sub}
       act={
         <Link href={`${BASE}#moi`} className="btn primary">
-          <Icon name="plus" /> Mời thành viên
+          <Icon name="plus" /> Thêm thành viên
         </Link>
       }
     >
@@ -77,7 +85,7 @@ export function MembersView({
                         {nameOf(m)}
                         {m.user_id === selfId && <span className="font-medium text-faint"> · bạn</span>}
                       </b>
-                      {m.email && m.display_name && <span className="block truncate text-[13px] text-faint">{m.email}</span>}
+                      {subOf(m) && <span className="block truncate text-[13px] text-faint">{subOf(m)}</span>}
                     </span>
                   </span>
                 </td>
@@ -98,10 +106,10 @@ export function MembersView({
               <tr key={i.id}>
                 <td style={{ paddingLeft: 0 }}>
                   <span className="flex items-center gap-2.5">
-                    {face(i.display_name ?? i.email, i.roles, 32)}
+                    {face(inviteName(i), i.roles, 32)}
                     <span className="min-w-0">
-                      <b className="block truncate">{i.display_name ?? i.email}</b>
-                      {i.display_name && <span className="block truncate text-[13px] text-faint">{i.email}</span>}
+                      <b className="block truncate">{inviteName(i)}</b>
+                      {subOf(i) && <span className="block truncate text-[13px] text-faint">{subOf(i)}</span>}
                     </span>
                   </span>
                 </td>
@@ -109,7 +117,7 @@ export function MembersView({
                   <Roles roles={i.roles} />
                 </td>
                 <td>
-                  <span className="pill warn">Chờ nhận lời mời</span>
+                  <span className="pill warn">{i.nz_user_id ? "Chờ đăng nhập lần đầu" : "Chờ nhận lời mời"}</span>
                 </td>
                 <td style={{ paddingRight: 0 }}>
                   <div className="flex justify-end">{revoke(i)}</div>
@@ -136,16 +144,16 @@ export function MembersView({
           ))}
           {invites.map((i) => (
             <div key={i.id} className="divide-row flex items-center gap-2.5 py-[11px]">
-              {face(i.display_name ?? i.email, i.roles, 36)}
+              {face(inviteName(i), i.roles, 36)}
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <b className="min-w-0 truncate">
-                    {i.display_name ?? i.email} · {i.roles.map(roleLabel).join(", ")}
+                    {inviteName(i)} · {i.roles.map(roleLabel).join(", ")}
                   </b>
-                  <span className="pill warn">Chờ nhận</span>
+                  <span className="pill warn">Chờ đăng nhập</span>
                 </div>
                 <div className="mt-1 flex items-center justify-between gap-2">
-                  <span className="min-w-0 truncate text-[13px] text-faint">{i.email}</span>
+                  <span className="min-w-0 truncate text-[13px] text-faint">{subOf(i) ?? ""}</span>
                   {revoke(i)}
                 </div>
               </div>
@@ -154,8 +162,8 @@ export function MembersView({
         </div>
       </div>
 
-      {editing && <MemberForm key={editing.user_id} member={editing} isSelf={editing.user_id === selfId} />}
-      <InviteForm key={`moi-${invites.length}`} />
+      {editing && <MemberForm key={editing.user_id} member={editing} isSelf={editing.user_id === selfId} apiUrl={apiUrl} />}
+      <StaffForm apiUrl={apiUrl} />
       <PermissionsForm permissions={settings.permissions} leadAssign={settings.lead_assign} />
     </SettingsShell>
   );

@@ -4,7 +4,6 @@ import { DEFAULT_SETTINGS } from "./settings";
 import {
   bankAccountName,
   courseSchema,
-  inviteSchema,
   primaryRole,
   joinSchema,
   memberSchema,
@@ -182,16 +181,6 @@ describe("payoutSchema", () => {
 });
 
 describe("thành viên và lời mời", () => {
-  it("email lời mời về chữ thường, nhiều vai trò, không mời được Team Leader", () => {
-    expect(inviteSchema.parse({ email: " Hanh@Email.COM ", roles: ["sale", "coach", "sale"], display_name: "" })).toEqual({
-      email: "hanh@email.com",
-      roles: ["sale", "coach"],
-      display_name: null,
-    });
-    expect(inviteSchema.safeParse({ email: "a@b.vn", roles: ["chu"], display_name: "" }).success).toBe(false);
-    expect(inviteSchema.safeParse({ email: "a@b.vn", roles: [], display_name: "" }).success).toBe(false);
-    expect(inviteSchema.safeParse({ email: "khong-phai-email", roles: ["sale"], display_name: "" }).success).toBe(false);
-  });
   it("thành viên: ít nhất một vai trò, mã đúng dạng", () => {
     expect(memberSchema.parse({ user_id: ID, display_name: "Linh", roles: ["quan-ly", "co-dong"] })).toMatchObject({ roles: ["quan-ly", "co-dong"] });
     expect(memberSchema.safeParse({ user_id: ID, display_name: "", roles: [] }).success).toBe(false);
