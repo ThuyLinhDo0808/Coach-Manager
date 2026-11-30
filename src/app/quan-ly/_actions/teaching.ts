@@ -30,8 +30,6 @@ async function ctx(...perms: Perm[]) {
 }
 const refresh = () => {
   revalidateZones();
-  revalidatePath("/lich-san");
-  revalidatePath("/khoa-hoc", "layout");
 };
 
 // ---------------------------------------------------------------- lớp

@@ -101,7 +101,7 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
-| 1 | Trang công khai (Giới thiệu, Khoá học, Video, Lịch & sân, Bài viết, Đánh giá), form nhu cầu 3 bước, đăng nhập, Tổng quan, Nhu cầu & chốt khoá | Xong |
+| 1 | Trang công khai (Giới thiệu, Khoá học, Video, Lịch & sân, Bài viết, Đánh giá — từ 30/11 chuyển sang academy.nexuszone.vn, chỉ giữ hồ sơ coach), form nhu cầu 3 bước, đăng nhập, Tổng quan, Nhu cầu & chốt khoá | Xong |
 | 2 | Khoá học & lớp, Lịch dạy, buổi học (điểm danh, nhận xét), Học viên | Xong |
 | 3 | Thu chi, offer + VietQR, Thống kê | Xong |
 | 4 | Cài đặt, quản lý Nội dung, mời thành viên | Xong |
@@ -262,5 +262,6 @@ Web này và NexusZone Play (repo `pickleball-manager`) dùng hai database riên
 ## Tên miền và trang NexusZone Academy
 
 - Web này chạy ở **`https://coach.nexuszone.vn`**. Cài: Vercel → project này → Settings → Domains → thêm `coach.nexuszone.vn`; Cloudflare DNS thêm CNAME `coach` trỏ tới giá trị Vercel hiện (DNS only); Supabase Auth đổi Site URL và Redirect URLs như mục *Cấu hình Supabase Auth*.
+- **Chia vai (30/11): `academy.nexuszone.vn` là nơi duy nhất khách tìm hiểu học viện**; web này không còn trang giới thiệu riêng. `/`, `/khoa-hoc` (→ `/dao-tao`), `/doi-ngu` và `/danh-gia` (→ `/gioi-thieu`), `/bai-viet`, `/video` (→ `/bai-viet`), `/lich-san` (→ `/tuyen-sinh`) **chuyển tạm (307)** sang academy.nexuszone.vn (`next.config.ts`, biến `NEXT_PUBLIC_ACADEMY_URL`). Web này giữ: hồ sơ từng coach **`/doi-ngu/<mã>`** (thanh tab trên đầu dẫn sang các mục của Academy), `/dang-ky` học thử, `/thanh-toan/…`, **`/dang-nhap`** và khu học viên / Coach / Quản lý. academy.nexuszone.vn có nút **Đăng nhập** sang đây. Video bài giảng vẫn xem trong khu học viên; *Tuyển sinh → Form & trang công khai* liệt kê link Academy để gửi khách.
 - Trang **`academy.nexuszone.vn`** (repo `pickleball-manager`) hiện khoá học, lớp đang tuyển (kèm số chỗ còn lại), bài viết, đánh giá và đội ngũ coach lấy từ phần **công khai** của database này; thẻ coach ở đó dẫn về `coach.nexuszone.vn/doi-ngu/<mã>`. Đăng ký học ở trang Academy vào thẳng **Tuyển sinh › Nhu cầu** (nguồn "NexusZone Academy").
 - Muốn một khoá / lớp hiện bên Academy: bật công khai cho khoá, bật **Đang tuyển** cho lớp. Thay đổi hiện bên đó sau khoảng 1 phút.

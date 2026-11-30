@@ -1,19 +1,20 @@
 import { headers } from "next/headers";
-import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { CopyButton } from "@/components/copy-button";
 import { requirePerm } from "@/lib/auth";
+import { ACADEMY_URL } from "@/lib/env";
 
 export const metadata = { title: "Form & trang công khai" };
 
 const PAGES = [
   { path: "/dang-ky", title: "Form đăng ký học thử", note: "Gửi cho người muốn học. Mỗi lần gửi tạo một nhu cầu ở cột Mới." },
-  { path: "/", title: "Trang giới thiệu coach", note: "Trang chủ công khai." },
-  { path: "/khoa-hoc", title: "Khoá học & học phí", note: "Các gói buổi đang công khai." },
-  { path: "/lich-san", title: "Lịch & sân", note: "Lớp đang tuyển, giờ rảnh, sân dạy." },
-  { path: "/video", title: "Kho video", note: "Video bài giảng công khai." },
-  { path: "/bai-viet", title: "Bài viết", note: "Bài viết đã đăng." },
+  { path: `${ACADEMY_URL}`, title: "Trang NexusZone Academy", note: "Trang giới thiệu học viện (academy.nexuszone.vn)." },
+  { path: `${ACADEMY_URL}/tuyen-sinh`, title: "Tuyển sinh", note: "Lớp đang tuyển, lịch, sân, số chỗ còn lại." },
+  { path: `${ACADEMY_URL}/dao-tao`, title: "Khoá đào tạo & học phí", note: "Các khoá đang công khai." },
+  { path: `${ACADEMY_URL}/gioi-thieu`, title: "Đội ngũ coach", note: "Giới thiệu học viện và đội ngũ." },
+  { path: `${ACADEMY_URL}/bai-viet`, title: "Bài viết", note: "Bài viết đã đăng." },
 ];
+const full = (origin: string, path: string) => (path.startsWith("http") ? path : `${origin}${path}`);
 
 export default async function FormPage() {
   await requirePerm("tuyen-sinh");
@@ -28,11 +29,11 @@ export default async function FormPage() {
             <div className="min-w-[200px] flex-1">
               <b>{p.title}</b>
               <div className="text-[13px] text-faint">{p.note}</div>
-              <div className="num mt-0.5 truncate text-[13px] text-navy">{origin}{p.path}</div>
+              <div className="num mt-0.5 truncate text-[13px] text-navy">{full(origin, p.path)}</div>
             </div>
             <div className="flex gap-2">
-              <Link href={p.path} target="_blank" className="btn sm ghost">Mở</Link>
-              <CopyButton text={`${origin}${p.path}`} label="Sao chép link" />
+              <a href={full(origin, p.path)} target="_blank" rel="noopener noreferrer" className="btn sm ghost">Mở</a>
+              <CopyButton text={full(origin, p.path)} label="Sao chép link" />
             </div>
           </div>
         ))}

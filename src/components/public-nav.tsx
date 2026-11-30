@@ -5,28 +5,23 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/icon";
 
+// Trang giới thiệu nằm ở academy.nexuszone.vn; web này chỉ giữ hồ sơ từng coach, đăng ký, thanh toán, đăng nhập.
 const TABS = [
-  { href: "/", label: "Giới thiệu" },
-  { href: "/doi-ngu", label: "Đội ngũ" },
-  { href: "/khoa-hoc", label: "Khoá học" },
-  { href: "/video", label: "Video" },
-  { href: "/lich-san", label: "Lịch & sân" },
+  { href: "", label: "Trang chủ" },
+  { href: "/gioi-thieu", label: "Đội ngũ" },
+  { href: "/tuyen-sinh", label: "Tuyển sinh" },
+  { href: "/dao-tao", label: "Đào tạo" },
   { href: "/bai-viet", label: "Bài viết" },
-  { href: "/danh-gia", label: "Đánh giá" },
 ];
 
-export function PublicTabs() {
-  const pathname = usePathname();
+export function PublicTabs({ academy }: { academy: string }) {
   return (
-    <nav className="ptabs" aria-label="Mục trang">
-      {TABS.map((t) => {
-        const on = t.href === "/" ? pathname === "/" : pathname.startsWith(t.href);
-        return (
-          <Link key={t.href} href={t.href} className={on ? "on" : ""} aria-current={on ? "page" : undefined}>
-            {t.label}
-          </Link>
-        );
-      })}
+    <nav className="ptabs" aria-label="NexusZone Academy">
+      {TABS.map((t) => (
+        <a key={t.href} href={`${academy}${t.href}`} className={t.href === "/gioi-thieu" ? "on" : ""}>
+          {t.label}
+        </a>
+      ))}
     </nav>
   );
 }
