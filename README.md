@@ -55,7 +55,10 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 23. `supabase/migrations/20261206000000_sepay.sql` — đối soát chuyển khoản qua SePay: bảng `bank_transactions`, hàm `sepay_receive` (webhook `/api/sepay`), offer ghi "Ngân hàng đã nhận"
 24. `supabase/migrations/20261207000000_report_paid_after_bank.sql` — học viên bấm "Tôi đã chuyển khoản" sau khi SePay đã báo tiền về vẫn thành công (nhận thêm ảnh), trang thanh toán hiện "Ngân hàng đã nhận tiền"
 25. `supabase/migrations/20261208000000_qr_checkin.sql` — điểm danh bằng QR: mã theo buổi (`session_checkin_code`), học viên tự điểm danh có mặt (`student_checkin`)
-26. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+26. `supabase/migrations/20261209000000_nexuszone_staff.sql` — tài khoản đội ngũ do Admin NexusZone quản lý (hàm `nz_staff_*`), gộp vai trò `quan-ly` vào `chu`, Sale xác nhận tiền.
+27. `supabase/migrations/20261210000000_admin_only_settings.sql` — cài đặt chỉ Admin sửa (tên, logo, tài khoản nhận tiền, email thông báo, tỉ lệ chia; hàm `nz_center_*`, `nz_split_rule_*`).
+28. `supabase/migrations/20261211000000_dupr_id.sql` — DUPR ID của học viên / nhu cầu, file thành viên club DUPR (`dupr_roster`, `import_dupr_roster`), điểm DUPR từ NexusZone (`nz_dupr_apply`, `nz_dupr_ids`, `nz_set_dupr_id`).
+29. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -229,6 +232,15 @@ Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 - **Điểm danh bằng QR** (trang buổi học): bấm *Tạo mã QR điểm danh*, đưa học viên quét (hoặc gửi link). QR mở `/hoc-vien/diem-danh/<buổi>?ma=<mã>`; học viên đăng nhập bằng tài khoản NexusZone (nếu chưa thì đăng nhập xong quay lại đúng trang) và bấm **Tôi có mặt**. Nhận từ 30 phút trước giờ học tới 30 phút sau giờ kết thúc; ghi đè báo nghỉ / vắng; người tự điểm danh có nhãn *Quét QR hh:mm*. *Đổi mã* khi ảnh QR bị gửi ra ngoài. Học viên phải đang học lớp đó (hoặc được xếp học bù vào buổi đó).
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/qr_checkin_test.sql`.
 
+### DUPR ID và điểm DUPR tự cập nhật
+
+- **DUPR ID** ở hồ sơ học viên (Sửa thông tin), khi thêm học viên (cả ở trang lớp) và ở form đăng ký học thử; học viên tạo từ nhu cầu nhận DUPR ID của nhu cầu. Một ID chỉ gắn một học viên trong trung tâm. DUPR ID lấy trong app DUPR → nút chia sẻ → *Copy DUPR ID*.
+- Có ID thì không cần gõ điểm: **điểm đôi** thành *DUPR hiện tại* (*DUPR đầu vào* chỉ điền khi còn trống), kèm ngày của điểm. Điểm cũ hơn không đè điểm mới hơn.
+- Điểm đến từ ba nguồn: (1) **file thành viên club DUPR của trung tâm** — Học viên › DUPR → *Nhập file* (dupr.com → club → Members → Export CSV; nên nhập mỗi tuần hoặc sau mỗi giải); nhập ID mới cho học viên mà file đã có ID đó thì lấy điểm ngay; (2) **NexusZone** — mỗi lần một CLB trên Play nhập file DUPR, điểm theo ID tự sang đây; nút *Lấy điểm mới nhất* ở Học viên › DUPR (và tự chạy khi lưu DUPR ID mới) hỏi máy chủ NexusZone điểm của mọi ID trong trung tâm; (3) **học viên đã liên kết** — DUPR ID trong hồ sơ Play tự sang (lúc gắn mã và mỗi lần học viên lưu hồ sơ Play).
+- Trang **Học viên › DUPR** (chỉ Quản lý đào tạo): hai tab *Có DUPR ID* / *Chưa có ID*, mỗi học viên một dòng: ID, DUPR hiện tại, ngày cập nhật, có trong file DUPR của trung tâm không. Bấm tên để điền / sửa ID.
+- Web hỏi điểm qua `POST {NEXUSZONE_API_URL}/api/public/auth/academy-dupr` kèm phiên đăng nhập của người đang dùng (không cần khoá nào); NexusZone xác minh phiên rồi ghi qua các hàm `nz_dupr_*`.
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/dupr_id_test.sql`.
+
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 
 - **Chốt tháng** (Tài chính › Chia tiền tháng, chỉ quản lý đào tạo): tính lại cả tháng, khoá số (`split_months`) và lập bảng phải trả (`split_payouts`) — mỗi người một dòng gộp phần dạy, chốt, cổ đông, trợ giảng, điều chỉnh tháng trước; mỗi quỹ một dòng.
@@ -253,10 +265,10 @@ Web này và NexusZone Play (repo `pickleball-manager`) dùng hai database riên
 |---|---|
 | **Gắn tài khoản học viên** | Trang học viên → thẻ *Tài khoản NexusZone* → **Tạo mã liên kết** (quản lý; mã `NZA-XXXX-XXXX`, dùng một lần, hết hạn 14 ngày). Học viên mở Play → Lớp học → NexusZone Academy → nhập mã. |
 | **Lịch học sang Play** | Khi học viên mở mục NexusZone Academy trong Play, máy chủ NexusZone đọc buổi học 45 ngày tới (giờ, lớp, sân, coach, trạng thái) và số buổi còn lại của từng gói. Không có học phí, SĐT, ghi chú. Dời / huỷ buổi ở đây thì Play thấy ngay lần mở sau. |
-| **DUPR về Academy** | Lúc liên kết và mỗi khi người chơi đổi DUPR trên Play, DUPR mới ghi vào học viên (*DUPR hiện tại*; *DUPR đầu vào* nếu còn trống) — dùng cho thống kê DUPR tăng. |
+| **DUPR về Academy** | Lúc liên kết và mỗi khi người chơi lưu hồ sơ trên Play: có DUPR ID thì ID đó + điểm DUPR mới nhất NexusZone biết sang hồ sơ học viên; chưa có ID thì trình độ tự khai (*DUPR hiện tại*; *DUPR đầu vào* nếu còn trống) — dùng cho thống kê DUPR tăng. CLB trên Play nhập file DUPR thì điểm theo ID cũng sang đây. |
 | **Nhu cầu từ Play** | Người chơi bấm *Đăng ký học* trong Play (đồng ý chia sẻ tên, SĐT, DUPR) → nhu cầu vào Tuyển sinh với nguồn **NexusZone Play**. |
 
-- Máy chủ NexusZone gọi các hàm `nz_centers`, `nz_redeem_link`, `nz_player_overview`, `nz_set_dupr`, `nz_unlink`, `nz_submit_lead` bằng khoá máy chủ của project Supabase này, đặt ở Render (`COACH_WEB_SUPABASE_URL`, `COACH_WEB_SERVICE_KEY` — đã có từ trước cho NexusZone Admin). Người đăng nhập web này hay khách đều không gọi được các hàm đó.
+- Máy chủ NexusZone gọi các hàm `nz_centers`, `nz_redeem_link`, `nz_player_overview`, `nz_set_dupr`, `nz_set_dupr_id`, `nz_dupr_apply`, `nz_dupr_ids`, `nz_unlink`, `nz_submit_lead` bằng khoá máy chủ của project Supabase này, đặt ở Render (`COACH_WEB_SUPABASE_URL`, `COACH_WEB_SERVICE_KEY` — đã có từ trước cho NexusZone Admin). Người đăng nhập web này hay khách đều không gọi được các hàm đó.
 - Huỷ liên kết: ở thẻ *Tài khoản NexusZone* (quản lý) hoặc học viên tự huỷ trong Play.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/nexuszone_link_test.sql` (Postgres thử cần role `service_role`).
 

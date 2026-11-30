@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizePhone } from "@/lib/format";
+import { cleanDuprId } from "@/lib/dupr";
 
 const strList = z.array(z.string().max(60)).max(12).default([]);
 const optText = (max: number) => z.string().trim().max(max).optional().default("");
@@ -26,6 +27,18 @@ export const leadSchema = z.object({
   sports: strList,
   pickleball_duration: optText(40),
   dupr: optText(10),
+  dupr_id: z
+    .string()
+    .optional()
+    .default("")
+    .transform((v, ctx) => {
+      const id = cleanDuprId(v);
+      if (id === undefined) {
+        ctx.addIssue({ code: "custom", message: "DUPR ID gồm 4–10 chữ hoặc số, ví dụ YN9N0G" });
+        return z.NEVER;
+      }
+      return id ?? "";
+    }),
   self_level: optText(40),
   availability: z.record(z.string(), z.array(z.enum(["sang", "chieu", "toi"]))).default({}),
   course_id: z.guid().nullable().default(null),
@@ -44,7 +57,7 @@ export type LeadData = z.output<typeof leadSchema>;
 
 export const STEP_FIELDS: (keyof LeadInput)[][] = [
   ["full_name", "gender", "birth_year", "phone", "for_whom"],
-  ["played_sports", "sports", "pickleball_duration", "dupr", "self_level", "availability"],
+  ["played_sports", "sports", "pickleball_duration", "dupr", "dupr_id", "self_level", "availability"],
   ["course_id", "interests", "goal", "formats", "styles", "area", "budget", "source", "note"],
 ];
 

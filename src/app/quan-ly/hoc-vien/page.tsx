@@ -70,7 +70,8 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                 {GENDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
-            <div className="field"><label htmlFor="n_dupr">DUPR đầu vào</label><input id="n_dupr" name="dupr" inputMode="decimal" className="input" placeholder="Ví dụ 2.8" /></div>
+            <div className="field"><label htmlFor="n_dupr_id">DUPR ID (nếu có)</label><input id="n_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" /></div>
+            <div className="field"><label htmlFor="n_dupr">DUPR đầu vào</label><input id="n_dupr" name="dupr" inputMode="decimal" className="input" placeholder="Có DUPR ID thì để trống" /></div>
             <div className="field">
               <label htmlFor="n_class">Vào lớp</label>
               <select id="n_class" name="class_id" className="input" defaultValue="">

@@ -1,5 +1,6 @@
 "use server";
 
+import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portalError } from "@/lib/portal";
@@ -47,6 +48,7 @@ export async function redeemLink(_p: State, f: FormData): Promise<State> {
   const db = await serverClient();
   const { error } = await db.rpc("redeem_my_link", { p_code: code });
   if (error) return { message: portalError(error.message) };
+  await syncDuprFromNexusZone(); // DUPR ID + điểm trong hồ sơ NexusZone về hồ sơ vừa gắn
   revalidatePath("/hoc-vien");
   redirect("/hoc-vien?da-gan=1");
 }

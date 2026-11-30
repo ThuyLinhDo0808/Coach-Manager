@@ -54,6 +54,7 @@ export const MENU: MenuGroup[] = [
       { label: "Danh sách", href: `${Q}/hoc-vien`, perm: "hoc-vien", also: new RegExp(`^${Q}/hoc-vien/${UUID}`) },
       { label: "Gói đã mua", href: `${Q}/hoc-vien/goi`, perm: "hoc-vien" },
       { label: "Tiến độ kỹ năng", href: `${Q}/hoc-vien/ky-nang`, perm: "hoc-vien" },
+      { label: "DUPR", href: `${Q}/hoc-vien/dupr`, perm: "hoc-vien-sua" },
       { label: "Đánh giá", href: `${Q}/hoc-vien/danh-gia`, perm: "danh-gia" },
     ],
   },

@@ -7,6 +7,8 @@ import { can, requirePerm, requireSession } from "@/lib/auth";
 import { zoneBase } from "@/lib/zone";
 import type { Perm } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/format";
+import { cleanDuprId } from "@/lib/dupr";
+import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
 import { serverClient } from "@/lib/supabase/server";
 import { generateSessions, SKILLS, type AttendanceStatus } from "@/lib/teaching";
 import { addMinutes, isDate, isTime, vnIso } from "@/lib/time";
@@ -250,6 +252,8 @@ export async function saveFeedback(_p: FormState, f: FormData): Promise<FormStat
 }
 
 // ---------------------------------------------------------------- học viên
+const DUPR_ID_HINT = "DUPR ID gồm 4–10 chữ hoặc số (mở app DUPR → nút chia sẻ → Copy DUPR ID).";
+const DUPR_ID_TAKEN = "DUPR ID này đã gắn với một học viên khác của trung tâm.";
 export async function createStudent(_p: FormState, f: FormData): Promise<FormState> {
   const { session: me, coachId, db } = await ctx("hoc-vien-sua");
   const name = str(f, "full_name", 80);
@@ -258,9 +262,12 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
   const phone = rawPhone ? normalizePhone(rawPhone) : null;
   if (rawPhone && !phone) return { message: "Số điện thoại cần 10 chữ số." };
   const birth = str(f, "birth_date");
+  const duprId = cleanDuprId(f.get("dupr_id"));
+  if (duprId === undefined) return { message: DUPR_ID_HINT };
   const { data, error } = await db
     .from("students")
     .insert({
+      dupr_id: duprId,
       coach_id: coachId,
       full_name: name,
       phone,
@@ -274,9 +281,11 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
     .select("id")
     .single();
   if (error) {
+    if (error.code === "23505") return { message: DUPR_ID_TAKEN };
     console.error("createStudent", error);
     return { message: "Chưa lưu được học viên." };
   }
+  if (duprId) await syncDuprFromNexusZone(); // điểm DUPR mới nhất NexusZone biết cho ID này
   const classId = opt(f, "class_id");
   if (classId) await enrollInternal(db, coachId, classId, data.id, opt(f, "closer_id") ?? me.userId);
   refresh();
@@ -350,9 +359,12 @@ export async function updateStudent(_p: FormState, f: FormData): Promise<FormSta
   if (rawPhone && !phone) return { message: "Số điện thoại cần 10 chữ số." };
   const birth = str(f, "birth_date");
   const status = str(f, "status");
+  const duprId = cleanDuprId(f.get("dupr_id"));
+  if (duprId === undefined) return { message: DUPR_ID_HINT };
   const { error } = await db
     .from("students")
     .update({
+      dupr_id: duprId,
       full_name: name,
       phone,
       gender: opt(f, "gender"),
@@ -366,9 +378,11 @@ export async function updateStudent(_p: FormState, f: FormData): Promise<FormSta
     .eq("id", id)
     .eq("coach_id", coachId);
   if (error) {
+    if (error.code === "23505") return { message: DUPR_ID_TAKEN };
     console.error("updateStudent", error);
     return { message: "Chưa lưu được." };
   }
+  if (duprId && duprId !== cleanDuprId(f.get("dupr_id_old"))) await syncDuprFromNexusZone();
   refresh();
   return { ok: true, message: "Đã lưu" };
 }

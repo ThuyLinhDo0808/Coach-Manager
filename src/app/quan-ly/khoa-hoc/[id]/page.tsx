@@ -170,6 +170,7 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
                     <div className="field"><label htmlFor="n_phone">Số điện thoại</label><input id="n_phone" name="phone" type="tel" className="input" /></div>
                     <div className="field"><label htmlFor="n_birth">Ngày sinh</label><input id="n_birth" name="birth_date" type="date" className="input" /></div>
                   </div>
+                  <div className="field"><label htmlFor="n_dupr_id">DUPR ID (nếu có)</label><input id="n_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" /></div>
                   <Submit className="btn sm navy w-fit">Lưu và thêm vào lớp</Submit>
                 </ActionForm>
               </details>

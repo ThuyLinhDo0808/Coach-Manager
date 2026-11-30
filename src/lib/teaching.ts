@@ -85,6 +85,10 @@ export type Student = {
   /** DUPR mới nhất lấy từ NexusZone Play. */
   nz_dupr?: number | null;
   nz_dupr_at?: string | null;
+  /** DUPR ID: điểm tự cập nhật từ file club DUPR / NexusZone (20261211000000_dupr_id.sql). */
+  dupr_id?: string | null;
+  /** Thời điểm của điểm DUPR đang có (file DUPR / NexusZone). */
+  dupr_rated_at?: string | null;
 };
 
 export type Enrollment = {

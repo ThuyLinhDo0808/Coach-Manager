@@ -85,7 +85,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
       <div className="kpis">
         <div className="card kpi"><div className="l">Buổi đã học</div><div className="v" style={{ fontSize: 24 }}>{attended.length}</div><div className="s">{enrollments.length} khoá</div></div>
         <div className="card kpi"><div className="l">Còn trong gói</div><div className="v" style={{ fontSize: 24 }}>{left ?? "—"}</div><div className="s">{current ? classOf(current.class_id)?.title : "không có lớp đang học"}</div></div>
-        <div className="card kpi"><div className="l">DUPR</div><div className="v" style={{ fontSize: 24 }}>{st.dupr_start ?? "?"} → {st.dupr_current ?? "?"}</div><div className="s">{gain != null ? `${gain >= 0 ? "+" : ""}${gain.toFixed(1)} từ khi học` : "chưa có số liệu"}</div></div>
+        <div className="card kpi"><div className="l">DUPR</div><div className="v" style={{ fontSize: 24 }}>{st.dupr_start ?? "?"} → {st.dupr_current ?? "?"}</div><div className="s">{[gain != null ? `${gain >= 0 ? "+" : ""}${gain.toFixed(1)} từ khi học` : "chưa có số liệu", st.dupr_id ? `ID ${st.dupr_id}${st.dupr_rated_at ? ` · ${dmy(vnDate(st.dupr_rated_at))}` : ""}` : null].filter(Boolean).join(" · ")}</div></div>
         <div className="card kpi"><div className="l">Báo nghỉ / vắng</div><div className="v" style={{ fontSize: 24 }}>{attendance.filter((a) => a.status === "bao-nghi").length} / {attendance.filter((a) => a.status === "vang").length}</div><div className="s">buổi</div></div>
       </div>
 
@@ -226,6 +226,12 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                     <select id="e_status" name="status" className="input" defaultValue={st.status}>
                       {STUDENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                     </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="e_dupr_id">DUPR ID</label>
+                    <input id="e_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" defaultValue={st.dupr_id ?? ""} />
+                    <input type="hidden" name="dupr_id_old" value={st.dupr_id ?? ""} />
+                    <span className="text-[12px] text-faint">Có ID thì điểm DUPR tự cập nhật, không cần gõ điểm.</span>
                   </div>
                   <div className="field"><label htmlFor="e_d1">DUPR đầu vào</label><input id="e_d1" name="dupr_start" inputMode="decimal" className="input" defaultValue={st.dupr_start ?? ""} /></div>
                   <div className="field"><label htmlFor="e_d2">DUPR hiện tại</label><input id="e_d2" name="dupr_current" inputMode="decimal" className="input" defaultValue={st.dupr_current ?? ""} /></div>
