@@ -1,3 +1,4 @@
+import { coachLabel } from "@/lib/portal";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -40,7 +41,7 @@ export default async function DiemDanhQrPage({ params, searchParams }: { params:
                 {dayLabel(vnDate(found.s.starts_at))} · {vnTime(found.s.starts_at)}–{vnTime(found.s.ends_at)}
                 {found.s.venue_name ? ` · ${found.s.venue_name}` : ""}
               </div>
-              <div className="text-[13px] text-faint">{found.c.center_name}{found.s.teacher_name ? ` · Coach ${found.s.teacher_name}` : ""}</div>
+              <div className="text-[13px] text-faint">{found.c.center_name}{found.s.teacher_name ? ` · ${coachLabel(found.s.teacher_name)}` : ""}</div>
             </div>
             {found.s.attendance === "co-mat" ? (
               <p className="mt-4 rounded-[14px] bg-goodbg px-4 py-3 text-center font-semibold text-good" role="status">Bạn đã được điểm danh có mặt buổi này.</p>

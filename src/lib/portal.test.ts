@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canReportAbsence, isLateNotice, packageLeft, portalError, skillProgress, youtubeId } from "./portal";
+import { canReportAbsence, isLateNotice, packageLeft, portalError, skillProgress, youtubeId, coachLabel } from "./portal";
 
 const H = 3_600_000;
 const now = Date.parse("2026-12-01T00:00:00Z");
@@ -42,5 +42,14 @@ describe("khu học viên", () => {
     expect(portalError("too_late")).toContain("đã bắt đầu");
     expect(portalError("code_invalid")).toContain("Mã liên kết");
     expect(portalError("lạ")).toContain("thử lại");
+  });
+});
+
+describe("coachLabel", () => {
+  it("thêm chữ Coach khi tên chưa có", () => {
+    expect(coachLabel("Trung Muối")).toBe("Coach Trung Muối");
+    expect(coachLabel("Coach Trung Muối")).toBe("Coach Trung Muối");
+    expect(coachLabel("HLV Hưng")).toBe("HLV Hưng");
+    expect(coachLabel(null)).toBe("");
   });
 });
