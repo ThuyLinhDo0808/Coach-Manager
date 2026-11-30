@@ -46,6 +46,9 @@ export type Offer = {
   /** Ảnh chuyển khoản học viên tải lên (kho chung-tu) và phí học thử đã trừ — có sau migration 20261203. */
   proof_path?: string | null;
   trial_deduction?: number;
+  /** SePay: số tiền ngân hàng đã báo nhận cho offer này (có sau migration 20261206). */
+  bank_amount?: number | null;
+  bank_received_at?: string | null;
 };
 
 const vn = new Intl.NumberFormat("vi-VN");

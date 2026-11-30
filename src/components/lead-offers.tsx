@@ -47,7 +47,12 @@ export function LeadOffers({ leadId, offers, classes, isOwner, origin, depositPc
             {proof && (
               <a href={proof} target="_blank" rel="noopener noreferrer" className="font-semibold text-navy underline underline-offset-2">Xem ảnh chuyển khoản</a>
             )}
-            {o.status === "da-bao" && !o.proof_path && <div className="text-warn">Học viên báo đã chuyển nhưng không gửi ảnh — đối chiếu sao kê.</div>}
+            {o.bank_amount != null && o.bank_amount > 0 && (
+              <div className={o.bank_amount >= o.pay_now ? "font-semibold text-good" : "font-semibold text-warn"}>
+                Ngân hàng đã nhận {dong(o.bank_amount)}{o.bank_amount < o.pay_now ? ` / ${dong(o.pay_now)} (còn thiếu)` : " (SePay)"}
+              </div>
+            )}
+            {o.status === "da-bao" && !o.proof_path && !(o.bank_amount && o.bank_amount >= o.pay_now) && <div className="text-warn">Học viên báo đã chuyển nhưng không gửi ảnh — đối chiếu sao kê.</div>}
             {expired && (
               <div className="flex flex-wrap gap-1.5">
                 <form action={extendOffer}>

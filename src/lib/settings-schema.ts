@@ -189,7 +189,6 @@ export const rulesSchema = z.object({
   trial_mode: z.enum(["co-phi", "mien-phi", "khong-nhan"]),
   trial_fee: int(0, 10_000_000, "Phí học thử chưa đúng"),
   trial_deduct: z.boolean(),
-  signup_cutoff_hours: int(0, 168, "Số giờ từ 0 đến 168"),
 });
 
 const BANK_BINS = BANKS.map((b) => b.bin) as string[];

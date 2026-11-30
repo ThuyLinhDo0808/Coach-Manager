@@ -22,6 +22,8 @@ npm run dev
 
 Migration nằm trong `supabase/migrations/`. Biến môi trường trên Vercel: xem `.env.example`.
 
+Vùng chạy: Supabase ở Singapore nên `vercel.json` đặt hàm của Vercel chạy ở `sin1` (Singapore) — trang khu quản lý gọi database nhiều lần, chạy cùng vùng nhanh hơn rõ rệt. Kiểm tra: mở DevTools › Network, chọn một trang, xem header `x-vercel-id` (ví dụ `sin1::sin1::…` — phần cuối là nơi hàm chạy), hoặc Vercel › Project › Settings › Functions › Function Region.
+
 Quy ước dự án: [CLAUDE.md](CLAUDE.md).
 
 ### Chạy migration bằng tay (SQL Editor của Supabase)
@@ -50,7 +52,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 20. `supabase/migrations/20261203000000_logic_fixes.sql` — ảnh chuyển khoản ở trang thanh toán, quản lý đào tạo xác nhận offer, báo nghỉ muộn, phí học thử (ghi thu + tự trừ vào offer), hoàn phí theo quy định, tự chia nhu cầu xoay vòng
 21. `supabase/migrations/20261204000000_email_notify.sql` — email thông báo qua Resend gửi từ database (pg_net), nhắc lịch học 19:00 bằng pg_cron, nhật ký `notify_log`
 22. `supabase/migrations/20261205000000_email_alerts.sql` — email đánh giá mới, cảnh báo 08:00 (nhu cầu quá 24 giờ, buổi chưa điểm danh, gói sắp hết, sinh nhật)
-23. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+23. `supabase/migrations/20261206000000_sepay.sql` — đối soát chuyển khoản qua SePay: bảng `bank_transactions`, hàm `sepay_receive` (webhook `/api/sepay`), offer ghi "Ngân hàng đã nhận"
+24. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -109,7 +112,6 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 
 - Zalo tự động: hiện vẫn dùng mẫu tin có nút sao chép.
 - Quét QR điểm danh.
-- Đối soát chuyển khoản tự động với ngân hàng.
 
 ## Ba khu của web
 
@@ -205,6 +207,18 @@ Cài đặt một lần:
 4. Chạy migration `20261204000000_email_notify.sql` (nếu đã chạy trước khi bật pg_cron thì chạy lại để đặt lịch nhắc).
 
 Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thông báo hiện 20 email gần nhất và trạng thái (*Đã gửi*, *Chưa có khoá Resend*, *Lỗi*). Lỗi gửi không làm hỏng thao tác chính. Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/email_notify_test.sql` và `email_alerts_test.sql`.
+
+### Đối soát ngân hàng (SePay)
+
+SePay (gói miễn phí) theo dõi tài khoản nhận học phí và gọi webhook `POST /api/sepay` mỗi khoản tiền vào. Web chuyển nguyên khoá trong header `Authorization: Apikey …` và nội dung sang hàm `sepay_receive`; database so khoá với Supabase Vault, lưu giao dịch (không trùng theo mã giao dịch SePay) và tìm offer đang mở có **mã chuyển khoản** trong nội dung (không phân biệt hoa thường, dấu cách, gạch). Đủ số cần chuyển → offer sang *đã báo chuyển* + ghi chú "Ngân hàng đã nhận … — bấm Xác nhận tiền" (email cho người xác nhận nếu bật); thiếu → ghi "mới nhận x / y đ". **Không tự tạo học viên**: Team Leader / quản lý vẫn bấm Xác nhận tiền.
+
+Cài đặt một lần:
+1. my.sepay.vn → liên kết tài khoản ngân hàng nhận học phí.
+2. Tích hợp WebHooks → thêm webhook "Có tiền vào", URL `https://coach.nexuszone.vn/api/sepay`, chứng thực **API Key** (tự đặt chuỗi dài khó đoán).
+3. Supabase › SQL Editor: `select vault.create_secret('<chuỗi API Key ở bước 2>', 'sepay_api_key');` (không đưa vào repo hay chat).
+4. Chuyển thử 10.000 đ với nội dung là mã một offer đang mở; Cài đặt › Thanh toán hiện giao dịch và trạng thái khớp.
+
+Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 

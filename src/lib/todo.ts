@@ -49,7 +49,7 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
     if (can(session, "xac-nhan-tien")) {
       groups.push({
         key: "bao-chuyen", icon: "wallet", color: "emerald", title: "Học viên báo đã chuyển khoản, chờ xác nhận",
-        items: offers.filter((o) => o.status === "da-bao").map((o) => ({ id: o.id, title: o.title, sub: `${o.memo}${o.proof_path ? " · có ảnh" : ""}`, href: `${Z}/nhu-cau?id=${o.lead_id}#chi-tiet` })),
+        items: offers.filter((o) => o.status === "da-bao").map((o) => ({ id: o.id, title: o.title, sub: `${o.memo}${o.bank_amount && o.bank_amount >= o.pay_now ? " · ngân hàng đã nhận" : o.proof_path ? " · có ảnh" : ""}`, href: `${Z}/nhu-cau?id=${o.lead_id}#chi-tiet` })),
       });
     }
     if (can(session, "tuyen-sinh")) {

@@ -29,12 +29,11 @@ export function RulesForm({ rules }: { rules: RulesSettings }) {
     refund_after_sessions: String(rules.refund_after_sessions),
     refund_pct: String(rules.refund_pct),
     trial_fee: String(rules.trial_fee),
-    signup_cutoff_hours: String(rules.signup_cutoff_hours),
   });
   const save = useSave(saveRules, v);
   type V = typeof v;
   const set = <K extends keyof V>(k: K, val: V[K]) => setV((p) => ({ ...p, [k]: val }));
-  const txt = (k: "makeup_max" | "refund_after_sessions" | "refund_pct" | "trial_fee" | "signup_cutoff_hours") => ({
+  const txt = (k: "makeup_max" | "refund_after_sessions" | "refund_pct" | "trial_fee") => ({
     value: v[k],
     inputMode: "numeric" as const,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value),
@@ -46,7 +45,6 @@ export function RulesForm({ rules }: { rules: RulesSettings }) {
     refund_after_sessions: n(v.refund_after_sessions),
     refund_pct: n(v.refund_pct),
     trial_fee: n(v.trial_fee),
-    signup_cutoff_hours: n(v.signup_cutoff_hours),
   });
   const noticeOptions = NOTICE.some((o) => o.value === v.notice_hours) ? NOTICE : [...NOTICE, { value: v.notice_hours, label: `${v.notice_hours} giờ` }];
   const makeupDays = MAKEUP_DAYS.includes(v.makeup_days) ? MAKEUP_DAYS : [...MAKEUP_DAYS, v.makeup_days];
@@ -112,9 +110,6 @@ export function RulesForm({ rules }: { rules: RulesSettings }) {
                 </div>
                 <Field label="Phí học thử" error={save.err("trial_fee")}>
                   <UnitInput unit="đ" maxLength={10} disabled={v.trial_mode !== "co-phi"} {...txt("trial_fee")} />
-                </Field>
-                <Field label="Chốt đăng ký trước giờ học" error={save.err("signup_cutoff_hours")}>
-                  <UnitInput unit="giờ" maxLength={3} {...txt("signup_cutoff_hours")} />
                 </Field>
                 <div className="field">
                   <span className="label">Trừ phí học thử khi đăng ký khoá</span>
