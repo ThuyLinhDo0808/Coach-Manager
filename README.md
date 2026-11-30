@@ -80,7 +80,7 @@ from public.coaches c, auth.users u
 where c.slug = 'trung-muoi' and u.email = 'EMAIL_CUA_BAN';
 ```
 
-Đăng nhập tại `/dang-nhap`. Từ tài khoản thứ hai trở đi, coach mời ở **Cài đặt › Thành viên & quyền** rồi gửi link `/tham-gia` cho người được mời.
+Từ 30/11 mọi người đăng nhập bằng **tài khoản NexusZone** ở `/dang-nhap` (xem *Một cửa đăng nhập* bên dưới). Quản lý đầu tiên: tạo tài khoản NexusZone (trên play.nexuszone.vn) bằng **đúng email** của tài khoản Supabase ở bước trên, xác nhận email, rồi đăng nhập web — web tự nối vào dòng thành viên cũ. Mọi thành viên tiếp theo do **Admin NexusZone** tạo trong phần mềm NexusZone Admin (*Academy & trang công ty → Đội ngũ*, hoặc *Web coach → một coach*).
 
 ## Định hướng
 
@@ -92,7 +92,7 @@ where c.slug = 'trung-muoi' and u.email = 'EMAIL_CUA_BAN';
 ### Hồ sơ trung tâm và hồ sơ coach
 
 - **Cài đặt › Hồ sơ trung tâm** (bảng `coaches`): tên trung tâm, logo, câu giới thiệu, khu vực, ảnh bìa / nền, bộ ảnh, giới thiệu trung tâm, phương pháp đào tạo, điểm mạnh, hành trình phát triển, số liệu, liên hệ. Tên và logo hiện ở thanh đầu trang, thẻ trung tâm, tiêu đề tab trình duyệt, trang đăng nhập.
-- **Đội ngũ › Hồ sơ trên web** (bảng `team_profiles`, chỉ Team Leader): mỗi coach một hồ sơ — ảnh, chức danh, DUPR, giới thiệu, phong cách, điểm mạnh, kinh nghiệm, số liệu; bật **Coach trưởng** cho người đại diện (mỗi trung tâm một người), tắt **Hiện trên trang công khai** để ẩn. Trang công khai: `/doi-ngu` (danh sách) và `/doi-ngu/<mã>` (hồ sơ, có nút đăng ký học thử ghi sẵn tên coach).
+- **Đội ngũ › Hồ sơ trên web** (bảng `team_profiles`, chỉ quản lý đào tạo): mỗi coach một hồ sơ — ảnh, chức danh, DUPR, giới thiệu, phong cách, điểm mạnh, kinh nghiệm, số liệu; bật **Coach trưởng** cho người đại diện (mỗi trung tâm một người), tắt **Hiện trên trang công khai** để ẩn. Trang công khai: `/doi-ngu` (danh sách) và `/doi-ngu/<mã>` (hồ sơ, có nút đăng ký học thử ghi sẵn tên coach).
 - Migration `20261129000000_academy_team_profiles.sql` chép hồ sơ cũ (đang là của Coach Trung Muối) thành hồ sơ Coach trưởng. Sau khi chạy: vào Hồ sơ trung tâm đổi **Tên trung tâm** thành NexusZone Academy, tải logo, viết lại phần giới thiệu cho trung tâm.
 
 ## Lộ trình
@@ -122,20 +122,21 @@ Một web, một database, ba khu — đăng nhập xong tự vào đúng khu th
 |---|---|---|---|
 | **Học viên** | `/` (trang công khai) + `/hoc-vien` | Khách, học viên | Trang trung tâm, đăng ký học thử; học viên đăng nhập bằng **tài khoản NexusZone** xem lịch học, số buổi còn lại, nhận xét sau buổi, tiến độ kỹ năng, video riêng, báo nghỉ |
 | **Coach** | `/coach` | Coach, Trợ giảng | Hôm nay, Lịch của tôi, Điểm danh & nhận xét, Học viên lớp tôi, Lớp của tôi, Thu nhập, bảng Trợ giảng — chỉ phần mình dạy / được phân |
-| **Quản lý** | `/quan-ly` | Team Leader, Quản lý đào tạo, Cổ đông, Sale | Toàn bộ vận hành; Sale chỉ thấy Tuyển sinh + Thu nhập của tôi |
+| **Quản lý** | `/quan-ly` | Quản lý đào tạo, Cổ đông, Sale | Toàn bộ vận hành; Sale chỉ thấy Tuyển sinh (gồm xác nhận tiền) + Thu nhập của tôi |
 
-- Mỗi khu chỉ dùng vai trò thuộc khu đó (`ZONES` trong `src/lib/permissions.ts`): Team Leader kiêm coach vào `/coach` thì chỉ thấy lớp / học viên mình dạy (`teachingFor()` trong `src/lib/teaching-data.ts`). Người có vai trò ở cả hai khu có nút **Quản lý / Coach** đầu menu (điện thoại: trang Thêm). Vào nhầm khu thì tự chuyển sang khu của mình.
+- Mỗi khu chỉ dùng vai trò thuộc khu đó (`ZONES` trong `src/lib/permissions.ts`): quản lý kiêm coach vào `/coach` thì chỉ thấy lớp / học viên mình dạy (`teachingFor()` trong `src/lib/teaching-data.ts`). Người có vai trò ở cả hai khu có nút **Quản lý / Coach** đầu menu (điện thoại: trang Thêm). Vào nhầm khu thì tự chuyển sang khu của mình.
 - Trang khu Coach dùng chung code với khu Quản lý (`src/app/coach/**` chỉ xuất lại trang trong `src/app/quan-ly/**`); `src/proxy.ts` gắn khu đang mở vào request (`x-zone`), link và chuyển hướng lấy gốc khu qua `session.base` / `zoneBase()`.
-- Đội ngũ đăng nhập ở `/dang-nhap`; học viên ở `/hoc-vien/dang-nhap`.
+- **Một cửa đăng nhập, một cách duy nhất** (nút **Đăng nhập** góc trên + chân trang công khai → `/dang-nhap`): ô **tên đăng nhập (hoặc email) + mật khẩu NexusZone** ngay trên trang (có captcha và mã xác thực 2 lớp nếu tài khoản bật). Trình duyệt gửi thẳng sang máy chủ NexusZone (`POST {NEXUSZONE_API_URL}/api/public/auth/academy-login` — mật khẩu không qua máy chủ web này); máy chủ NexusZone trả mã đăng nhập một lần, web đổi lấy phiên (`finishLogin`, `verifyOtp`). Sau đó web xem tài khoản (`currentAccount()` / `homeOf()` trong `src/lib/home.ts`): có trong đội → `/quan-ly` (coach / trợ giảng tự sang `/coach`); còn lại → `/hoc-vien` (lần đầu nhập mã liên kết trung tâm gửi). Email tài khoản NexusZone phải đã xác nhận. Đã đăng nhập mà bấm Đăng nhập lần nữa thì vào thẳng khu của mình. `/hoc-vien/dang-nhap`, `/tham-gia` cũ chuyển về `/dang-nhap`. **Vừa là đội ngũ vừa là học viên** (ví dụ quản lý đào tạo tạo / thêm tài khoản bằng email cá nhân của coach, mà email đó vốn là tài khoản học viên đã liên kết — NexusZone không cho hai tài khoản trùng email nên đây là cùng một tài khoản): vào khu làm việc trước; nút chọn khu có thêm **Học viên** (chỉ hiện khi tài khoản đang là học viên đã liên kết, hàm `am_student()`), khu học viên có nút **Khu làm việc**.
+- **Tài khoản đội ngũ — do Admin NexusZone quản lý** (phần mềm NexusZone Admin: Chủ, hoặc nhân viên có quyền Academy; ghi Nhật ký). Đội ngũ không tự đăng ký; **trên web không ai tạo / gỡ / đổi vai trò** — Cài đặt › Thành viên & quyền chỉ để xem (và chỉnh cách chia nhu cầu cho sale). Admin: **Tạo tài khoản mới** (họ tên, email thật, tên đăng nhập, mật khẩu, giới tính, vai trò → NexusZone gửi email xác nhận; người đó xác nhận rồi đăng nhập là vào đội, đúng khu), **Thêm tài khoản có sẵn** (tên đăng nhập / email NexusZone của người đó), **Đổi vai trò**, **Gỡ khỏi đội** (mất quyền ngay; tài khoản do trung tâm tạo và không còn ở trung tâm khác thì xoá — đang đứng tên CLB / sự kiện trên Play thì khoá; tài khoản tự có thì giữ). Máy chủ NexusZone gọi các hàm `nz_staff_*` (`supabase/migrations/20261209000000_nexuszone_staff.sql`, kiểm tra: `supabase/tests/nexuszone_staff_test.sql`); lời mời nối theo tài khoản NexusZone (`member_invites.nz_user_id`, nhận ở `accept_invite()`). Thành viên cũ (đăng nhập bằng email + mật khẩu của web) tạo tài khoản NexusZone cùng email rồi đăng nhập lại.
 
 ### Khu học viên và đăng nhập bằng tài khoản NexusZone
 
-1. Học viên bấm **Đăng nhập bằng tài khoản NexusZone** → sang `play.nexuszone.vn/p/academy-sso` (đăng nhập NexusZone nếu chưa, có captcha / xác thực 2 lớp như thường) → bấm **Tiếp tục**.
+1. Học viên bấm **Đăng nhập** ở trang chủ → **Đăng nhập bằng tài khoản NexusZone** → sang `play.nexuszone.vn/p/academy-sso` (đăng nhập NexusZone nếu chưa, có captcha / xác thực 2 lớp như thường) → bấm **Tiếp tục**.
 2. Máy chủ NexusZone (khoá máy chủ của project này, đặt trên Render) tạo / tìm tài khoản cùng email bên này, ghi mã người chơi vào `app_metadata.nz_user_id`, tạo link đăng nhập một lần và chuyển về `/hoc-vien/vao` (chỉ địa chỉ khai báo ở `COACH_WEB_SITE_URL` / `ACADEMY_LOGIN_ORIGINS` của NexusZone). Web này kiểm tra mã `state` rồi đổi link lấy phiên bằng khoá công khai.
 3. Lần đầu: nhập mã liên kết `NZA-XXXX-XXXX` trung tâm gửi (cùng mã dùng cho Play). Đã liên kết trên Play rồi thì vào là thấy ngay.
 - Học viên không đọc thẳng bảng nào; mọi thứ qua `my_portal()` — không học phí, SĐT, ghi chú nội bộ. Nhận xét chỉ hiện khi coach để *chia sẻ*; video riêng = video buổi học trong nhận xét + bài tập + video để chế độ *Học viên*.
 - **Báo nghỉ**: trước hạn ở Quy định lớp học (*báo nghỉ trước … giờ*), quá hạn thì nhắn coach. Coach thấy "Tự báo nghỉ: lý do" ở trang buổi học; học viên huỷ được trước giờ học.
-- Biến môi trường (tuỳ chọn): `NEXUSZONE_WEB_URL` (mặc định `https://play.nexuszone.vn`). Bên NexusZone cần `COACH_WEB_SITE_URL` (hoặc `ACADEMY_LOGIN_ORIGINS`) trỏ đúng địa chỉ web này.
+- Biến môi trường (tuỳ chọn): `NEXUSZONE_WEB_URL` (mặc định `https://play.nexuszone.vn`, link *Quên mật khẩu* / *Tạo tài khoản*), `NEXUSZONE_API_URL` (mặc định `https://api.nexuszone.vn`), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (mã site Cloudflare Turnstile của NexusZone — bắt buộc khi máy chủ NexusZone bật captcha; thêm tên miền `coach.nexuszone.vn` vào widget Turnstile trên Cloudflare). Bên NexusZone cần `COACH_WEB_SITE_URL` (hoặc `ACADEMY_LOGIN_ORIGINS`) trỏ đúng địa chỉ web này.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/student_portal_test.sql`.
 
 ## Menu khu quản lý
@@ -144,7 +145,7 @@ Menu trái chia 3 nhóm: **Hằng ngày** (Tổng quan, Lịch, Học viên, L�
 
 ## Vai trò và quyền
 
-Một người có thể có nhiều vai trò (Cài đặt › Phân quyền): **Team Leader**, **Quản lý đào tạo**, **Cổ đông**, **Coach**, **Sale**, **Trợ giảng**. Quyền của từng vai trò khai báo ở `src/lib/permissions.ts`; menu, từng trang và từng server action kiểm tra bằng `requirePerm()`, còn database chặn bằng RLS (`has_any_role`, `works_in_session`…). Trợ giảng không đọc trực tiếp bảng học viên / lớp; danh sách học viên của buổi lấy qua hàm `session_roster()` (không có số điện thoại, học phí, ghi chú).
+Một người có thể có nhiều vai trò (Admin NexusZone đặt trong phần mềm NexusZone Admin): **Quản lý đào tạo** (toàn quyền vận hành trung tâm — tuyển sinh, lớp, học viên, sổ thu chi, tỉ lệ chia, chốt tháng, cài đặt), **Cổ đông**, **Sale**, **Coach** (coach hợp tác), **Trợ giảng**. Từ 30/11 **không còn vai trò quản lý đào tạo**: gộp với Quản lý đào tạo cũ thành một; trong database vai trò này giữ mã `chu` (để quyền / RLS cũ chạy nguyên), mã `quan-ly` cũ được đổi sang `chu` (migration `20261209000000_nexuszone_staff.sql`). Quyền của từng vai trò khai báo ở `src/lib/permissions.ts`; menu, từng trang và từng server action kiểm tra bằng `requirePerm()`, còn database chặn bằng RLS (`has_any_role`, `works_in_session`…). Trợ giảng không đọc trực tiếp bảng học viên / lớp; danh sách học viên của buổi lấy qua hàm `session_roster()` (không có số điện thoại, học phí, ghi chú).
 
 Tuyển sinh: chỉ chuyển sang **Đã chốt** qua nút Chốt / xác nhận tiền offer, bắt buộc chọn **người chốt** (database cũng chặn). Người chốt được lưu theo từng đăng ký học viên × lớp. Sau khi chốt, nhu cầu nằm ở Cần xử lý của quản lý đào tạo cho tới khi bấm "Xác nhận đã xếp lớp".
 
@@ -152,7 +153,7 @@ Tuyển sinh: chỉ chuyển sang **Đã chốt** qua nút Chốt / xác nhận 
 
 Mỗi buổi học (không phải học thử, không bị huỷ) có học viên bị trừ buổi theo Quy định lớp học sinh **bút toán** cho từng học viên: khoản đem chia = phí buổi (trả theo buổi) hoặc giá gói ÷ số buổi (làm tròn xuống). Khoản này chia theo tỉ lệ ở Cài đặt › Tỉ lệ chia & cổ đông (mặc định sale 10%, coach đứng lớp 50%, quỹ dự phòng 5%, quỹ vận hành 10%, quỹ phát triển 5%, cổ đông 20%). Mỗi phần làm tròn xuống, phần lẻ vào quỹ vận hành. Sale = người chốt của đăng ký; coach = người dạy thực tế của buổi (kể cả dạy thay).
 
-Database tự ghi lại bút toán (`regen_session_split`) khi đổi điểm danh, trạng thái / người dạy / giờ của buổi, học phí / số buổi / người chốt của đăng ký, hoặc tỉ lệ — trừ khi tháng đó đã chốt (`split_months`). Bút toán không ai ghi tay qua API; Team Leader thấy hết, người khác chỉ thấy phần của mình. Kiểm tra trên Postgres thử: `psql -v ON_ERROR_STOP=1 -f supabase/tests/split_engine_test.sql`.
+Database tự ghi lại bút toán (`regen_session_split`) khi đổi điểm danh, trạng thái / người dạy / giờ của buổi, học phí / số buổi / người chốt của đăng ký, hoặc tỉ lệ — trừ khi tháng đó đã chốt (`split_months`). Bút toán không ai ghi tay qua API; quản lý đào tạo thấy hết, người khác chỉ thấy phần của mình. Kiểm tra trên Postgres thử: `psql -v ON_ERROR_STOP=1 -f supabase/tests/split_engine_test.sql`.
 
 ### Học viên chưa đóng đủ
 
@@ -160,7 +161,7 @@ Bút toán chia theo buổi đã học, không đợi học viên đóng đủ t
 
 ### Học bù và dời buổi do mưa
 
-- **Học bù** (Học viên › hồ sơ › mục *Học bù*, Team Leader / quản lý đào tạo): học viên báo nghỉ (không mất buổi) được (a) **ghép vào buổi có sẵn của lớp khác** trong 45 ngày tới, hoặc (b) **tạo buổi bù riêng** (ngày, giờ, phút, coach, sân). Có thể chọn "bù cho buổi nghỉ" để theo dõi buổi nào đã bù.
+- **Học bù** (Học viên › hồ sơ › mục *Học bù*, quản lý đào tạo): học viên báo nghỉ (không mất buổi) được (a) **ghép vào buổi có sẵn của lớp khác** trong 45 ngày tới, hoặc (b) **tạo buổi bù riêng** (ngày, giờ, phút, coach, sân). Có thể chọn "bù cho buổi nghỉ" để theo dõi buổi nào đã bù.
 - Giới hạn theo Cài đặt › Quy định lớp học: **số buổi bù tối đa / khoá** (0 = không cho bù) và **hạn học bù** (trong N ngày sau buổi cuối của lớp). Database chặn khi vượt.
 - Buổi bù hiện trong danh sách điểm danh của buổi đó (nhãn *Học bù*), trong lịch của coach dạy và khu học viên. Điểm danh ở buổi bù **trừ vào gói gốc** (`attendance.enrollment_id`), chia tiền theo học phí gói gốc, **coach dạy buổi bù nhận phần dạy**, sale vẫn là người chốt gói gốc. Bỏ lượt bù được khi chưa điểm danh; buổi bù riêng không còn ai thì tự xoá.
 - **Huỷ do mưa / sân đóng · dời buổi** (trang buổi học): huỷ buổi kèm lý do và thêm buổi thay cùng giờ tuần sau; lớp đã có buổi hôm đó thì thêm sau buổi cuối của lớp một tuần. Báo nghỉ của buổi huỷ được gỡ.
@@ -169,11 +170,11 @@ Bút toán chia theo buổi đã học, không đợi học viên đóng đủ t
 ### Thanh toán, học thử, hoàn phí, chia nhu cầu
 
 - **Ảnh chuyển khoản**: trang `/thanh-toan/<mã>` có ô đính kèm ảnh (bắt buộc khi Cài đặt › Thanh toán bật "phải gửi ảnh"). Ảnh vào kho riêng tư `chung-tu/<trung tâm>/offer/<mã>/`; người xác nhận bấm *Xem ảnh chuyển khoản* ở offer trong chi tiết nhu cầu.
-- **Xác nhận tiền**: Team Leader hoặc Quản lý đào tạo (quyền `xac-nhan-tien`). Cần xử lý → *Học viên báo đã chuyển khoản* dẫn thẳng tới nhu cầu.
+- **Xác nhận tiền**: **Sale** (quyền `xac-nhan-tien`, xem được ảnh chuyển khoản của offer); Quản lý đào tạo vẫn làm được. Cần xử lý → *Học viên báo đã chuyển khoản* dẫn thẳng tới nhu cầu.
 - **Offer hết hạn**: hiện nhãn *Hết hạn* kèm nút *Gia hạn* (thêm số ngày giữ ưu đãi) / *Huỷ*; Cần xử lý có nhóm *Offer đã hết hạn*.
 - **Phí học thử** (khi Quy định lớp học = có phí): nút *Đã thu …* ở Tuyển sinh › Học thử (và trang buổi học thử) ghi một dòng thu *Phí học thử*. Bật "trừ phí học thử" thì offer tạo sau đó tự trừ phần đã thu (học viên thấy dòng "Trừ phí học thử đã đóng").
 - **Báo nghỉ muộn**: học viên vẫn báo được tới giờ học; sau hạn thì ghi *báo muộn*, tính như vắng (trừ buổi theo quy định). Coach thấy "Báo muộn (đang tính vắng): lý do" và đổi sang *Báo nghỉ* nếu muốn không trừ.
-- **Hoàn phí** (hồ sơ học viên, Team Leader / quản lý): theo Quy định lớp học — đã học ≤ N buổi thì hoàn P% học phí các buổi còn lại, không quá số đã đóng trừ phần đã học. Ghi chi *Hoàn tiền* và cho đăng ký nghỉ.
+- **Hoàn phí** (hồ sơ học viên, quản lý): theo Quy định lớp học — đã học ≤ N buổi thì hoàn P% học phí các buổi còn lại, không quá số đã đóng trừ phần đã học. Ghi chi *Hoàn tiền* và cho đăng ký nghỉ.
 - **Chia nhu cầu xoay vòng** (Cài đặt › Phân quyền › Chia nhu cầu = xoay vòng): nhu cầu mới từ mọi nguồn tự giao cho sale được giao ít gần đây nhất.
 - **Lớp đang chạy**: thêm học viên khi lớp còn ít buổi hơn gói mặc định thì trang lớp nhắc số buổi sẽ dư.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/logic_fixes_test.sql`.
@@ -184,11 +185,11 @@ Database tự gửi email qua Resend (tiện ích **pg_net**), nhắc lịch the
 
 | Sự kiện (Cài đặt › Thông báo, kênh Email) | Gửi cho |
 |---|---|
-| Nhu cầu mới | Sale phụ trách; chưa có thì sale + quản lý; không có ai thì Team Leader |
-| Học viên báo đã chuyển khoản | Team Leader + Quản lý đào tạo |
+| Nhu cầu mới | Sale phụ trách; chưa có thì sale + quản lý; không có ai thì quản lý |
+| Học viên báo đã chuyển khoản | Sale phụ trách nhu cầu (chưa giao ai thì mọi sale) + Quản lý đào tạo |
 | Học viên báo nghỉ / báo muộn | Người dạy buổi đó |
 | Nhắc lịch học ngày mai (19:00) | Học viên đã liên kết tài khoản NexusZone (email của tài khoản đó) |
-| Đánh giá mới | Team Leader |
+| Đánh giá mới | Quản lý đào tạo |
 | Nhu cầu quá 24 giờ chưa gọi (08:00, gom 1 email) | Sale phụ trách; chưa có thì sale + quản lý |
 | Buổi đã qua chưa điểm danh (08:00) | Người dạy buổi đó |
 | Gói còn ≤ 2 buổi / hết buổi (08:00, báo lại khi số buổi đổi) | Người chốt gói; chưa có thì quản lý |
@@ -211,7 +212,7 @@ Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thôn
 
 ### Đối soát ngân hàng (SePay)
 
-SePay (gói miễn phí) theo dõi tài khoản nhận học phí và gọi webhook `POST /api/sepay` mỗi khoản tiền vào. Web chuyển nguyên khoá trong header `Authorization: Apikey …` và nội dung sang hàm `sepay_receive`; database so khoá với Supabase Vault, lưu giao dịch (không trùng theo mã giao dịch SePay) và tìm offer đang mở có **mã chuyển khoản** trong nội dung (không phân biệt hoa thường, dấu cách, gạch). Đủ số cần chuyển → offer sang *đã báo chuyển* + ghi chú "Ngân hàng đã nhận … — bấm Xác nhận tiền" (email cho người xác nhận nếu bật); thiếu → ghi "mới nhận x / y đ". **Không tự tạo học viên**: Team Leader / quản lý vẫn bấm Xác nhận tiền.
+SePay (gói miễn phí) theo dõi tài khoản nhận học phí và gọi webhook `POST /api/sepay` mỗi khoản tiền vào. Web chuyển nguyên khoá trong header `Authorization: Apikey …` và nội dung sang hàm `sepay_receive`; database so khoá với Supabase Vault, lưu giao dịch (không trùng theo mã giao dịch SePay) và tìm offer đang mở có **mã chuyển khoản** trong nội dung (không phân biệt hoa thường, dấu cách, gạch). Đủ số cần chuyển → offer sang *đã báo chuyển* + ghi chú "Ngân hàng đã nhận … — bấm Xác nhận tiền" (email cho người xác nhận nếu bật); thiếu → ghi "mới nhận x / y đ". **Không tự tạo học viên**: quản lý vẫn bấm Xác nhận tiền.
 
 Cài đặt một lần:
 1. my.sepay.vn → liên kết tài khoản ngân hàng nhận học phí. Một số ngân hàng (ví dụ BIDV) dùng **tài khoản ảo (VA)** như `96247NZ…`: tiền phải chuyển vào VA, không chuyển vào số tài khoản chính — nên ở Cài đặt › Thanh toán điền **số VA** (có chữ cái) để mã VietQR trỏ đúng.
@@ -229,8 +230,8 @@ Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 
-- **Chốt tháng** (Tài chính › Chia tiền tháng, chỉ Team Leader): tính lại cả tháng, khoá số (`split_months`) và lập bảng phải trả (`split_payouts`) — mỗi người một dòng gộp phần dạy, chốt, cổ đông, trợ giảng, điều chỉnh tháng trước; mỗi quỹ một dòng.
-- **Chi trả**: đánh dấu đã trả kèm ảnh chuyển khoản. Sau khi chốt chỉ Team Leader sửa số, bắt buộc lý do, ghi `split_audit` (ai, lúc nào, số cũ, số mới). Khoản đã trả mà sửa thì chênh lệch thành điều chỉnh tháng sau (`split_adjustments`).
+- **Chốt tháng** (Tài chính › Chia tiền tháng, chỉ quản lý đào tạo): tính lại cả tháng, khoá số (`split_months`) và lập bảng phải trả (`split_payouts`) — mỗi người một dòng gộp phần dạy, chốt, cổ đông, trợ giảng, điều chỉnh tháng trước; mỗi quỹ một dòng.
+- **Chi trả**: đánh dấu đã trả kèm ảnh chuyển khoản. Sau khi chốt chỉ quản lý đào tạo sửa số, bắt buộc lý do, ghi `split_audit` (ai, lúc nào, số cũ, số mới). Khoản đã trả mà sửa thì chênh lệch thành điều chỉnh tháng sau (`split_adjustments`).
 - **Các quỹ**: số dư = phần vào từ bút toán chia − khoản chi (`fund_expenses`, có loại, ngày, ghi chú, ảnh chứng từ). Quảng cáo chi từ quỹ dự phòng; tiền sân / bóng lớp đặc thù chi từ quỹ vận hành (database chặn sai quỹ).
 - **Trợ giảng** (ngoài 6 phần): cơ chế theo lớp (tiền / buổi, tiền / tháng), học viên đã trả, đã chuyển cho trợ giảng + ảnh.
 - Ảnh lưu ở kho riêng tư `chung-tu` của Supabase Storage, xem qua đường dẫn ký tạm 1 giờ.
@@ -238,8 +239,8 @@ Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 
 ### Báo cáo và thống kê
 
-- **Báo cáo lãi / lỗ** (Team Leader, quản lý, cổ đông): theo buổi đã dạy — doanh thu đã dạy − coach − sale = phần trung tâm giữ; lãi / lỗ = cổ đông nhận + quỹ tăng thêm (vào − chi quỹ) + (học viên trả trợ giảng − phải trả trợ giảng). Số lấy qua hàm `split_summary` nên quản lý / cổ đông không thấy học phí từng học viên.
-- **Thống kê** (Team Leader): Doanh thu, Tuyển sinh (phễu, nguồn, theo người chốt), Học viên (mới, chuyên cần, học tiếp, DUPR), Hiệu suất coach (buổi, dạy thay, lượt học viên, doanh thu, phần coach).
+- **Báo cáo lãi / lỗ** (quản lý, cổ đông): theo buổi đã dạy — doanh thu đã dạy − coach − sale = phần trung tâm giữ; lãi / lỗ = cổ đông nhận + quỹ tăng thêm (vào − chi quỹ) + (học viên trả trợ giảng − phải trả trợ giảng). Số lấy qua hàm `split_summary` nên quản lý / cổ đông không thấy học phí từng học viên.
+- **Thống kê** (quản lý đào tạo): Doanh thu, Tuyển sinh (phễu, nguồn, theo người chốt), Học viên (mới, chuyên cần, học tiếp, DUPR), Hiệu suất coach (buổi, dạy thay, lượt học viên, doanh thu, phần coach).
 - **Thu nhập của tôi** (coach, sale, trợ giảng): phần dạy, phần chốt, trợ giảng của tháng (tạm tính tới khi chốt) và lịch sử chi trả. **Phần của tôi** (cổ đông): phần cổ đông theo tháng; cần gắn tài khoản cho cổ đông ở Cài đặt › Tỉ lệ chia & cổ đông.
 - Tab "Lương & hoa hồng" cũ trong Sổ thu chi đã bỏ: hoa hồng theo % offer được thay bằng 10% theo buổi cho người chốt.
 
@@ -249,13 +250,13 @@ Web này và NexusZone Play (repo `pickleball-manager`) dùng hai database riên
 
 | Luồng | Cách chạy |
 |---|---|
-| **Gắn tài khoản học viên** | Trang học viên → thẻ *Tài khoản NexusZone* → **Tạo mã liên kết** (Team Leader / quản lý; mã `NZA-XXXX-XXXX`, dùng một lần, hết hạn 14 ngày). Học viên mở Play → Lớp học → NexusZone Academy → nhập mã. |
+| **Gắn tài khoản học viên** | Trang học viên → thẻ *Tài khoản NexusZone* → **Tạo mã liên kết** (quản lý; mã `NZA-XXXX-XXXX`, dùng một lần, hết hạn 14 ngày). Học viên mở Play → Lớp học → NexusZone Academy → nhập mã. |
 | **Lịch học sang Play** | Khi học viên mở mục NexusZone Academy trong Play, máy chủ NexusZone đọc buổi học 45 ngày tới (giờ, lớp, sân, coach, trạng thái) và số buổi còn lại của từng gói. Không có học phí, SĐT, ghi chú. Dời / huỷ buổi ở đây thì Play thấy ngay lần mở sau. |
 | **DUPR về Academy** | Lúc liên kết và mỗi khi người chơi đổi DUPR trên Play, DUPR mới ghi vào học viên (*DUPR hiện tại*; *DUPR đầu vào* nếu còn trống) — dùng cho thống kê DUPR tăng. |
 | **Nhu cầu từ Play** | Người chơi bấm *Đăng ký học* trong Play (đồng ý chia sẻ tên, SĐT, DUPR) → nhu cầu vào Tuyển sinh với nguồn **NexusZone Play**. |
 
 - Máy chủ NexusZone gọi các hàm `nz_centers`, `nz_redeem_link`, `nz_player_overview`, `nz_set_dupr`, `nz_unlink`, `nz_submit_lead` bằng khoá máy chủ của project Supabase này, đặt ở Render (`COACH_WEB_SUPABASE_URL`, `COACH_WEB_SERVICE_KEY` — đã có từ trước cho NexusZone Admin). Người đăng nhập web này hay khách đều không gọi được các hàm đó.
-- Huỷ liên kết: ở thẻ *Tài khoản NexusZone* (Team Leader / quản lý) hoặc học viên tự huỷ trong Play.
+- Huỷ liên kết: ở thẻ *Tài khoản NexusZone* (quản lý) hoặc học viên tự huỷ trong Play.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/nexuszone_link_test.sql` (Postgres thử cần role `service_role`).
 
 ## Tên miền và trang NexusZone Academy

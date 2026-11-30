@@ -54,7 +54,7 @@ export async function redeemLink(_p: State, f: FormData): Promise<State> {
 export async function studentSignOut() {
   const db = await serverClient();
   await db.auth.signOut();
-  redirect("/hoc-vien/dang-nhap");
+  redirect("/");
 }
 
 /** Học viên tự điểm danh có mặt bằng mã QR của buổi. */

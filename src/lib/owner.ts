@@ -4,10 +4,10 @@ import { requireSession, type Session } from "@/lib/auth";
 import type { CoachSettings } from "@/lib/settings";
 import { serverClient } from "@/lib/supabase/server";
 
-/** Chỉ coach (owner) được vào Cài đặt và Nội dung. Sale / trợ giảng về Tổng quan. RLS vẫn chặn ở database. */
+/** Chỉ Quản lý đào tạo (vai trò quản lý toàn quyền, mã "chu") vào Cài đặt và Nội dung. RLS vẫn chặn ở database. */
 export async function requireOwner(): Promise<Session> {
   const session = await requireSession();
-  if (!session.roles.includes("chu")) redirect(`${session.base}?khong-du-quyen=1`);
+  if (!session.roles.some((r) => r === "chu" || r === "quan-ly")) redirect(`${session.base}?khong-du-quyen=1`);
   return session;
 }
 

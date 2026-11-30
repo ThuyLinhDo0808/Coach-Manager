@@ -21,7 +21,7 @@ export default async function ThongBaoPage() {
       <section className="card mt-4">
         <h2 className="h2">Email gần đây</h2>
         <p className="mb-2 text-[13px] text-muted">
-          Email gửi tự động qua Resend từ database: nhu cầu mới → sale, học viên báo đã chuyển khoản → Team Leader và quản lý, học viên báo nghỉ → người dạy, nhắc lịch học → học viên. Chỉ gửi những mục bật kênh Email ở trên.
+          Email gửi tự động qua Resend từ database: nhu cầu mới → sale, học viên báo đã chuyển khoản → quản lý, học viên báo nghỉ → người dạy, nhắc lịch học → học viên. Chỉ gửi những mục bật kênh Email ở trên.
         </p>
         {notConfigured && (
           <p className="mb-2 rounded-[12px] bg-warnbg px-3 py-2 text-[13px] text-warn">

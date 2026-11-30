@@ -99,7 +99,7 @@ export async function extendOffer(f: FormData) {
   revalidateZones();
 }
 
-/** Team Leader / quản lý đào tạo xác nhận đã nhận tiền: ghi sổ thu, tạo học viên, ghi danh lớp. */
+/** quản lý đào tạo xác nhận đã nhận tiền: ghi sổ thu, tạo học viên, ghi danh lớp. */
 export async function confirmOffer(f: FormData) {
   await requirePerm("xac-nhan-tien");
   const db = await serverClient();

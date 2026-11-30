@@ -32,6 +32,12 @@ export type MemberRow = {
   roles: Role[];
   display_name: string | null;
   email: string | null;
+  /** Tài khoản NexusZone đăng nhập (null: thành viên cũ chưa đăng nhập bằng NexusZone). */
+  nz_user_id: string | null;
+  /** Tên đăng nhập NexusZone (bảng staff_accounts), nếu có. */
+  username?: string | null;
+  /** Tài khoản do trung tâm tạo: gỡ khỏi đội thì xoá / khoá luôn. */
+  created_by_academy?: boolean;
   commission_pct: number;
   wage_per_session: number;
   created_at: string;
@@ -40,7 +46,11 @@ export type MemberRow = {
 export type InviteRole = Exclude<MemberRole, "owner">;
 export type InviteRow = {
   id: string;
-  email: string;
+  /** Lời mời cũ theo email; lời mời mới theo tài khoản NexusZone (nz_user_id), email trống. */
+  email: string | null;
+  nz_user_id: string | null;
+  username?: string | null;
+  created_by_academy?: boolean;
   role: InviteRole;
   roles: Role[];
   display_name: string | null;
@@ -67,7 +77,7 @@ export const SETTINGS_MENU = [
   { slug: "san", label: "Sân dạy", icon: "map", color: "teal", desc: "Nơi dạy, địa chỉ và bảng giá thuê theo khung giờ" },
   { slug: "mau-khoa", label: "Gói buổi", icon: "book", color: "indigo", desc: "Các gói học viên chọn khi đăng ký: số buổi, học phí, giáo trình" },
   { slug: "quy-dinh", label: "Quy định lớp học", icon: "file", color: "amber", desc: "Báo nghỉ, trừ buổi, học bù, hoàn phí và học thử — áp dụng cho mọi lớp" },
-  { slug: "ti-le", label: "Tỉ lệ chia & cổ đông", icon: "chart", color: "emerald", desc: "Cách chia học phí mỗi buổi đã dạy; chỉ Team Leader sửa" },
+  { slug: "ti-le", label: "Tỉ lệ chia & cổ đông", icon: "chart", color: "emerald", desc: "Cách chia học phí mỗi buổi đã dạy; chỉ quản lý đào tạo sửa" },
   { slug: "nhan-tien", label: "Thanh toán", icon: "wallet", color: "emerald", desc: "Tài khoản nhận học phí, cách thu tiền và đặt cọc" },
   { slug: "thanh-vien", label: "Phân quyền", icon: "team", color: "violet", desc: "Thành viên trong đội, vai trò và quyền của từng người" },
   { slug: "mau-tin", label: "Mẫu tin nhắn", icon: "chat", color: "cyan", desc: "Tin nhắn soạn sẵn để gửi học viên qua Zalo" },

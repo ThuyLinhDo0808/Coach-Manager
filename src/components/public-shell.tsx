@@ -50,8 +50,8 @@ export function PublicShell({
       <header className="pub-top">
         <Logo name={coach.display_name} url={coach.avatar_url} />
         <div className="flex items-center gap-2.5">
-          <Link href="/hoc-vien" prefetch={false} className="btn sm ghost" title="Lịch học, số buổi còn lại, nhận xét của coach">
-            <Icon name="users" /> Khu học viên
+          <Link href="/dang-nhap" prefetch={false} className="btn sm ghost" title="Học viên, coach và đội ngũ trung tâm">
+            <Icon name="users" /> Đăng nhập
           </Link>
           <div className="hide-m flex items-center gap-2.5">
             {zalo && (
@@ -122,7 +122,12 @@ export function PublicShell({
       </div>
       <footer className="mx-auto flex max-w-[1200px] flex-col items-center gap-1 px-4 pb-28 text-center text-[13px] text-faint md:flex-row md:justify-between md:px-8 md:pb-8 md:text-left">
         <span>© {new Date().getFullYear()} {coach.display_name}{coach.tagline ? ` · ${coach.tagline}` : ""}</span>
-        {coach.area && <span>{coach.area}</span>}
+        <span className="flex items-center gap-3">
+          {coach.area && <span>{coach.area}</span>}
+          <Link href="/dang-nhap" prefetch={false} className="underline underline-offset-2 hover:text-ink">
+            Đăng nhập
+          </Link>
+        </span>
       </footer>
       <StickyCta zalo={zalo} />
     </div>

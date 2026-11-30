@@ -14,7 +14,7 @@ export function SepayCard({ webhookUrl, txs }: { webhookUrl: string; txs: BankTx
         <span className={`pill ${txs.length ? "good" : "n"}`}>{txs.length ? "Đã nhận giao dịch" : "Chưa có giao dịch"}</span>
       </div>
       <p className="mb-3 text-[13px] text-muted">
-        Tiền vào tài khoản nhận học phí có nội dung chứa mã offer (ví dụ CTM 7K2QX9) thì offer tự chuyển sang “đã báo chuyển” và ghi “Ngân hàng đã nhận”. Team Leader / quản lý vẫn bấm Xác nhận tiền.
+        Tiền vào tài khoản nhận học phí có nội dung chứa mã offer (ví dụ CTM 7K2QX9) thì offer tự chuyển sang “đã báo chuyển” và ghi “Ngân hàng đã nhận”. quản lý vẫn bấm Xác nhận tiền.
       </p>
       <ol className="mb-3 grid gap-1.5 pl-5 text-[13px]" style={{ listStyle: "decimal" }}>
         <li>my.sepay.vn → Ngân hàng: liên kết tài khoản nhận học phí (đúng số tài khoản ở trên).</li>

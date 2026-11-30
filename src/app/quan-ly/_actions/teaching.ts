@@ -324,7 +324,7 @@ export async function updateEnrollment(f: FormData) {
   if (closer) {
     const { data: m } = await db.from("coach_members").select("roles").eq("coach_id", coachId).eq("user_id", closer).maybeSingle();
     const roles: string[] = m?.roles ?? [];
-    if (!roles.some((r) => r === "chu" || r === "quan-ly" || r === "sale")) throw new Error("Người chốt phải là sale, quản lý hoặc Team Leader.");
+    if (!roles.some((r) => r === "chu" || r === "quan-ly" || r === "sale")) throw new Error("Người chốt phải là sale hoặc quản lý.");
   }
   const { error } = await db
     .from("enrollments")
@@ -446,13 +446,13 @@ export async function closeLead(f: FormData) {
 }
 
 // ---------------------------------------------------------------- liên kết NexusZone Play
-/** Tạo mã liên kết cho học viên (Team Leader / quản lý đào tạo; database kiểm tra lại quyền). */
+/** Tạo mã liên kết cho học viên (quản lý đào tạo; database kiểm tra lại quyền). */
 export async function createNzLinkCode(_p: { code?: string; error?: string } | null, f: FormData): Promise<{ code?: string; error?: string }> {
   const { db } = await ctx("hoc-vien-sua");
   const { data, error } = await db.rpc("create_nz_link_code", { p_student: str(f, "student_id") });
   if (error) {
     console.error("createNzLinkCode", error);
-    return { error: error.message.includes("not_allowed") ? "Chỉ Team Leader hoặc quản lý tạo được mã." : "Chưa tạo được mã. Bạn đã chạy migration kết nối NexusZone chưa?" };
+    return { error: error.message.includes("not_allowed") ? "Chỉ quản lý tạo được mã." : "Chưa tạo được mã. Bạn đã chạy migration kết nối NexusZone chưa?" };
   }
   return { code: String(data) };
 }
@@ -467,7 +467,7 @@ export async function clearNzLink(f: FormData) {
 // ---------------------------------------------------------------- học bù, dời buổi do mưa
 /** Câu báo lỗi học bù / dời buổi từ mã lỗi database. */
 function makeupError(message: string, detail?: string): string {
-  if (message.includes("not_allowed")) return "Chỉ Team Leader hoặc quản lý đào tạo xếp được học bù.";
+  if (message.includes("not_allowed")) return "Chỉ quản lý đào tạo xếp được học bù.";
   if (message.includes("no_makeup")) return "Quy định lớp học đang đặt 0 buổi bù (không cho học bù). Sửa ở Cài đặt › Quy định lớp học.";
   if (message.includes("makeup_limit")) return `Gói này đã dùng hết ${detail ?? ""} buổi bù theo Quy định lớp học.`.replace("  ", " ");
   if (message.includes("too_late")) return `Quá hạn học bù (trong ${detail ?? ""} ngày sau buổi cuối của lớp).`.replace("  ", " ");
@@ -528,7 +528,7 @@ export async function recordTrialFee(f: FormData) {
   if (error) {
     const m = error.message;
     throw new Error(
-      m.includes("already_paid") ? "Buổi này đã ghi phí học thử rồi." : m.includes("no_fee") ? "Chưa đặt phí học thử ở Cài đặt › Quy định lớp học." : m.includes("not_allowed") ? "Chỉ sale, quản lý hoặc Team Leader ghi được." : "Chưa ghi được. Bạn đã chạy migration 20261203000000_logic_fixes.sql chưa?",
+      m.includes("already_paid") ? "Buổi này đã ghi phí học thử rồi." : m.includes("no_fee") ? "Chưa đặt phí học thử ở Cài đặt › Quy định lớp học." : m.includes("not_allowed") ? "Chỉ sale hoặc quản lý ghi được." : "Chưa ghi được. Bạn đã chạy migration 20261203000000_logic_fixes.sql chưa?",
     );
   }
   refresh();
@@ -540,7 +540,7 @@ export async function refundEnrollment(_p: FormState, f: FormData): Promise<Form
   const { db } = await ctx("hoc-vien-sua");
   const { data, error } = await db.rpc("refund_enrollment", { p_enrollment: str(f, "enrollment_id"), p_note: opt(f, "note", 150) });
   if (error) {
-    if (error.message.includes("not_allowed")) return { message: "Chỉ Team Leader hoặc quản lý đào tạo hoàn phí được." };
+    if (error.message.includes("not_allowed")) return { message: "Chỉ quản lý đào tạo hoàn phí được." };
     if (error.message.includes("refund_not_allowed")) return { message: "Đăng ký này không đủ điều kiện hoàn phí theo Quy định lớp học." };
     console.error("refundEnrollment", error);
     return { message: "Chưa hoàn phí được. Bạn đã chạy migration 20261203000000_logic_fixes.sql chưa?" };

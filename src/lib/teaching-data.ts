@@ -78,7 +78,7 @@ export async function teachingDb(coachId: string) {
 /**
  * Dữ liệu dạy học theo phiên. Ở khu Coach, chỉ lấy phần người này dạy / được phân
  * (lớp mình là coach chính, trợ giảng hoặc có buổi đứng lớp; học viên của các lớp đó) —
- * kể cả khi họ là Team Leader và database cho đọc hết.
+ * kể cả khi họ là quản lý và database cho đọc hết.
  */
 export type TeachingDb = Awaited<ReturnType<typeof teachingDb>>;
 

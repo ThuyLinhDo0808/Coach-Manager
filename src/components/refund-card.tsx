@@ -12,7 +12,7 @@ const REASON: Record<string, string> = {
   not_active: "Đăng ký không còn đang học.",
 };
 
-/** Hoàn phí theo Quy định lớp học: hiện số được hoàn và nút xác nhận (Team Leader / quản lý đào tạo). */
+/** Hoàn phí theo Quy định lớp học: hiện số được hoàn và nút xác nhận (quản lý đào tạo). */
 export function RefundCard({ enrollmentId, classTitle, quote, afterSessions, pct }: { enrollmentId: string; classTitle: string; quote: RefundQuote; afterSessions: number; pct: number }) {
   return (
     <details className="card">

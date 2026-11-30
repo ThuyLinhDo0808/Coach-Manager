@@ -1,90 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { inviteMember, removeMember, saveMember, savePermissions } from "@/app/quan-ly/cai-dat/actions";
-import { ConfirmButton, CopyButton, SaveBar, useSave } from "@/components/form-kit";
-import { RolePicker } from "@/components/settings/role-picker";
-import { Field, Notice, RadioCard, Switch } from "@/components/ui-kit";
+import { savePermissions } from "@/app/quan-ly/cai-dat/actions";
+import { SaveBar, useSave } from "@/components/form-kit";
+import { Notice, RadioCard, Switch } from "@/components/ui-kit";
 import { ROLES, permsFor, type Role } from "@/lib/permissions";
 import type { LeadAssignSettings, PermissionsSettings } from "@/lib/settings";
-import type { MemberRow } from "@/lib/settings-types";
-import { ROLE_LABEL } from "@/lib/types";
-
-const BASE = "/quan-ly/cai-dat/thanh-vien";
-
-export function MemberForm({ member, isSelf }: { member: MemberRow; isSelf: boolean }) {
-  const [v, setV] = useState({ user_id: member.user_id, display_name: member.display_name ?? "", roles: member.roles });
-  const save = useSave(saveMember, v);
-  const name = member.display_name ?? member.email ?? ROLE_LABEL[member.role];
-  return (
-    <div className="card" id="sua">
-      <form onSubmit={save.onSubmit} noValidate>
-        <h2 className="h2">
-          <span className="min-w-0 truncate">Sửa thành viên: {name}</span>
-        </h2>
-        <div className="grid gap-3.5 md:grid-cols-2">
-          <Field label="Tên hiển thị" error={save.err("display_name")}>
-            <input className="input" maxLength={60} value={v.display_name} onChange={(e) => setV({ ...v, display_name: e.target.value })} />
-          </Field>
-          <div className="field md:col-span-2">
-            <span className="label">Vai trò (chọn nhiều)</span>
-            <RolePicker value={v.roles} onChange={(roles) => setV({ ...v, roles })} locked={isSelf ? ["chu"] : []} />
-            {isSelf && <span className="text-xs text-faint">Bạn không tự bỏ vai trò Team Leader của mình.</span>}
-            {save.err("roles") && <span className="err">{save.err("roles")}</span>}
-          </div>
-        </div>
-        <div className="mt-3.5">
-          <SaveBar save={save}>
-            <Link href={BASE} scroll={false} className="btn ghost">
-              Đóng
-            </Link>
-          </SaveBar>
-        </div>
-      </form>
-      {!isSelf && (
-        <form action={removeMember} className="divide-row mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-3.5">
-          <input type="hidden" name="user_id" value={member.user_id} />
-          <span className="min-w-0 text-[13px] text-faint">Gỡ khỏi đội: người này không vào khu quản lý được nữa. Tài khoản đăng nhập của họ không bị xoá.</span>
-          <ConfirmButton message={`Gỡ ${name} khỏi đội?`}>Gỡ khỏi đội</ConfirmButton>
-        </form>
-      )}
-    </div>
-  );
-}
-
-export function InviteForm() {
-  const [v, setV] = useState({ email: "", roles: ["sale"] as Role[], display_name: "" });
-  const save = useSave(inviteMember, v);
-  return (
-    <div className="card" id="moi">
-      <form onSubmit={save.onSubmit} noValidate>
-        <h2 className="h2">Mời thành viên</h2>
-        <div className="grid gap-3.5 md:grid-cols-3">
-          <Field label="Email" error={save.err("email")}>
-            <input className="input" type="email" inputMode="email" autoComplete="off" maxLength={200} placeholder="ten@email.com" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} />
-          </Field>
-          <Field label="Tên hiển thị" error={save.err("display_name")}>
-            <input className="input" maxLength={60} placeholder="Ví dụ: Hạnh" value={v.display_name} onChange={(e) => setV({ ...v, display_name: e.target.value })} />
-          </Field>
-          <div className="field md:col-span-3">
-            <span className="label">Vai trò (chọn nhiều)</span>
-            <RolePicker value={v.roles} onChange={(roles) => setV({ ...v, roles })} exclude={["chu"]} />
-            {save.err("roles") && <span className="err">{save.err("roles")}</span>}
-          </div>
-        </div>
-        <div className="mt-3.5">
-          <SaveBar save={save} label="Ghi lời mời">
-            <CopyButton label="Sao chép link tạo mật khẩu" text={() => `${window.location.origin}/tham-gia`} />
-          </SaveBar>
-        </div>
-      </form>
-      <p className="mt-2.5 text-xs text-faint">
-        Web không tự gửi email. Sau khi ghi lời mời, bạn sao chép link tạo mật khẩu và gửi cho người được mời; họ đăng ký bằng đúng email này là vào đội.
-      </p>
-    </div>
-  );
-}
 
 const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Tổng quan hôm nay", perms: ["tong-quan"] },

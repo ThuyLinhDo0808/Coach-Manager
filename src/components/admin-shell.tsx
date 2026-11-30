@@ -9,7 +9,8 @@ import { zoneOf } from "@/lib/permissions";
 export function AdminShell({ session, newLeads, children }: { session: Session; newLeads: number; children: React.ReactNode }) {
   const { coach } = session;
   const { perms, zone, base } = session;
-  const zones = session.zones.map(zoneOf).map(({ value, label, href }) => ({ value, label, href }));
+  const zones: { value: string; label: string; href: string }[] = session.zones.map(zoneOf).map(({ value, label, href }) => ({ value, label, href }));
+  if (session.student) zones.push({ value: "hoc-vien", label: "Học viên", href: "/hoc-vien" });
   const title = zone === "coach" ? "Khu coach" : "Khu quản lý";
   return (
     <div className="app">
