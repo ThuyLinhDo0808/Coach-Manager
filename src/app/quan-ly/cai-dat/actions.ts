@@ -8,8 +8,6 @@ import { fieldErrors } from "@/lib/lead-schema";
 import { requireOwner, saveSettings } from "@/lib/owner";
 import {
   courseSchema,
-  notifySchema,
-  payoutSchema,
   permissionsSchema,
   profileSchema,
   rulesSchema,
@@ -17,7 +15,7 @@ import {
   templateSchema,
   venueSchema,
 } from "@/lib/settings-schema";
-import { bankName, type FormState } from "@/lib/settings-types";
+import type { FormState } from "@/lib/settings-types";
 import { uniqueSlug } from "@/lib/slug";
 import { serverClient } from "@/lib/supabase/server";
 
@@ -38,7 +36,10 @@ export async function saveProfile(_prev: FormState, payload: unknown): Promise<F
   if (!parsed.success) return invalid(parsed.error);
 
   const supabase = await serverClient();
-  const { data, error } = await supabase.from("coaches").update(parsed.data).eq("id", session.coach.id).select("id");
+  // Tên, logo, câu giới thiệu ngắn, khu vực do Admin NexusZone đặt: không gửi lên (database cũng chặn).
+  const { display_name: _n, avatar_url: _a, tagline: _t, area: _r, ...rest } = parsed.data;
+  void _n; void _a; void _t; void _r;
+  const { data, error } = await supabase.from("coaches").update(rest).eq("id", session.coach.id).select("id");
   if (error || !data.length) return failed("saveProfile", error);
   refresh();
   return SAVED;
@@ -122,19 +123,8 @@ export async function saveRules(_prev: FormState, payload: unknown): Promise<For
   return SAVED;
 }
 
-export async function savePayout(_prev: FormState, payload: unknown): Promise<FormState> {
-  const session = await requireOwner();
-  const parsed = payoutSchema.safeParse(payload);
-  if (!parsed.success) return invalid(parsed.error);
-  const { accept_cash, require_proof, ...bank } = parsed.data;
-  const ok = await saveSettings(session.coach.id, {
-    payout: { ...bank, bank_name: bankName(bank.bank_bin) },
-    collect: { accept_cash, require_proof },
-  });
-  if (!ok) return failed("savePayout", null);
-  revalidateZones();
-  return SAVED;
-}
+// Tài khoản nhận tiền, email thông báo, tỉ lệ chia và thông tin trung tâm (tên, logo, câu giới thiệu ngắn, khu vực): chỉ Admin
+// NexusZone sửa (phần mềm NexusZone Admin → hàm nz_center_*); database chặn web sửa (20261210000000_admin_only_settings.sql).
 
 export async function savePermissions(_prev: FormState, payload: unknown): Promise<FormState> {
   const session = await requireOwner();
@@ -142,15 +132,6 @@ export async function savePermissions(_prev: FormState, payload: unknown): Promi
   if (!parsed.success) return invalid(parsed.error);
   if (!(await saveSettings(session.coach.id, parsed.data))) return failed("savePermissions", null);
   revalidateZones();
-  return SAVED;
-}
-
-export async function saveNotify(_prev: FormState, payload: unknown): Promise<FormState> {
-  const session = await requireOwner();
-  const parsed = notifySchema.safeParse(payload);
-  if (!parsed.success) return invalid(parsed.error);
-  if (!(await saveSettings(session.coach.id, { notify: parsed.data }))) return failed("saveNotify", null);
-  revalidatePath(BASE, "layout");
   return SAVED;
 }
 

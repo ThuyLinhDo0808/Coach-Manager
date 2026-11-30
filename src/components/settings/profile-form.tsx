@@ -88,28 +88,24 @@ export function ProfileForm({ coach }: { coach: Coach }) {
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="grid min-w-0 gap-4 *:min-w-0">
             <div className="card">
-              <SectionHead icon="users" color="blue" title="Thông tin trung tâm" caption="Hiện trên thẻ trung tâm, thanh đầu trang và tiêu đề tab trình duyệt." />
-              <div className="mb-4">
-                <ImageUpload kind="avatar" shape="round" label="Logo trung tâm" hint="Ảnh vuông, nền trơn. Ảnh được nén tự động." value={v.avatar_url} onChange={(u) => set("avatar_url", u)} />
-                {save.err("avatar_url") && <div className="err mt-1">{save.err("avatar_url")}</div>}
+              <SectionHead icon="users" color="blue" title="Thông tin trung tâm" caption="Do Admin NexusZone đặt trong phần mềm NexusZone Admin. Cần đổi thì nhắn Admin." />
+              <div className="flex items-center gap-3.5">
+                <Avatar name={coach.display_name} url={coach.avatar_url} size={64} />
+                <div className="min-w-0">
+                  <b className="block truncate text-[17px]">{coach.display_name}</b>
+                  {coach.tagline && <span className="block text-[13px] text-muted">{coach.tagline}</span>}
+                </div>
               </div>
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Tên trung tâm" error={save.err("display_name")}>
-                  <input className="input" maxLength={60} {...txt("display_name")} />
-                </Field>
-                <Field label="Địa chỉ trang">
-                  <span className="input flex items-center bg-page text-muted">
-                    <span className="text-faint">/</span>
-                    <span className="truncate">{coach.slug}</span>
-                  </span>
-                </Field>
-                <Field label="Câu giới thiệu ngắn" className="md:col-span-2" error={save.err("tagline")}>
-                  <input className="input" maxLength={120} placeholder="Ví dụ: Trung tâm đào tạo pickleball cho người mới và người muốn nâng trình" {...txt("tagline")} />
-                </Field>
-                <Field label="Khu vực" error={save.err("area")}>
-                  <input className="input" maxLength={80} placeholder="Ví dụ: Cầu Giấy, Hà Nội" {...txt("area")} />
-                </Field>
-              </div>
+              <dl className="mt-4 grid gap-3 text-[13px] sm:grid-cols-2">
+                <div>
+                  <dt className="text-faint">Khu vực</dt>
+                  <dd className="font-semibold">{coach.area || "—"}</dd>
+                </div>
+                <div>
+                  <dt className="text-faint">Mã trung tâm (nội bộ, dùng để nối hệ thống)</dt>
+                  <dd className="font-semibold">{coach.slug}</dd>
+                </div>
+              </dl>
             </div>
 
             <div className="card">

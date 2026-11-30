@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { saveNotify } from "@/app/quan-ly/cai-dat/actions";
-import { SaveAct, SaveBar, SaveError, useSave } from "@/components/form-kit";
 import { SettingsShell } from "@/components/settings/shell";
 import { Notice, Switch } from "@/components/ui-kit";
 import { NOTIFY_CHANNELS, NOTIFY_EVENTS, type NotifyChannel, type NotifyEventKey, type NotifySettings } from "@/lib/settings";
@@ -11,17 +9,16 @@ const timeInput = "input num flex-1 text-center";
 
 export function NotifyForm({ notify }: { notify: NotifySettings }) {
   const [v, setV] = useState(notify);
-  const save = useSave(saveNotify, v);
   const tick = (event: NotifyEventKey, channel: NotifyChannel, on: boolean) =>
     setV((p) => ({ ...p, events: { ...p.events, [event]: { ...p.events[event], [channel]: on } } }));
   const quiet = (patch: Partial<NotifySettings["quiet"]>) => setV((p) => ({ ...p, quiet: { ...p.quiet, ...patch } }));
   const digest = (patch: Partial<NotifySettings["digest"]>) => setV((p) => ({ ...p, digest: { ...p.digest, ...patch } }));
 
   return (
-    <form onSubmit={save.onSubmit} noValidate>
-      <SettingsShell on="thong-bao" act={<SaveAct save={save} />}>
-        <SaveError save={save} />
-        <Notice>Hiện web mới lưu lựa chọn của bạn. Việc gửi thông báo qua chuông, email và Zalo chưa hoạt động.</Notice>
+    <form onSubmit={(e) => e.preventDefault()} noValidate>
+      <SettingsShell on="thong-bao">
+        <Notice>Mục này chỉ xem. Admin NexusZone sửa trong phần mềm NexusZone Admin — cần thay đổi thì nhắn Admin.</Notice>
+        <fieldset disabled className="m-0 grid min-w-0 gap-4 border-0 p-0">
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="card min-w-0">
             <h2 className="h2">Báo cho tôi</h2>
@@ -71,7 +68,6 @@ export function NotifyForm({ notify }: { notify: NotifySettings }) {
                 <span className="text-faint">đến</span>
                 <input type="time" className={timeInput} value={v.quiet.to} disabled={!v.quiet.on} onChange={(e) => quiet({ to: e.target.value })} aria-label="Yên lặng đến" />
               </div>
-              {save.err("quiet") && <div className="err mt-1.5">{save.err("quiet")}</div>}
               <div className="mt-2 text-xs text-faint">Thông báo trong giờ yên lặng sẽ gộp vào bản tóm tắt sáng.</div>
             </div>
 
@@ -84,7 +80,6 @@ export function NotifyForm({ notify }: { notify: NotifySettings }) {
               <div className="mt-2.5 flex">
                 <input type="time" className={timeInput} value={v.digest.at} disabled={!v.digest.on} onChange={(e) => digest({ at: e.target.value })} aria-label="Giờ gửi tóm tắt" />
               </div>
-              {save.err("digest") && <div className="err mt-1.5">{save.err("digest")}</div>}
               <div className="mt-3 rounded-[18px] bg-[#e8eef9] p-3">
                 <div className="rounded-[16px_16px_16px_4px] bg-white px-3.5 py-2.5 text-[13px] leading-normal">
                   <span className="text-faint">Ví dụ: </span>Hôm nay: <b>3 buổi</b> (07:00, 17:30, 19:00) · <b>2 nhu cầu</b> chờ gọi · <b>1 ảnh</b> chuyển khoản chờ xác nhận.
@@ -93,7 +88,7 @@ export function NotifyForm({ notify }: { notify: NotifySettings }) {
             </div>
           </div>
         </div>
-        <SaveBar save={save} />
+        </fieldset>
       </SettingsShell>
     </form>
   );
