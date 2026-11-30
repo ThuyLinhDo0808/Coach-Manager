@@ -33,7 +33,7 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) {
     const url = request.nextUrl.clone();
-    url.pathname = student ? "/hoc-vien/dang-nhap" : "/dang-nhap";
+    url.pathname = "/dang-nhap";
     url.search = "";
     // Khu học viên: nhớ trang đang mở (ví dụ trang điểm danh QR) để quay lại sau khi đăng nhập.
     if (student && path !== "/hoc-vien") url.searchParams.set("tiep", path + request.nextUrl.search);

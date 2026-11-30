@@ -57,6 +57,7 @@ export default async function ThemPage() {
             {otherZones.map((z) => (
               <Link key={z.value} href={z.href} className="btn navy">Sang khu {z.label}</Link>
             ))}
+            {session.student && <Link href="/hoc-vien" className="btn navy">Sang khu Học viên</Link>}
             <Link href="/" className="btn ghost">Xem trang công khai</Link>
             <form action={signOut}>
               <button className="btn danger">

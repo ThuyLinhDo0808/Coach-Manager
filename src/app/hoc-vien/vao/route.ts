@@ -7,7 +7,7 @@ import { hasSupabase, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
   const fail = (loi: string) => {
-    const res = NextResponse.redirect(new URL(`/hoc-vien/dang-nhap?loi=${loi}`, request.nextUrl.origin));
+    const res = NextResponse.redirect(new URL(`/dang-nhap?loi=${loi}`, request.nextUrl.origin));
     res.cookies.delete({ name: "nz_sso_state", path: "/hoc-vien" });
     return res;
   };
@@ -31,7 +31,8 @@ export async function GET(request: NextRequest) {
     return fail("het-han");
   }
   const next = request.cookies.get("nz_sso_next")?.value ?? "";
-  const target = next.startsWith("/hoc-vien/") && !next.startsWith("//") ? next : "/hoc-vien";
+  // Không có trang cần quay lại: trang đăng nhập xem tài khoản rồi đưa vào đúng khu (đội ngũ / học viên).
+  const target = next.startsWith("/hoc-vien/") && !next.startsWith("//") ? next : "/dang-nhap";
   const res = NextResponse.redirect(new URL(target, request.nextUrl.origin));
   for (const c of pending) res.cookies.set(c.name, c.value, c.options);
   res.cookies.delete({ name: "nz_sso_state", path: "/hoc-vien" });

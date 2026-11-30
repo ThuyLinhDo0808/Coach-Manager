@@ -16,7 +16,7 @@ export function LoginForm() {
         <input id="password" name="password" type="password" autoComplete="current-password" required className="input" />
       </div>
       {error && <div className="err" role="alert">{error}</div>}
-      <button className="btn primary" style={{ height: 48 }} disabled={pending}>
+      <button className="btn navy" style={{ height: 48 }} disabled={pending}>
         {pending ? "Đang đăng nhập…" : "Đăng nhập"}
       </button>
     </form>

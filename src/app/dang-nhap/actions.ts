@@ -13,7 +13,8 @@ export async function signIn(_prev: string | null, form: FormData): Promise<stri
   const supabase = await serverClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return "Email hoặc mật khẩu chưa đúng.";
-  redirect("/quan-ly");
+  // Trang đăng nhập xem tài khoản rồi đưa vào đúng khu.
+  redirect("/dang-nhap");
 }
 
 export async function signOut() {

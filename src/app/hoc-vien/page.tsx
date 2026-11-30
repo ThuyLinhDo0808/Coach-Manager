@@ -6,6 +6,7 @@ import { Icon, Tile } from "@/components/icon";
 import { LogoMark } from "@/components/public-shell";
 import { youtubeThumb } from "@/components/thumb";
 import { getCoach } from "@/lib/data";
+import { currentAccount } from "@/lib/home";
 import { canReportAbsence, isLateNotice, packageLeft, skillProgress, youtubeId } from "@/lib/portal";
 import { getPortal, requireStudent, type PortalCenter, type PortalSession } from "@/lib/student";
 import { SKILLS } from "@/lib/teaching";
@@ -30,7 +31,7 @@ const PKG: Record<string, [string, string]> = { "dang-hoc": ["Đang học", "war
 export default async function HocVienPage({ searchParams }: { searchParams: Promise<{ tab?: string; tt?: string; "da-gan"?: string }> }) {
   const sp = await searchParams;
   const me = await requireStudent();
-  const [coach, centers] = await Promise.all([getCoach(), getPortal()]);
+  const [coach, centers, acc] = await Promise.all([getCoach(), getPortal(), currentAccount()]);
   const center = centers.find((c) => c.coach_id === sp.tt) ?? centers.find((c) => c.coach_id === coach?.id) ?? centers[0];
   const tab: Tab = TABS.some(([k]) => k === sp.tab) ? (sp.tab as Tab) : "lich";
   const brand = coach?.display_name ?? center?.center_name ?? "Trung tâm pickleball";
@@ -45,6 +46,11 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
             <span className="truncate">{brand}</span>
           </Link>
           <div className="flex items-center gap-2">
+            {acc?.staff && (
+              <Link href="/quan-ly" className="btn sm navy">
+                Khu làm việc
+              </Link>
+            )}
             <Avatar name={center?.student.full_name ?? me.name ?? me.email} size={32} soft />
             <form action={studentSignOut}>
               <button className="btn sm ghost" aria-label="Đăng xuất">

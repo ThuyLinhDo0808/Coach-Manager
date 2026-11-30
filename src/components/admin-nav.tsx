@@ -143,8 +143,8 @@ export function AdminTabs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
   );
 }
 
-/** Chuyển khu cho người có vai trò ở cả hai khu (ví dụ Team Leader kiêm coach). */
-export function ZoneSwitch({ zones, zone }: { zones: { value: Zone; label: string; href: string }[]; zone: Zone }) {
+/** Chuyển khu cho người vào được nhiều khu (ví dụ Team Leader kiêm coach, coach đang học thêm). */
+export function ZoneSwitch({ zones, zone }: { zones: { value: string; label: string; href: string }[]; zone: Zone }) {
   if (zones.length < 2) return null;
   return (
     <div className="seg mb-3 w-full" role="tablist" aria-label="Chọn khu làm việc" style={{ display: "flex" }}>

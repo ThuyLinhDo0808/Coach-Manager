@@ -58,10 +58,10 @@ export type StudentAccount = { userId: string; email: string; nzUserId: string |
 
 /** Tài khoản đang đăng nhập khu học viên. Chưa đăng nhập thì về trang đăng nhập học viên. */
 export const requireStudent = cache(async (): Promise<StudentAccount> => {
-  if (!hasSupabase) redirect("/hoc-vien/dang-nhap");
+  if (!hasSupabase) redirect("/dang-nhap");
   const supabase = await serverClient();
   const { data } = await supabase.auth.getUser();
-  if (!data.user) redirect("/hoc-vien/dang-nhap");
+  if (!data.user) redirect("/dang-nhap");
   const meta = (data.user.app_metadata ?? {}) as { nz_user_id?: unknown };
   const user = (data.user.user_metadata ?? {}) as { name?: unknown };
   return {

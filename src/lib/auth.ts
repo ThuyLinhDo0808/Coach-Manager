@@ -22,6 +22,8 @@ export type Session = {
   /** Các khu người này vào được. */
   zones: Zone[];
   perms: Perm[];
+  /** Đăng nhập bằng tài khoản NexusZone: vào được cả khu học viên (nút chọn khu có "Học viên"). */
+  student: boolean;
   memberName: string | null;
   coach: Coach;
 };
@@ -60,6 +62,7 @@ export const requireSession = cache(async (): Promise<Session> => {
     base: zoneOf(zone).href,
     zones,
     perms: permsFor(roles),
+    student: typeof (auth.user.app_metadata ?? {}).nz_user_id === "string",
     memberName: member.display_name,
     coach: member.coaches as unknown as Coach,
   };
