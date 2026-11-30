@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requirePerm } from "@/lib/auth";
@@ -106,7 +105,6 @@ export async function confirmOffer(f: FormData) {
   const { error } = await db.rpc("confirm_offer", { p_offer: str(f, "id") });
   if (error) throw error;
   revalidateZones();
-  revalidatePath("/lich-san");
 }
 
 export async function addLedgerEntry(_p: FormState, f: FormData): Promise<FormState> {

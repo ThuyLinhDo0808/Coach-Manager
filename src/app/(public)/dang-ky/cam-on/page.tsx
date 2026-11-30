@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { zaloHref } from "@/components/contact-links";
 import { Icon } from "@/components/icon";
 import { Logo } from "@/components/public-shell";
 import { Thumb, youtubeThumb } from "@/components/thumb";
 import { getCoach, getVideos } from "@/lib/data";
+import { ACADEMY_URL } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Đã nhận đăng ký", robots: { index: false } };
 export const revalidate = 60;
@@ -36,9 +36,9 @@ export default async function CamOnPage() {
                 <Icon name="chat" /> Nhắn Zalo để được trả lời ngay
               </a>
             )}
-            <Link href="/" className="btn ghost" style={{ height: 48 }}>
+            <a href={ACADEMY_URL} className="btn ghost" style={{ height: 48 }}>
               Về trang chủ
-            </Link>
+            </a>
           </div>
         </div>
 
@@ -48,18 +48,18 @@ export default async function CamOnPage() {
         {videos.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-3">
             {videos.map((v) => (
-              <Link key={v.id} href="/video" className="card" style={{ padding: 10 }}>
+              <a key={v.id} href={`https://www.youtube.com/watch?v=${v.youtube_id}`} target="_blank" rel="noopener noreferrer" className="card" style={{ padding: 10 }}>
                 <Thumb src={youtubeThumb(v.youtube_id!)} play duration={v.duration_text} />
                 <div className="px-1 pt-2.5 pb-1 font-bold">{v.title}</div>
-              </Link>
+              </a>
             ))}
           </div>
         ) : (
           <div className="card flex flex-wrap items-center justify-between gap-3">
-            <span className="text-muted">Xem các khoá học, đội ngũ coach và kho video bài giảng.</span>
+            <span className="text-muted">Xem các khoá đào tạo, lớp đang tuyển và bài viết của học viện.</span>
             <span className="flex gap-2">
-              <Link href="/khoa-hoc" className="btn sm ghost">Khoá học</Link>
-              <Link href="/video" className="btn sm ghost">Kho video</Link>
+              <a href={`${ACADEMY_URL}/dao-tao`} className="btn sm ghost">Khoá đào tạo</a>
+              <a href={`${ACADEMY_URL}/bai-viet`} className="btn sm ghost">Bài viết</a>
             </span>
           </div>
         )}

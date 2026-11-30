@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ACADEMY_URL } from "@/lib/env";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { coachMeta } from "@/components/coach-card";
@@ -33,7 +34,7 @@ export default async function CoachPage({ params }: { params: Promise<{ slug: st
   return (
     <div className="grid gap-4">
       <section className="card">
-        <Link href="/doi-ngu" className="text-[13px] font-semibold text-faint hover:text-ink">‹ Đội ngũ coach</Link>
+        <a href={`${ACADEMY_URL}/gioi-thieu`} className="text-[13px] font-semibold text-faint hover:text-ink">‹ Đội ngũ coach</a>
         <div className="mt-3 flex flex-col items-center gap-4 text-center md:flex-row md:items-start md:text-left">
           <Avatar name={t.display_name} url={t.avatar_url} size={120} />
           <div className="min-w-0 flex-1">

@@ -20,3 +20,10 @@ export const NEXUSZONE_WEB_URL = (process.env.NEXUSZONE_WEB_URL || "https://play
 export const NEXUSZONE_API_URL = (process.env.NEXUSZONE_API_URL || "https://api.nexuszone.vn").replace(/\/+$/, "");
 /** Mã site Cloudflare Turnstile (chống bot) của NexusZone — cần khi máy chủ NexusZone bật kiểm tra robot. */
 export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || "";
+
+/**
+ * Trang giới thiệu NexusZone Academy (repo pickleball-manager): nơi duy nhất khách tìm hiểu (khoá, lớp, đội ngũ, bài viết,
+ * đánh giá). Web này chỉ giữ hồ sơ từng coach (/doi-ngu/<mã>), đăng ký học thử, thanh toán và phần đăng nhập; các trang
+ * giới thiệu cũ chuyển sang đây (next.config.ts).
+ */
+export const ACADEMY_URL = (process.env.NEXT_PUBLIC_ACADEMY_URL || "https://academy.nexuszone.vn").replace(/\/+$/, "");

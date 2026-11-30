@@ -3,6 +3,7 @@ import { Avatar } from "@/components/avatar";
 import { zaloHref } from "@/components/contact-links";
 import { Icon } from "@/components/icon";
 import { PublicTabs, StickyCta } from "@/components/public-nav";
+import { ACADEMY_URL } from "@/lib/env";
 import { initials, statText } from "@/lib/format";
 import type { Coach, TeamProfile } from "@/lib/types";
 
@@ -15,7 +16,7 @@ export function LogoMark({ name, url }: { name: string; url?: string | null }) {
   return <b>{initials(name)}</b>;
 }
 
-export function Logo({ name, url, href = "/" }: { name: string; url?: string | null; href?: string }) {
+export function Logo({ name, url, href = ACADEMY_URL }: { name: string; url?: string | null; href?: string }) {
   return (
     <Link href={href} className="logo">
       <LogoMark name={name} url={url} />
@@ -80,11 +81,11 @@ export function PublicShell({
             {coach.accepting_students && <span className="pill good">Đang nhận học viên</span>}
           </div>
           {rating && (
-            <Link href="/danh-gia" className="mt-2 flex items-center justify-center gap-1">
+            <a href={`${ACADEMY_URL}/gioi-thieu`} className="mt-2 flex items-center justify-center gap-1">
               <Icon name="star" size={16} filled className="text-amber-500" />
               <b>{rating.average.toFixed(1)}</b>
               <span className="text-faint">· {rating.count} đánh giá</span>
-            </Link>
+            </a>
           )}
           <div className="stats4">
             {stats.map(([v, l]) => (
@@ -116,7 +117,7 @@ export function PublicShell({
           </div>
         </aside>
         <main className="min-w-0">
-          <PublicTabs />
+          <PublicTabs academy={ACADEMY_URL} />
           {children}
         </main>
       </div>
