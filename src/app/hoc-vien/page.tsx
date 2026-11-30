@@ -7,7 +7,7 @@ import { LogoMark } from "@/components/public-shell";
 import { youtubeThumb } from "@/components/thumb";
 import { getCoach } from "@/lib/data";
 import { currentAccount } from "@/lib/home";
-import { canReportAbsence, isLateNotice, packageLeft, skillProgress, youtubeId } from "@/lib/portal";
+import { canReportAbsence, coachLabel, isLateNotice, packageLeft, skillProgress, youtubeId } from "@/lib/portal";
 import { getPortal, requireStudent, type PortalCenter, type PortalSession } from "@/lib/student";
 import { SKILLS } from "@/lib/teaching";
 import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
@@ -239,7 +239,7 @@ function SessionRow({ s, noticeHours, now }: { s: PortalSession; noticeHours: nu
           </div>
           <div className="font-semibold">{title(s)}</div>
           <div className="text-[13px] text-muted">
-            {[s.venue_name, s.teacher_name && `Coach ${s.teacher_name}`].filter(Boolean).join(" · ") || "—"}
+            {[s.venue_name, coachLabel(s.teacher_name)].filter(Boolean).join(" · ") || "—"}
           </div>
           {s.venue_address && <div className="text-[13px] text-faint">{s.venue_address}</div>}
           {off && s.note && <div className="mt-1 text-[13px] text-faint">Lý do: {s.note}</div>}
@@ -323,7 +323,7 @@ function Feedback({ center }: { center: PortalCenter }) {
           <article key={f.session_id} className="card">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="h3">{f.class_title ?? "Buổi học"}{f.seq ? ` · buổi ${f.seq}` : ""}</h3>
-              <span className="text-[13px] text-faint">{dayLabel(vnDate(f.starts_at))}{f.teacher_name ? ` · Coach ${f.teacher_name}` : ""}</span>
+              <span className="text-[13px] text-faint">{dayLabel(vnDate(f.starts_at))}{f.teacher_name ? ` · ${coachLabel(f.teacher_name)}` : ""}</span>
             </div>
             {SKILLS.some(([k]) => f.scores?.[k]) && (
               <div className="mt-2 flex flex-wrap gap-1.5">

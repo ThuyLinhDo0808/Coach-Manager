@@ -46,3 +46,9 @@ export function portalError(message: string): string {
   if (message.includes("already_linked")) return "Tài khoản của bạn đã gắn với một hồ sơ học viên khác ở trung tâm này.";
   return "Chưa làm được, bạn thử lại sau nhé.";
 }
+
+/** "Coach <tên>" cho người dạy; tên đã có chữ Coach / HLV ở đầu thì giữ nguyên (tránh "Coach Coach Trung Muối"). */
+export const coachLabel = (name: string | null | undefined): string => {
+  const n = (name ?? "").trim();
+  return !n ? "" : /^(coach|hlv)\b/i.test(n) ? n : `Coach ${n}`;
+};
