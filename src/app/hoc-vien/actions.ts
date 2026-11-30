@@ -56,3 +56,20 @@ export async function studentSignOut() {
   await db.auth.signOut();
   redirect("/hoc-vien/dang-nhap");
 }
+
+/** Học viên tự điểm danh có mặt bằng mã QR của buổi. */
+export async function studentCheckin(_p: State, f: FormData): Promise<State> {
+  await requireStudent();
+  const db = await serverClient();
+  const { data, error } = await db.rpc("student_checkin", { p_session: String(f.get("session_id") ?? ""), p_code: String(f.get("code") ?? "") });
+  if (error) {
+    const m = error.message;
+    if (m.includes("bad_code")) return { message: "Mã QR không đúng hoặc đã được đổi. Bạn quét lại mã coach đang mở nhé." };
+    if (m.includes("not_open")) return { message: "Chỉ điểm danh được từ 30 phút trước giờ học tới 30 phút sau khi kết thúc." };
+    if (m.includes("session_not_found")) return { message: "Buổi này không có trong lịch học của bạn." };
+    return { message: portalError(m) };
+  }
+  revalidatePath("/hoc-vien");
+  revalidateZones();
+  return { ok: true, message: data === "already" ? "Bạn đã được điểm danh có mặt buổi này rồi." : "Đã điểm danh có mặt. Chúc buổi học vui!" };
+}

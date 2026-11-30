@@ -12,10 +12,11 @@ const ERRORS: Record<string, string> = {
   "chua-ket-noi": "Trang chưa nối cơ sở dữ liệu nên chưa đăng nhập được.",
 };
 
-export default async function HocVienDangNhapPage({ searchParams }: { searchParams: Promise<{ loi?: string }> }) {
+export default async function HocVienDangNhapPage({ searchParams }: { searchParams: Promise<{ loi?: string; tiep?: string }> }) {
   const coach = await getCoach();
   const name = coach?.display_name ?? "Trung tâm pickleball";
-  const { loi } = await searchParams;
+  const { loi, tiep } = await searchParams;
+  const next = tiep && tiep.startsWith("/hoc-vien/") && !tiep.startsWith("//") ? tiep : null;
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-4 py-10">
       <Link href="/" className="logo mb-5 justify-center">
@@ -31,7 +32,7 @@ export default async function HocVienDangNhapPage({ searchParams }: { searchPara
           </div>
         )}
         {/* Link thường (không prefetch): route này chuyển sang NexusZone. */}
-        <a href="/hoc-vien/dang-nhap/nexuszone" className="btn primary w-full" style={{ minHeight: 48 }}>
+        <a href={`/hoc-vien/dang-nhap/nexuszone${next ? `?tiep=${encodeURIComponent(next)}` : ""}`} className="btn primary w-full" style={{ minHeight: 48 }}>
           Đăng nhập bằng tài khoản NexusZone
         </a>
         <ul className="mt-4 grid gap-1.5 text-[13px] text-muted">

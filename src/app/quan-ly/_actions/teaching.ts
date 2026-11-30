@@ -548,3 +548,12 @@ export async function refundEnrollment(_p: FormState, f: FormData): Promise<Form
   refresh();
   return { ok: true, message: `Đã ghi hoàn ${Number(data).toLocaleString("vi-VN")} đ vào Sổ thu chi và cho đăng ký nghỉ. Nhớ chuyển khoản cho học viên.` };
 }
+
+/** Tạo (hoặc đổi) mã QR điểm danh của buổi. */
+export async function checkinCode(f: FormData) {
+  const { db } = await ctx("diem-danh");
+  const sessionId = str(f, "session_id");
+  const { error } = await db.rpc("session_checkin_code", { p_session: sessionId, p_rotate: str(f, "rotate") === "1" });
+  if (error) throw new Error(error.message.includes("not_allowed") ? "Chỉ người dạy, trợ giảng của buổi hoặc quản lý tạo được mã." : "Chưa tạo được mã. Bạn đã chạy migration 20261208000000_qr_checkin.sql chưa?");
+  revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
+}

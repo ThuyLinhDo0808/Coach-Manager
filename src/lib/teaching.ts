@@ -54,6 +54,8 @@ export type SessionRow = {
   replaces_session_id?: string | null;
   /** Buổi học thử: phí học thử đã thu (đồng). */
   trial_fee_paid?: number | null;
+  /** Mã QR điểm danh của buổi (có sau migration 20261208). */
+  checkin_code?: string | null;
 };
 
 export type StudentStatus = "dang-hoc" | "da-hoc" | "da-nghi";
@@ -114,6 +116,8 @@ export type Attendance = {
   enrollment_id?: string | null;
   /** Học viên tự báo nghỉ sau hạn (tính như vắng). */
   late?: boolean;
+  /** Học viên tự điểm danh bằng QR lúc này. */
+  checked_in_at?: string | null;
 };
 
 /** Điểm danh tính vào một đăng ký: buổi của lớp gốc, hoặc buổi học bù gắn đăng ký đó. */

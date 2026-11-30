@@ -54,7 +54,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 22. `supabase/migrations/20261205000000_email_alerts.sql` — email đánh giá mới, cảnh báo 08:00 (nhu cầu quá 24 giờ, buổi chưa điểm danh, gói sắp hết, sinh nhật)
 23. `supabase/migrations/20261206000000_sepay.sql` — đối soát chuyển khoản qua SePay: bảng `bank_transactions`, hàm `sepay_receive` (webhook `/api/sepay`), offer ghi "Ngân hàng đã nhận"
 24. `supabase/migrations/20261207000000_report_paid_after_bank.sql` — học viên bấm "Tôi đã chuyển khoản" sau khi SePay đã báo tiền về vẫn thành công (nhận thêm ảnh), trang thanh toán hiện "Ngân hàng đã nhận tiền"
-25. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+25. `supabase/migrations/20261208000000_qr_checkin.sql` — điểm danh bằng QR: mã theo buổi (`session_checkin_code`), học viên tự điểm danh có mặt (`student_checkin`)
+26. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -112,7 +113,6 @@ Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
 ### Chưa làm (cần thêm dịch vụ hoặc tài khoản học viên)
 
 - Zalo tự động: hiện vẫn dùng mẫu tin có nút sao chép.
-- Quét QR điểm danh.
 
 ## Ba khu của web
 
@@ -220,6 +220,12 @@ Cài đặt một lần:
 4. Chuyển thử 10.000 đ với nội dung là mã một offer đang mở; Cài đặt › Thanh toán hiện giao dịch và trạng thái khớp.
 
 Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
+
+### Tiến độ kỹ năng và điểm danh QR
+
+- **Tiến độ kỹ năng** (Học viên › Tiến độ kỹ năng; khu Coach chỉ thấy học viên lớp mình): mỗi học viên đang học có điểm 1–5 lần đầu → gần nhất của Giao bóng, Dink, Volley, Footwork (từ nhận xét sau buổi), điểm trung bình, DUPR đầu → hiện tại, xu hướng (*Tiến bộ* / *Đứng yên* / *Giảm* khi trung bình đổi từ 0,5 điểm; *Mới chấm 1 lần*; *Chưa chấm*), lần chấm gần nhất (vàng khi quá 30 ngày). Lọc theo lớp, coach chính, xu hướng; ô số liệu: tiến bộ, đứng yên, lâu chưa chấm, DUPR tăng trung bình. Phép tính ở `src/lib/skills.ts`.
+- **Điểm danh bằng QR** (trang buổi học): bấm *Tạo mã QR điểm danh*, đưa học viên quét (hoặc gửi link). QR mở `/hoc-vien/diem-danh/<buổi>?ma=<mã>`; học viên đăng nhập bằng tài khoản NexusZone (nếu chưa thì đăng nhập xong quay lại đúng trang) và bấm **Tôi có mặt**. Nhận từ 30 phút trước giờ học tới 30 phút sau giờ kết thúc; ghi đè báo nghỉ / vắng; người tự điểm danh có nhãn *Quét QR hh:mm*. *Đổi mã* khi ảnh QR bị gửi ra ngoài. Học viên phải đang học lớp đó (hoặc được xếp học bù vào buổi đó).
+- Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/qr_checkin_test.sql`.
 
 ### Chốt tháng, chi trả, quỹ, trợ giảng
 
