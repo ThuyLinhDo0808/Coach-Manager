@@ -16,7 +16,7 @@ function useMenu(perms: Perm[], zone: Zone) {
 
 function Soon({ label }: { label: string }) {
   return (
-    <span className="mi" aria-disabled="true" style={{ color: "var(--color-faint)", cursor: "default" }}>
+    <span className="mi" aria-disabled="true" style={{ opacity: 0.5, cursor: "default" }}>
       {label}
       <span className="pill n ml-auto" style={{ fontSize: 10, padding: "0 6px" }}>Sắp có</span>
     </span>
@@ -45,7 +45,7 @@ export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: 
                 <div key={g.key}>
                   <button
                     type="button"
-                    className={`mi w-full text-left ${here && !expanded ? "on" : ""}`}
+                    className={`mi w-full text-left ${here ? (expanded ? "here" : "on") : ""}`}
                     aria-expanded={expanded}
                     aria-controls={`menu-${g.key}`}
                     onClick={() => setOpen((o) => ({ ...o, [g.key]: !expanded }))}
@@ -53,10 +53,10 @@ export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: 
                     <Tile icon={g.icon} color={g.color} />
                     <span className="flex-1">{g.label}</span>
                     {g.key === "tuyen-sinh" && newLeads > 0 && <span className="badge" style={{ marginLeft: 0 }}>{newLeads}</span>}
-                    <Icon name="chevron" size={14} className={`text-faint transition-transform ${expanded ? "rotate-90" : ""}`} />
+                    <Icon name="chevron" size={14} className={`opacity-50 transition-transform ${expanded ? "rotate-90" : ""}`} />
                   </button>
                   {expanded && (
-                    <div id={`menu-${g.key}`} className="mb-1 ml-[22px] border-l border-line pl-[17px]">
+                    <div id={`menu-${g.key}`} className="msub">
                       {g.children.map((c) =>
                         c.href ? (
                           <Link
@@ -82,7 +82,7 @@ export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: 
       })}
       <div className="mgroup">Tài khoản</div>
       <Link href={more} className={`mi ${pathname.startsWith(more) ? "on" : ""}`}>
-        <span className="tile" style={{ background: "#ececf0", color: "var(--color-muted)" }}>
+        <span className="tile">
           <Icon name="out" />
         </span>
         Tài khoản & đăng xuất

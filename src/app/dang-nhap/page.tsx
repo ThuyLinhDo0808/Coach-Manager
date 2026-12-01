@@ -34,27 +34,51 @@ export default async function DangNhapPage({ searchParams }: { searchParams: Pro
   const name = coach?.display_name ?? "Trung tâm pickleball";
   const error = loi ? ERRORS[loi] : acc ? ERRORS["chua-co-quyen"] : null;
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-4 py-10">
-      <Link href="/" className="logo mb-5 justify-center">
-        <LogoMark name={name} url={coach?.avatar_url} />
-        {name}
-      </Link>
-      <div className="card" style={{ padding: 24 }}>
-        <h1 className="text-xl font-extrabold">Đăng nhập</h1>
-        <p className="mt-1 mb-4 text-muted">Dùng tài khoản NexusZone. Đăng nhập xong web tự đưa bạn vào đúng khu của mình.</p>
-        {error && (
-          <div className="mb-3 rounded-[14px] bg-warnbg px-4 py-3 text-[13px] font-medium text-warn" role="alert">
-            {error}
+    <main className="grid min-h-screen md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <section className="hero flex flex-col justify-between gap-6 !rounded-none !px-5 !py-6 md:!px-12 md:!py-10">
+        <Link href="/" className="logo text-white">
+          <LogoMark name={name} url={coach?.avatar_url} />
+          {name}
+        </Link>
+        <div className="max-w-[520px]">
+          <div className="kicker">Học viên · Coach · Đội ngũ</div>
+          <h2 className="big mt-2 !text-[40px] uppercase md:!text-[64px]">Vào sân</h2>
+          <p className="muted mt-2 text-[15px]">Một tài khoản NexusZone cho mọi người ở trung tâm.</p>
+          <ul className="mt-6 hidden gap-3 text-[14px] md:grid">
+            {[
+              ["Học viên", "lịch học, buổi còn lại, nhận xét của coach"],
+              ["Coach", "lịch dạy, điểm danh, nhận xét sau buổi"],
+              ["Đội ngũ", "tuyển sinh, lớp, tài chính, thống kê"],
+            ].map(([who, what]) => (
+              <li key={who} className="flex items-start gap-3">
+                <span className="mt-1.5 size-2 flex-none rounded-full bg-lime" aria-hidden />
+                <span><b className="text-white">{who}</b> <span className="muted">— {what}</span></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="muted hidden text-[12px] md:block">© {new Date().getFullYear()} {name}</div>
+      </section>
+      <section className="flex items-start justify-center px-4 py-8 md:items-center md:py-10">
+        <div className="w-full max-w-[420px]">
+          <div className="card" style={{ padding: 24 }}>
+            <h1 className="display text-[28px] text-navy uppercase">Đăng nhập</h1>
+            <p className="mt-1 mb-4 text-muted">Dùng tài khoản NexusZone. Đăng nhập xong web tự đưa bạn vào đúng khu của mình.</p>
+            {error && (
+              <div className="mb-3 rounded-[14px] bg-warnbg px-4 py-3 text-[13px] font-medium text-warn" role="alert">
+                {error}
+              </div>
+            )}
+            <NzLoginForm apiUrl={NEXUSZONE_API_URL} siteKey={TURNSTILE_SITE_KEY} next={next} forgotUrl={`${NEXUSZONE_WEB_URL}/sign-in?mode=forgot`} />
           </div>
-        )}
-        <NzLoginForm apiUrl={NEXUSZONE_API_URL} siteKey={TURNSTILE_SITE_KEY} next={next} forgotUrl={`${NEXUSZONE_WEB_URL}/sign-in?mode=forgot`} />
-      </div>
-      <p className="mt-4 text-center text-[13px] text-muted">
-        Chưa có tài khoản NexusZone?{" "}
-        <a href={`${NEXUSZONE_WEB_URL}/sign-in?mode=signUp`} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">
-          Tạo tài khoản
-        </a>
-      </p>
+          <p className="mt-4 text-center text-[13px] text-muted">
+            Chưa có tài khoản NexusZone?{" "}
+            <a href={`${NEXUSZONE_WEB_URL}/sign-in?mode=signUp`} target="_blank" rel="noopener noreferrer" className="font-semibold text-ink underline underline-offset-2">
+              Tạo tài khoản
+            </a>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

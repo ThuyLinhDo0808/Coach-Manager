@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { Avatar } from "@/components/avatar";
-import { Icon, Tile } from "@/components/icon";
+import { Icon } from "@/components/icon";
 import { markBirthdayGift } from "@/app/quan-ly/_actions/teaching";
 import { getLeads } from "@/lib/admin-data";
 import { can } from "@/lib/auth";
@@ -120,7 +120,7 @@ export default async function TongQuanPage() {
               const n = s.class_id ? enrolledIn(s.class_id) : 1;
               return (
                 <div key={s.id} className="divide-row flex items-center gap-3.5 py-3">
-                  <div className="num w-[52px] text-base font-extrabold">{vnTime(s.starts_at)}</div>
+                  <div className="display num w-[60px] text-[22px] text-navy">{vnTime(s.starts_at)}</div>
                   <div className="min-w-0 flex-1">
                     <b className="block truncate">
                       {s.kind === "hoc-thu" ? `Học thử · ${s.title ?? ""}` : `${className(s.class_id) ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`}
@@ -142,9 +142,9 @@ export default async function TongQuanPage() {
             </h2>
             <Link href={`${Z}/nhu-cau`} className="grid grid-cols-3 gap-2 md:grid-cols-5">
               {pipeline.map(([label, n], i) => (
-                <div key={label} className="soft" style={i === 4 ? { background: "#ecfccb" } : undefined}>
-                  <div className="num text-[22px] font-extrabold">{n}</div>
-                  <div className="text-xs text-faint">{label}</div>
+                <div key={label} className="soft" style={i === 4 ? { background: "var(--color-navy)", color: "#fff" } : undefined}>
+                  <div className="display num text-[30px] leading-none" style={{ color: i === 4 ? "var(--color-lime)" : "var(--color-navy)" }}>{n}</div>
+                  <div className="mt-1 text-xs" style={{ color: i === 4 ? "#c9d3e6" : "var(--color-faint)" }}>{label}</div>
                 </div>
               ))}
             </Link>
@@ -160,8 +160,8 @@ export default async function TongQuanPage() {
             {todo.length === 0 && <div className="text-muted">Không có việc tồn.</div>}
             {todo.map((g) => (
               <Link key={g.key} href={g.items.length === 1 || !may("can-xu-ly") ? g.items[0].href : `${Z}/can-xu-ly`} className="flex items-center gap-2.5 py-[9px]">
-                <Tile icon={g.icon} color={g.color} />
-                <span className="flex-1">{g.items.length} · {g.title.toLowerCase()}</span>
+                <span className="display num inline-flex h-8 min-w-8 items-center justify-center rounded-[10px] bg-navy px-2 text-[17px] text-lime">{g.items.length}</span>
+                <span className="flex-1">{g.title}</span>
                 <span className="text-faint">›</span>
               </Link>
             ))}
