@@ -42,7 +42,7 @@ export default async function DangNhapPage({ searchParams }: { searchParams: Pro
         </Link>
         <div className="max-w-[520px]">
           <div className="kicker">Học viên · Coach · Đội ngũ</div>
-          <h2 className="big mt-2 !text-[40px] uppercase md:!text-[64px]">Vào sân</h2>
+          <h2 className="big mt-2 !text-[40px] md:!text-[60px]">Vào sân</h2>
           <p className="muted mt-2 text-[15px]">Một tài khoản NexusZone cho mọi người ở trung tâm.</p>
           <ul className="mt-6 hidden gap-3 text-[14px] md:grid">
             {[
@@ -62,7 +62,7 @@ export default async function DangNhapPage({ searchParams }: { searchParams: Pro
       <section className="flex items-start justify-center px-4 py-8 md:items-center md:py-10">
         <div className="w-full max-w-[420px]">
           <div className="card" style={{ padding: 24 }}>
-            <h1 className="display text-[28px] text-navy uppercase">Đăng nhập</h1>
+            <h1 className="text-[28px] font-semibold tracking-tight">Đăng nhập</h1>
             <p className="mt-1 mb-4 text-muted">Dùng tài khoản NexusZone. Đăng nhập xong web tự đưa bạn vào đúng khu của mình.</p>
             {error && (
               <div className="mb-3 rounded-[14px] bg-warnbg px-4 py-3 text-[13px] font-medium text-warn" role="alert">

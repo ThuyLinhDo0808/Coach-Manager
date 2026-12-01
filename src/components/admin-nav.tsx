@@ -25,8 +25,7 @@ function Soon({ label }: { label: string }) {
 
 /** Menu trái: nhóm theo 3 nhãn; bấm nhóm để mở mục con; nhóm chứa trang đang mở tự mở sẵn. */
 export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: number; zone: Zone }) {
-  const { pathname, menu, active } = useMenu(perms, zone);
-  const more = `/${zone}/them`;
+  const { menu, active } = useMenu(perms, zone);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (g: MenuGroup) => open[g.key] ?? g.key === active?.group.key;
 
@@ -80,19 +79,12 @@ export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: 
           </div>
         );
       })}
-      <div className="mgroup">Tài khoản</div>
-      <Link href={more} className={`mi ${pathname.startsWith(more) ? "on" : ""}`}>
-        <span className="tile">
-          <Icon name="out" />
-        </span>
-        Tài khoản & đăng xuất
-      </Link>
     </nav>
   );
 }
 
 /** Điện thoại: mục con của nhóm đang mở thành dải tab ngang ở đầu trang. */
-export function SubTabs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+export function SubTabs({ perms, zone, always }: { perms: Perm[]; zone: Zone; always?: boolean }) {
   const { active } = useMenu(perms, zone);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -102,7 +94,7 @@ export function SubTabs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
   }, [active?.child]);
   if (!active || active.group.children.length < 2) return null;
   return (
-    <div className="only-m mb-3 min-w-0">
+    <div className={`${always ? "" : "only-m "}mb-4 min-w-0`}>
       <nav ref={ref} className="seg" aria-label={`Mục con của ${active.group.label}`} style={{ maxWidth: "100%" }}>
         {active.group.children.map((c) =>
           c.href ? (
@@ -144,15 +136,50 @@ export function AdminTabs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
 }
 
 /** Chuyển khu cho người vào được nhiều khu (ví dụ quản lý kiêm coach, coach đang học thêm). */
-export function ZoneSwitch({ zones, zone }: { zones: { value: string; label: string; href: string }[]; zone: Zone }) {
+export function ZoneSwitch({ zones, zone, compact }: { zones: { value: string; label: string; href: string }[]; zone: Zone; compact?: boolean }) {
   if (zones.length < 2) return null;
   return (
-    <div className="seg mb-3 w-full" role="tablist" aria-label="Chọn khu làm việc" style={{ display: "flex" }}>
+    <div className={`seg ${compact ? "" : "mb-3 w-full"}`} role="tablist" aria-label="Chọn khu làm việc" style={compact ? undefined : { display: "flex" }}>
       {zones.map((z) => (
-        <Link key={z.value} href={z.href} className={`flex-1 text-center ${z.value === zone ? "on" : ""}`} aria-current={z.value === zone ? "page" : undefined}>
+        <Link key={z.value} href={z.href} className={`${compact ? "" : "flex-1 "}text-center ${z.value === zone ? "on" : ""}`} aria-current={z.value === zone ? "page" : undefined}>
           {z.label}
         </Link>
       ))}
     </div>
+  );
+}
+
+/** Đường dẫn trên thanh trên: nhóm / trang đang mở. */
+export function Crumbs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+  const { active } = useMenu(perms, zone);
+  if (!active) return <div className="crumbs"><b>Tài khoản</b></div>;
+  return (
+    <div className="crumbs">
+      <span className="truncate">{active.group.label}</span>
+      {active.child.label !== active.group.label && (
+        <>
+          <span aria-hidden>/</span>
+          <b className="truncate">{active.child.label}</b>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Thanh biểu tượng hẹp của khu Coach (mẫu Tutelo): mỗi nhóm một nút tròn, nhóm đang mở nền navy. */
+export function RailNav({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+  const { pathname, menu, active } = useMenu(perms, zone);
+  const more = `/${zone}/them`;
+  return (
+    <>
+      {menu.map((g) => (
+        <Link key={g.key} href={groupHref(g)} className={g.key === active?.group.key ? "on" : ""} title={g.label} aria-label={g.label}>
+          <Tile icon={g.icon} color={g.color} />
+        </Link>
+      ))}
+      <Link href={more} className={`mt-auto ${pathname.startsWith(more) ? "on" : ""}`} title="Tài khoản & đăng xuất" aria-label="Tài khoản & đăng xuất">
+        <Tile icon="out" color="slate" />
+      </Link>
+    </>
   );
 }
