@@ -30,7 +30,8 @@ Web của **NexusZone Academy** — trung tâm đào tạo pickleball: trang cô
 
 ## Giao diện
 - Tiếng Việt cho mọi chữ trên giao diện và câu trả lời.
-- Giao diện bám bộ mẫu 20 màn (16/11/2026): nền xám `#f5f5f7`, thẻ trắng bo 20px (`card`), băng navy, nút chính xanh chanh `#B6F03B` (`btn primary`). Các lớp dùng chung (`card`, `btn`, `pill`, `chip`, `seg`, `tile`, `input`, `phead`, `kpis`…) nằm trong `src/app/globals.css`; ưu tiên dùng lại, không tự chế kiểu mới.
+- **Khu Quản lý, Coach, Học viên và trang đăng nhập theo phong cách thể thao, đậm màu thương hiệu** (chủ sản phẩm, 01/12/2026 — thay bộ mẫu 20 màn 16/11): menu trái **navy** có vạch sân pickleball mờ, mục đang chọn **xanh chanh** `#B6F03B`, biểu tượng một màu (không ô màu sặc sỡ); đầu trang là **tiêu đề chữ Oswald in hoa** (không còn băng navy), ô biểu tượng navy + xanh chanh; số liệu chữ Oswald lớn, **ô số liệu đầu tiên là "bảng điểm" navy**; thẻ trắng bo 18px viền mảnh; điện thoại: thanh trên navy, thanh tab đáy navy nổi. Thẻ nổi bật navy dùng lớp `hero` (kèm `kicker`, `big`, `muted`), ngày của buổi dùng `datebox`, chữ tiêu đề / số dùng `display`.
+- Các lớp dùng chung (`card`, `btn`, `pill`, `chip`, `seg`, `tile`, `input`, `phead`, `kpis`, `hero`, `datebox`, `display`…) nằm trong `src/app/globals.css`; ưu tiên dùng lại, không tự chế kiểu mới. Màu: navy `#0B1F3F`, nền `#f1f3f7`. Nút trên đầu trang dùng `btn ghost` / `btn glass` (tự thành nút trắng viền mảnh).
 - Điện thoại là dưới 768px: dùng `hide-m` / `only-m`. Lớp `display` của Tailwind thắng lớp trong `@layer components`, nên khi cần ẩn theo màn hình hãy dùng `hide-m` / `only-m`.
 - Phải đẹp ở 1440px và 390px. Điện thoại: hồ sơ thu gọn trên đầu, tab cuộn ngang, nút "Đăng ký học thử" dính đáy.
 - Tên trung tâm hiển thị là "NexusZone Academy", Coach trưởng là "Coach Trung Muối" — cả hai lấy từ database (hình trong đặc tả dùng tên giả). Tên dự án / repo là "Coach Manager".

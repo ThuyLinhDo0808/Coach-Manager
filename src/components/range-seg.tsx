@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { STAT_RANGES } from "@/lib/stats";
 
-/** Chọn 3 / 6 / 12 tháng trên băng tiêu đề (giữ nguyên trang đang xem). */
+/** Chọn 3 / 6 / 12 tháng ở đầu trang (giữ nguyên trang đang xem). */
 export function RangeSeg({ path, n }: { path: string; n: number }) {
   return (
-    <span className="seg" style={{ background: "rgba(255,255,255,.12)" }}>
+    <span className="seg">
       {STAT_RANGES.map((r) => (
-        <Link key={r} href={`${path}?thang=${r}`} className={r === n ? "on" : ""} style={r === n ? { background: "#fff", color: "var(--color-navy)" } : { color: "#b9c5da" }}>
+        <Link key={r} href={`${path}?thang=${r}`} className={r === n ? "on" : ""}>
           {r} tháng
         </Link>
       ))}

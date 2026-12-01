@@ -100,7 +100,7 @@ Từ 30/11 mọi người đăng nhập bằng **tài khoản NexusZone** ở `/
 
 ## Lộ trình
 
-Giao diện bám bộ mẫu 20 màn (đặc tả mục 4 và 5).
+Giao diện khu Quản lý, Coach, Học viên và trang đăng nhập theo phong cách thể thao, đậm màu thương hiệu (01/12/2026): menu trái navy có vạch sân mờ, mục đang chọn xanh chanh, tiêu đề và số liệu chữ Oswald in hoa, ô số liệu đầu tiên là "bảng điểm" navy; khu học viên mở bằng thẻ *Buổi tiếp theo* (ngày giờ, lớp, sân, coach) cạnh số buổi còn lại, đã đi học, DUPR; trang đăng nhập chia đôi: bên trái dải navy "Vào sân", bên phải ô đăng nhập. Bố cục trang và tính năng giữ như cũ (đặc tả mục 4 và 5).
 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
