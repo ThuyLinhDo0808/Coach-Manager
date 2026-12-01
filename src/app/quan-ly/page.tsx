@@ -16,6 +16,12 @@ import { addDays, dayLabel, daysToBirthday, dmy, vnDate, vnIso, vnTime } from "@
 
 export const metadata = { title: "Tổng quan" };
 
+/** Lời chào theo giờ Việt Nam. */
+function greeting(): string {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Ho_Chi_Minh" }).format(new Date()));
+  return h < 11 ? "Chào buổi sáng" : h < 14 ? "Chào buổi trưa" : h < 18 ? "Chào buổi chiều" : "Chào buổi tối";
+}
+
 export default async function TongQuanPage() {
   const session = await requireSession();
   const Z = session.base;
@@ -23,7 +29,7 @@ export default async function TongQuanPage() {
   const today = vnDate();
   const [leads, students, classes, venues, enrollments, recent] = await Promise.all([
     can(session, "tuyen-sinh") ? getLeads(session.coach.id) : Promise.resolve([]), t.students(), t.classes(), t.venues(), t.enrollments(),
-    t.sessionsBetween(vnIso(addDays(today, -14), "00:00"), vnIso(addDays(today, 1), "00:00")),
+    t.sessionsBetween(vnIso(addDays(today, -14), "00:00"), vnIso(addDays(today, 8), "00:00")),
   ]);
   const money = await moneyDb(session.coach.id);
   const openOffers = can(session, "tuyen-sinh") ? await money.offersOpen() : [];
@@ -37,6 +43,8 @@ export default async function TongQuanPage() {
   // Coach / trợ giảng chỉ thấy buổi mình dạy hoặc được phân (database đã lọc; lọc lại cho chắc).
   const mine = (s: (typeof recent)[number]) => !seesOnlyOwnTeaching(session.roles) || [s.teacher_id, s.assistant_id].includes(session.userId);
   const todays = recent.filter((s) => vnDate(s.starts_at) === today && s.status !== "huy" && mine(s));
+  // Hôm nay trống thì gợi ý vài buổi trong 7 ngày tới.
+  const soon = todays.length ? [] : recent.filter((s) => vnDate(s.starts_at) > today && s.status !== "huy" && mine(s)).slice(0, 3);
   const className = (id: string | null) => classes.find((c) => c.id === id)?.title;
   const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name;
   const enrolledIn = (classId: string | null) => enrollments.filter((e) => e.class_id === classId && e.status === "dang-hoc").length;
@@ -63,7 +71,12 @@ export default async function TongQuanPage() {
 
   return (
     <>
-      <PageHead icon="home" color="blue" title="Hôm nay" sub={todayLabel}>
+      <PageHead
+        icon="home"
+        color="blue"
+        title={`${greeting()}${session.memberName ? `, ${session.memberName.trim().split(/\s+/).pop()}` : ""}`}
+        sub={`${todayLabel} · ${todays.length ? `hôm nay có ${todays.length} buổi học` : "hôm nay không có buổi học"}`}
+      >
         {may("lop-sua") && (
           <Link href={`${Z}/khoa-hoc?them=1`} className="btn primary">
             <Icon name="plus" /> Tạo lịch học
@@ -114,7 +127,20 @@ export default async function TongQuanPage() {
             <h2 className="h2">
               Lịch hôm nay <Link href={may("lich-trung-tam") ? `${Z}/lich-day` : `${Z}/lich-day/cua-toi`} className="btn sm ghost">Xem lịch</Link>
             </h2>
-            {todays.length === 0 && <div className="text-muted">Hôm nay không có buổi nào.</div>}
+            {todays.length === 0 && <div className="text-muted">Hôm nay không có buổi nào.{soon.length ? " Sắp tới:" : ""}</div>}
+            {soon.map((s) => (
+              <Link key={s.id} href={`${Z}/lich-day/${s.id}`} className="divide-row mt-2 flex items-center gap-3 py-2.5 first:border-t-0">
+                <div className="datebox soft">
+                  <small>{dayLabel(vnDate(s.starts_at)).split(",")[0]}</small>
+                  <b className="num">{dmy(vnDate(s.starts_at))}</b>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <b className="block truncate">{s.kind === "hoc-thu" ? `Học thử · ${s.title ?? ""}` : `${className(s.class_id) ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`}</b>
+                  <div className="truncate text-[13px] text-faint">{[`${vnTime(s.starts_at)}–${vnTime(s.ends_at)}`, venueName(s.venue_id)].filter(Boolean).join(" · ")}</div>
+                </div>
+                <Icon name="chevron" size={16} className="text-faint" />
+              </Link>
+            ))}
             {todays.map((s) => {
               const done = s.status === "da-day";
               const n = s.class_id ? enrolledIn(s.class_id) : 1;

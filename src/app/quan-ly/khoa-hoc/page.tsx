@@ -63,26 +63,36 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
           Chưa có lớp nào ở mục này. Bấm <b>Tạo lịch học</b> để mở lớp từ một mẫu khoá.
         </div>
       ) : (
-        <div className="card" style={{ padding: 8 }}>
-          {list.map((c, i) => {
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {list.map((c) => {
             const ss = sessions.filter((s) => s.class_id === c.id && s.status !== "huy");
             const done = ss.filter((s) => s.status === "da-day").length;
             const enrolled = enrollments.filter((e) => e.class_id === c.id && e.status === "dang-hoc").length;
             const venue = venues.find((v) => v.id === c.venue_id)?.name;
+            const coach = people.find((p) => p.id === c.main_coach_id)?.name;
+            const pct = ss.length ? Math.round((done / ss.length) * 100) : 0;
             return (
-              <Link key={c.id} href={`${Z}/khoa-hoc/${c.id}`} className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] px-3 py-3 hover:bg-page ${i ? "divide-row" : ""}`}>
-                <div className="min-w-[180px] flex-1">
-                  <b>{c.title}</b>
-                  <div className="text-[13px] text-faint">
-                    {[courses.find((x) => x.id === c.course_id)?.title, people.find((p) => p.id === c.main_coach_id)?.name, venue, c.schedule_text].filter(Boolean).join(" · ") || "Chưa có lịch"}
+              <Link key={c.id} href={`${Z}/khoa-hoc/${c.id}`} className="card flex flex-col gap-3 transition-transform hover:-translate-y-0.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-[12.5px] font-semibold text-faint">{courses.find((x) => x.id === c.course_id)?.title ?? "Lớp riêng"}</div>
+                    <h3 className="h3 mt-0.5 mb-0 truncate text-[16px]">{c.title}</h3>
+                  </div>
+                  {c.is_recruiting ? <span className="pill good">Đang tuyển</span> : c.price != null && <span className="num font-bold">{formatVnd(c.price)}</span>}
+                </div>
+                <div className="grid gap-1 text-[13.5px] text-muted">
+                  <span className="flex items-center gap-2"><Icon name="cal" size={15} /> {c.schedule_text || "Chưa có lịch"}</span>
+                  <span className="flex items-center gap-2"><Icon name="users" size={15} /> {[coach ? `Coach ${coach}` : null, venue].filter(Boolean).join(" · ") || "—"}</span>
+                </div>
+                <div className="mt-auto">
+                  <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
+                    <span className="text-muted">Buổi <b className="display num text-[15px] text-ink">{done}/{ss.length}</b></span>
+                    <span className="text-muted"><b className="display num text-[15px] text-ink">{enrolled}{c.max_students ? `/${c.max_students}` : ""}</b> học viên</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-page" aria-hidden>
+                    <div className="h-full rounded-full bg-navy" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
-                {c.is_recruiting && <span className="pill good">Đang tuyển</span>}
-                <span className="pill n">Buổi {done}/{ss.length}</span>
-                <span className="pill n">
-                  {enrolled}{c.max_students ? `/${c.max_students}` : ""} học viên
-                </span>
-                {c.price != null && <span className="num hide-m w-[110px] text-right font-semibold">{formatVnd(c.price)}</span>}
               </Link>
             );
           })}
