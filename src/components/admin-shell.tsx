@@ -1,22 +1,80 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/public-shell";
-import { AdminMenu, AdminTabs, SubTabs, ZoneSwitch } from "@/components/admin-nav";
+import { AdminMenu, AdminTabs, Crumbs, RailNav, SubTabs, ZoneSwitch } from "@/components/admin-nav";
 import { Avatar } from "@/components/avatar";
-import { Tile, type IconName } from "@/components/icon";
+import { Icon, Tile, type IconName } from "@/components/icon";
 import type { Session } from "@/lib/auth";
-import { zoneOf } from "@/lib/permissions";
+import { roleLabel, zoneOf } from "@/lib/permissions";
+import { dayLabel, vnDate } from "@/lib/time";
 
 export function AdminShell({ session, newLeads, children }: { session: Session; newLeads: number; children: React.ReactNode }) {
   const { coach } = session;
   const { perms, zone, base } = session;
   const zones: { value: string; label: string; href: string }[] = session.zones.map(zoneOf).map(({ value, label, href }) => ({ value, label, href }));
   if (session.student) zones.push({ value: "hoc-vien", label: "Học viên", href: "/hoc-vien" });
-  const title = zone === "coach" ? "Khu coach" : "Khu quản lý";
+  const title = zone === "coach" ? "Khu Coach" : "Khu quản lý";
+  const who = session.memberName ?? session.email;
+  const roles = session.roles.map(roleLabel).join(", ");
+  const today = vnDate();
+  const mobileTop = (
+    <div className="mtop">
+      <Link href={base} className="logo">
+        <LogoMark name={coach.display_name} url={coach.avatar_url} />
+        {zoneOf(zone).label}
+      </Link>
+      <Link href={`${base}/them`} aria-label="Tài khoản">
+        <Avatar name={who} size={34} soft />
+      </Link>
+    </div>
+  );
+  const topbar = (crumbs: React.ReactNode) => (
+    <header className="topbar">
+      {crumbs}
+      <div className="flex items-center gap-2.5">
+        <span className="datepill">
+          <Icon name="cal" size={16} /> {dayLabel(today)}/{today.slice(0, 4)}
+        </span>
+        <Link href={`${base}/them`} className="flex items-center gap-2.5 rounded-full py-1 pr-3 pl-1 hover:bg-white" title="Tài khoản">
+          <Avatar name={who} size={36} soft />
+          <span className="hidden text-[14px] font-medium lg:inline">{who}</span>
+        </Link>
+      </div>
+    </header>
+  );
+
+  // Khu Coach (mẫu Tutelo): thanh biểu tượng hẹp + khung trắng bo lớn; mục con hiện thành dải tab trên trang.
+  if (zone === "coach") {
+    return (
+      <div className="app railed">
+        <aside className="rail" aria-label="Menu coach">
+          <Link href={base} className="mb-4 !h-auto !w-auto !rounded-[12px] hover:!bg-transparent" title={coach.display_name}>
+            <LogoMark name={coach.display_name} url={coach.avatar_url} />
+          </Link>
+          <RailNav perms={perms} zone={zone} />
+        </aside>
+        <div className="panel">
+          {mobileTop}
+          {topbar(
+            <div className="flex min-w-0 items-center gap-4">
+              <Crumbs perms={perms} zone={zone} />
+              {zones.length > 1 && <ZoneSwitch zones={zones} zone={zone} compact />}
+            </div>,
+          )}
+          <main className="main">
+            <SubTabs perms={perms} zone={zone} always />
+            {children}
+          </main>
+        </div>
+        <AdminTabs perms={perms} zone={zone} />
+      </div>
+    );
+  }
+
   return (
     <div className="app">
       <aside className="side">
-        <Link href="/" className="club" title="Xem trang công khai">
-          <Avatar name={coach.display_name} url={coach.avatar_url} style={{ fontSize: 13 }} />
+        <Link href={base} className="club">
+          <LogoMark name={coach.display_name} url={coach.avatar_url} />
           <div className="min-w-0">
             <b className="block truncate">{coach.display_name}</b>
             <small>{title}</small>
@@ -24,16 +82,18 @@ export function AdminShell({ session, newLeads, children }: { session: Session; 
         </Link>
         <ZoneSwitch zones={zones} zone={zone} />
         <AdminMenu perms={perms} newLeads={newLeads} zone={zone} />
+        <Link href={`${base}/them`} className="me" title="Tài khoản & đăng xuất">
+          <Avatar name={who} size={36} soft />
+          <span className="min-w-0 flex-1">
+            <b className="truncate">{who}</b>
+            <small className="truncate">{roles || title}</small>
+          </span>
+          <Icon name="out" size={16} className="text-faint" />
+        </Link>
       </aside>
       <div className="min-w-0">
-        <div className="mtop">
-          <Link href={base} className="logo">
-            <LogoMark name={session.coach.display_name} url={session.coach.avatar_url} />{zoneOf(zone).label}
-          </Link>
-          <Link href={`${base}/them`} aria-label="Tài khoản">
-            <Avatar name={session.memberName ?? session.email} size={32} soft />
-          </Link>
-        </div>
+        {mobileTop}
+        {topbar(<Crumbs perms={perms} zone={zone} />)}
         <main className="main">
           <SubTabs perms={perms} zone={zone} />
           {children}

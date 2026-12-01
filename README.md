@@ -100,7 +100,7 @@ Từ 30/11 mọi người đăng nhập bằng **tài khoản NexusZone** ở `/
 
 ## Lộ trình
 
-Giao diện khu Quản lý, Coach, Học viên và trang đăng nhập theo phong cách thể thao, đậm màu thương hiệu, gọn kiểu sản phẩm hiện đại (01/12/2026): menu trái navy, mục đang chọn xanh chanh, tiêu đề chữ đậm viết thường (trang chủ chào theo giờ, ngày trống thì hiện buổi sắp tới), ô số liệu đầu tiên là thẻ navy, danh sách lớp dạng lưới thẻ có thanh tiến độ; khu học viên mở bằng thẻ *Buổi tiếp theo* (ngày giờ, lớp, sân, coach) cạnh số buổi còn lại, đã đi học, DUPR; trang đăng nhập chia đôi: bên trái dải navy "Vào sân", bên phải ô đăng nhập. Bố cục trang và tính năng giữ như cũ (đặc tả mục 4 và 5).
+Giao diện (01/12/2026) bám mẫu chủ sản phẩm chọn: khu Quản lý theo Edgrove / Arpeo (menu trái sáng, thanh trên có đường dẫn + ngày, trang chủ là lời chào + câu tóm tắt, ô số liệu, lịch tuần + dòng thời gian hôm nay, việc cần xử lý có nút Mở); khu Coach và Học viên theo Tutelo (thanh biểu tượng hẹp + khung trắng bo lớn; học viên có cột phải: buổi tiếp theo, gói của tôi, vòng tiến độ gói). Chữ Be Vietnam Pro, navy là màu chủ đạo, xanh chanh làm điểm nhấn. Bố cục trang và tính năng giữ như cũ (đặc tả mục 4 và 5).
 
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
