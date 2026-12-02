@@ -52,7 +52,7 @@ body {
 }
 
 @layer components {
-  .card { background: var(--color-card); border-radius: 20px; box-shadow: var(--ring), var(--sh); padding: 22px; }
+  .card { background: var(--color-card); border-radius: 20px; box-shadow: var(--ring), var(--sh); padding: 24px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 18px;
     border-radius: 999px; font-weight: 500; font-size: 14px; border: 0; background: #fff; color: var(--color-ink);
@@ -121,9 +121,12 @@ body {
   .divide-row { border-top: 1px solid #eff1f4; }
 
   table.tbl { width: 100%; border-collapse: collapse; }
-  .tbl th { font-size: 12.5px; color: var(--color-faint); font-weight: 500; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+  /* bảng (mẫu Arpeo "Latest enrolments"): hàng tiêu đề nền xám nhạt, hàng cao, chữ 14px */
+  .tbl th { font-size: 12.5px; color: var(--color-muted); font-weight: 500; text-align: left; padding: 10px 12px; background: #f6f7f9; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+  .tbl th:first-child { border-top-left-radius: 12px; }
+  .tbl th:last-child { border-top-right-radius: 12px; }
   .tbl tbody tr:hover td { background: #f8f9fb; }
-  .tbl td { padding: 12px 10px; border-bottom: 1px solid #eff1f4; vertical-align: middle; }
+  .tbl td { padding: 14px 12px; border-bottom: 1px solid #eff1f4; vertical-align: middle; font-size: 14px; }
   .tbl tr:last-child td { border-bottom: 0; }
 
   /* ---------- khung trang công khai ---------- */
@@ -324,7 +327,7 @@ body {
   .searchpill { height: 46px; min-width: 240px; border-radius: 999px; background: #eff0f3; display: inline-flex; align-items: center; gap: 10px; padding: 0 18px; color: var(--color-faint); font-size: 14px; white-space: nowrap; }
   .roundbtn { width: 44px; height: 44px; border-radius: 999px; background: var(--color-navy); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
   .panel .card { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
-  .panel .kpi.card { background: #fff; box-shadow: var(--ring); padding: 20px; border-radius: 20px; }
+  .panel .kpi.card, .panel a.card { background: #fff; box-shadow: var(--ring); padding: 20px; border-radius: 20px; }
   .panel .kpis > .kpi.card:first-child { background: var(--grad-navy); box-shadow: none; }
   .panel .h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 16px; }
   .panel .phead { margin-bottom: 20px; }
