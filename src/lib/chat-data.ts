@@ -38,3 +38,10 @@ export async function getStaffThread(id: string): Promise<ChatDetail | null> {
 
 /** "Dấu" hộp thư (đổi khi có tin mới / đọc / chuyển trạng thái) để trang tự làm mới. */
 export const threadsSig = (rows: StaffThread[]) => rows.map((t) => `${t.id}:${t.last_at}:${t.unread}:${t.done ? 1 : 0}`).join("|");
+
+/** Số tin chưa đọc + dấu hộp thư cho menu (layout khu Quản lý / Coach). */
+export async function staffChatBadge(session: Session): Promise<{ unread: number; sig: string } | undefined> {
+  if (!session.perms.includes("tin-nhan")) return undefined;
+  const rows = await getStaffThreads(session);
+  return { unread: rows.reduce((n, t) => n + Number(t.unread || 0), 0), sig: threadsSig(rows) };
+}

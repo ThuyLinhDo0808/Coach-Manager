@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { SessionCard, sessionState } from "@/components/session-card";
+import { RankCards } from "@/components/rank-cards";
+import { monthRankings } from "@/lib/rankings";
 import { CoachHome } from "./coach-home";
 import { Avatar } from "@/components/avatar";
 import { Icon, Tile } from "@/components/icon";
@@ -14,10 +16,9 @@ import { LEAD_STATUSES } from "@/lib/types";
 import { monthRange, totals } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
 import { payoutDb } from "@/lib/split-data";
-import { getCourseOptions } from "@/lib/settings-data";
 import { serverClient } from "@/lib/supabase/server";
-import { CLASS_KINDS } from "@/lib/teaching";
-import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
+import { CLASS_KINDS, formatLabel } from "@/lib/teaching";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { addDays, daysToBirthday, dmy, nowMs, vnDate, vnIso } from "@/lib/time";
 
 export const metadata = { title: "Tổng quan" };
@@ -39,18 +40,6 @@ function greeting(): string {
   return h < 11 ? "Chào buổi sáng" : h < 14 ? "Chào buổi trưa" : h < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 }
 
-/** Một dòng "nổi bật": nhãn, tên, số liệu. */
-function Stat({ label, name, value, tone }: { label: string; name: string | null; value: string; tone?: "good" | "warn" }) {
-  return (
-    <div className="flex items-center gap-3 py-2.5">
-      <span className="min-w-0 flex-1">
-        <span className="sub block">{label}</span>
-        <b className="block truncate font-medium">{name ?? "—"}</b>
-      </span>
-      {name && <span className={`pill ${tone ?? "n"}`}>{value}</span>}
-    </div>
-  );
-}
 
 export default async function TongQuanPage() {
   const session = await requireSession();
@@ -63,7 +52,7 @@ export default async function TongQuanPage() {
   const today = vnDate();
   const month = today.slice(0, 7);
   const { from: monthStart, to: monthEnd } = monthRange(month);
-  const [leads, students, classes, venues, enrollments, sessions, members, courses] = await Promise.all([
+  const [leads, students, classes, venues, enrollments, sessions, members] = await Promise.all([
     may("tuyen-sinh") ? getLeads(session.coach.id) : Promise.resolve([]),
     t.students(),
     t.classes(),
@@ -71,14 +60,11 @@ export default async function TongQuanPage() {
     t.enrollments(),
     t.sessionsBetween(vnIso(monthStart, "00:00"), vnIso(addDays(today, 15), "00:00")),
     t.members(),
-    getCourseOptions(session.coach.id),
   ]);
   // Cột mới (20261214000000_coach_ratings.sql): chưa chạy migration thì bỏ qua.
-  const [ratingsRes, birthRes] = await Promise.all([
-    db.from("coach_ratings").select("staff_user_id, stars").eq("coach_id", session.coach.id).gte("created_at", vnIso(monthStart, "00:00")).lt("created_at", vnIso(monthEnd, "00:00")),
+  const [birthRes] = await Promise.all([
     db.from("coach_members").select("user_id, display_name, birth_date").eq("coach_id", session.coach.id),
   ]);
-  const ratings = (ratingsRes.error ? [] : ratingsRes.data) as { staff_user_id: string | null; stars: number }[];
   const staffBirth = (birthRes.error ? [] : birthRes.data) as { user_id: string; display_name: string | null; birth_date: string | null }[];
 
   const people = peopleOf(members);
@@ -95,7 +81,7 @@ export default async function TongQuanPage() {
     .sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
     .slice(0, 6);
   const formatOf = (s: (typeof sessions)[number]) =>
-    s.kind === "hoc-thu" ? "Học thử" : s.kind === "bu" ? "Học bù" : (CLASS_KINDS.find((k) => k.value === classOf(s.class_id)?.kind)?.label ?? "Buổi học");
+    s.kind === "hoc-thu" ? "Học thử" : s.kind === "bu" ? "Học bù" : (formatLabel(classOf(s.class_id)?.format) ?? CLASS_KINDS.find((k) => k.value === classOf(s.class_id)?.kind)?.label ?? "Buổi học");
   const titleOf = (s: (typeof sessions)[number]) =>
     s.kind === "hoc-thu" ? `Học thử${s.title ? ` · ${s.title}` : ""}` : `${classOf(s.class_id)?.title ?? s.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`;
 
@@ -104,25 +90,8 @@ export default async function TongQuanPage() {
   const monthSum = money ? totals(await money.ledgerBetween(monthStart, monthEnd)) : null;
   const fundTotal = may("quy-xem") ? (await (await payoutDb(session.coach.id)).fundBalances()).reduce((n, f) => n + f.so_du, 0) : null;
 
-  // ---- Nổi bật tháng này
-  const monthSessions = sessions.filter((s) => s.status !== "huy" && s.kind !== "hoc-thu" && vnDate(s.starts_at) >= monthStart && vnDate(s.starts_at) < monthEnd);
-  const coachIds = withRole(people, "coach").map((p) => p.id);
-  const teachCount = coachIds.map((id) => ({ id, n: monthSessions.filter((s) => teacherOf(s) === id).length })).sort((a, b) => b.n - a.n);
-  const mostTeach = teachCount[0] && teachCount[0].n > 0 ? teachCount[0] : null;
-  const leastTeach = mostTeach && teachCount.length > 1 ? teachCount[teachCount.length - 1] : null;
-  const monthEnroll = enrollments.filter((e) => e.created_at && vnDate(e.created_at) >= monthStart && vnDate(e.created_at) < monthEnd);
-  const courseCount = courses
-    .map((c) => ({ c, n: monthEnroll.filter((e) => classOf(e.class_id)?.course_id === c.id).length }))
-    .sort((a, b) => b.n - a.n);
-  const mostCourse = courseCount[0] && courseCount[0].n > 0 ? courseCount[0] : null;
-  const leastCourse = mostCourse && courseCount.length > 1 ? courseCount[courseCount.length - 1] : null;
-  const starBy = new Map<string, { sum: number; n: number }>();
-  for (const r of ratings) {
-    if (!r.staff_user_id) continue;
-    const x = starBy.get(r.staff_user_id) ?? { sum: 0, n: 0 };
-    starBy.set(r.staff_user_id, { sum: x.sum + r.stars, n: x.n + 1 });
-  }
-  const favorite = [...starBy.entries()].map(([id, x]) => ({ id, avg: x.sum / x.n, n: x.n })).sort((a, b) => b.avg - a.avg || b.n - a.n)[0] ?? null;
+  // ---- Nổi bật tháng này (xếp hạng dùng chung với Thống kê › Bảng xếp hạng)
+  const ranks = await monthRankings(session, month);
 
   // ---- Sinh nhật 30 ngày tới (học viên + đội ngũ)
   const year = Number(today.slice(0, 4));
@@ -233,25 +202,23 @@ export default async function TongQuanPage() {
         </section>
       )}
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-3">
-        {/* Nổi bật tháng này */}
-        <section className="card">
-          <div className="h2 !mb-1">
-            <span>
-              Nổi bật tháng {mm}
-              <span className="sub mt-0.5 block font-normal">Theo buổi dạy, đăng ký và sao học viên chấm</span>
-            </span>
-          </div>
-          <Stat label="HLV dạy nhiều nhất" name={personName(mostTeach?.id)} value={`${mostTeach?.n ?? 0} buổi`} tone="good" />
-          <Stat label="HLV dạy ít nhất" name={leastTeach && leastTeach.id !== mostTeach?.id ? personName(leastTeach.id) : null} value={`${leastTeach?.n ?? 0} buổi`} tone="warn" />
-          <div className="divide-row my-1" />
-          <Stat label="Khoá được đăng ký nhiều nhất" name={mostCourse?.c.title ?? null} value={`${mostCourse?.n ?? 0} lượt`} tone="good" />
-          <Stat label="Khoá được đăng ký ít nhất" name={leastCourse && leastCourse.c.id !== mostCourse?.c.id ? leastCourse.c.title : null} value={`${leastCourse?.n ?? 0} lượt`} tone="warn" />
-          <div className="divide-row my-1" />
-          <Stat label="HLV được yêu thích nhất" name={favorite ? personName(favorite.id) : null} value={favorite ? `★ ${favorite.avg.toFixed(1)} · ${favorite.n} lượt` : ""} tone="good" />
-          {!favorite && <p className="sub">Chưa có học viên chấm sao tháng này (học viên chấm ở Lịch học › Lịch sử).</p>}
-        </section>
+      {/* Nổi bật tháng này: 3 cột top 3 */}
+      <section className="card mt-5">
+        <div className="h2">
+          <span>
+            Nổi bật tháng {mm}
+            <span className="sub mt-0.5 block font-normal">Top 3 theo khoá đứng lớp, số lớp của từng khoá và sao học viên chấm</span>
+          </span>
+          {may("thong-ke") && (
+            <Link href={`${Z}/thong-ke/xep-hang`} className="btn sm">
+              Bảng xếp hạng <Icon name="right" size={14} />
+            </Link>
+          )}
+        </div>
+        <RankCards {...ranks} limit={3} />
+      </section>
 
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
         {/* Việc cần xử lý */}
         <section className="card">
           <div className="h2 !mb-2">

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin-shell";
 import { requireSession } from "@/lib/auth";
+import { staffChatBadge } from "@/lib/chat-data";
 import { serverClient } from "@/lib/supabase/server";
 import { addDays, nowMs, vnDate, vnIso } from "@/lib/time";
 
@@ -27,7 +28,7 @@ export default async function QuanLyLayout({ children }: { children: React.React
   const live = rows.filter((s) => new Date(s.starts_at).getTime() <= now && new Date(s.ends_at).getTime() >= now).length;
   const left = rows.filter((s) => new Date(s.starts_at).getTime() > now).length;
   return (
-    <AdminShell session={session} newLeads={count ?? 0} today={{ live, left }}>
+    <AdminShell session={session} newLeads={count ?? 0} today={{ live, left }} chat={await staffChatBadge(session)}>
       {children}
     </AdminShell>
   );

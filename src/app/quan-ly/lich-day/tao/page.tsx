@@ -12,17 +12,24 @@ export default async function TaoLichDayPage() {
   const session = await requirePerm("lop-sua");
   const Z = session.base;
   const t = await teachingFor(session);
-  const [venues, courses, members] = await Promise.all([t.venues(), t.courses(), t.members()]);
+  const [venues, classes, members] = await Promise.all([t.venues(), t.classes(), t.members()]);
   const people = peopleOf(members);
+  // Số thứ tự kế tiếp cho từng cặp Khoá học + Hình thức (K01, K02…).
+  const nextNo: Record<string, number> = {};
+  for (const c of classes) {
+    if (!c.program || !c.format || c.code_no == null) continue;
+    const k = `${c.program}|${c.format}`;
+    nextNo[k] = Math.max(nextNo[k] ?? 1, c.code_no + 1);
+  }
   return (
     <>
-      <PageHead icon="plus" color="cyan" title="Tạo lịch dạy" sub="Mở lớp mới: chọn mẫu khoá, coach, sân và lịch học — các buổi tự vào Lịch dạy">
+      <PageHead icon="plus" color="cyan" title="Tạo lịch dạy" sub="Chọn khoá học, hình thức học — mã lớp tự điền; chọn ngày học trên lịch, chỉnh giờ từng buổi">
         <Link href={`${Z}/lich-day`} className="btn">
           <Icon name="cal" /> Xem Lịch dạy
         </Link>
       </PageHead>
       <ClassForm
-        courses={courses}
+        nextNo={nextNo}
         venues={venues.map((v) => ({ id: v.id, name: v.name }))}
         coaches={withRole(people, "coach", "chu")}
         assistants={withRole(people, "tro-giang")}

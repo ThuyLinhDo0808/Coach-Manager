@@ -10,8 +10,26 @@ export const CLASS_STATUSES: { value: ClassStatus; label: string }[] = [
 export const CLASS_KINDS = [
   { value: "lop", label: "Lớp cố định" },
   { value: "kem-1-1", label: "Kèm 1-1" },
-  { value: "buoi-le", label: "Buổi lẻ" },
+  { value: "buoi-le", label: "Lịch dạy lẻ" },
 ] as const;
+/** Loại lịch khi tạo mới (02/12/2026: bỏ "Kèm 1-1" — học 1 kèm 1 chọn ở Hình thức học). */
+export const NEW_CLASS_KINDS = CLASS_KINDS.filter((k) => k.value !== "kem-1-1");
+
+/** Khoá học (chương trình) của trung tâm — dùng để ghép mã lớp. */
+export const PROGRAMS = ["Cơ bản", "Sửa lỗi", "Nâng cao", "Luyện cú quả", "Luyện đánh giải", "Lớp Kids"] as const;
+/** Hình thức học: số học viên / 1 coach; "ghep" = lớp ghép (nhiều học viên). */
+export const FORMATS = [
+  { value: "1:1", label: "1:1", max: 1 },
+  { value: "1:2", label: "1:2", max: 2 },
+  { value: "1:3", label: "1:3", max: 3 },
+  { value: "1:4", label: "1:4", max: 4 },
+  { value: "ghep", label: "Lớp ghép", max: null },
+] as const;
+export const formatLabel = (v: string | null | undefined) => FORMATS.find((f) => f.value === v)?.label ?? null;
+/** Mã lớp: "Cơ bản_1:1_K01". */
+export function classCode(program: string, format: string, no: number): string {
+  return `${program}_${formatLabel(format) ?? format}_K${String(no).padStart(2, "0")}`;
+}
 
 export type ClassRow = {
   id: string;
@@ -30,6 +48,10 @@ export type ClassRow = {
   assistant_id: string | null;
   /** Lớp đặc thù: trung tâm chịu tiền sân / bóng. */
   center_pays_court: boolean;
+  /** Khoá học, hình thức học, số thứ tự (20261217000000_class_code.sql). */
+  program?: string | null;
+  format?: string | null;
+  code_no?: number | null;
 };
 
 export type SessionRow = {

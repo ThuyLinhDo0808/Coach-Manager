@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminShell } from "@/components/admin-shell";
 import { requireSession } from "@/lib/auth";
+import { staffChatBadge } from "@/lib/chat-data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: { default: "Coach", template: "%s · Coach" }, robots: { index: false } };
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: { default: "Coach", template: "%s · 
 export default async function CoachLayout({ children }: { children: React.ReactNode }) {
   const session = await requireSession();
   return (
-    <AdminShell session={session} newLeads={0}>
+    <AdminShell session={session} newLeads={0} chat={await staffChatBadge(session)}>
       {children}
     </AdminShell>
   );
