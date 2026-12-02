@@ -3,11 +3,23 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createClass } from "@/app/quan-ly/_actions/teaching";
+import { courtShare, DURATIONS, durationLabel, findTeachPrice, tuition, type Offer, type TeachPrice } from "@/lib/teach-price";
 import { classCode, FORMATS, NEW_CLASS_KINDS, PROGRAMS } from "@/lib/teaching";
+import type { PriceRule } from "@/lib/venue-price";
 import { addDays, dmy, vnDate, WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOf } from "@/lib/time";
 
 type Person = { id: string; name: string };
 type Row = { date: string; start: string; end: string };
+type Venue = { id: string; name: string; rules: PriceRule[] };
+
+const dong = (n: number) => `${new Intl.NumberFormat("vi-VN").format(n)} đ`;
+const money = (s: string) => (s ? new Intl.NumberFormat("vi-VN").format(Number(s)) : "");
+/** "18:00" + 90 phút → "19:30" (không vượt 23:59). */
+function plusMinutes(t: string, m: number): string {
+  if (!/^\d{2}:\d{2}$/.test(t)) return t;
+  const total = Math.min(23 * 60 + 59, Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) + m);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
 
 const monthKey = (d: string) => d.slice(0, 7);
 const monthTitle = (m: string) => `Tháng ${Number(m.slice(5))} năm ${m.slice(0, 4)}`;
@@ -56,9 +68,10 @@ function MonthPicker({ month, picked, from, to, onToggle }: { month: string; pic
 }
 
 /**
- * Tạo lịch dạy (02/12/2026): chọn Khoá học + Hình thức học + số thứ tự → mã lớp tự điền (Cơ bản_1:1_K01).
- * Các buổi: chọn thứ trong tuần + khoảng ngày để điền sẵn, bấm từng ngày trên lịch để thêm / bỏ (theo lịch sân thực tế),
- * rồi chỉnh giờ từng buổi trong bảng (mỗi buổi có thể giờ khác nhau).
+ * Tạo lịch dạy (02/12/2026): lớp tạo SAU khi đã chốt với học viên (đủ người theo hình thức học, đã thống nhất lịch với sân),
+ * nên form bắt buộc đủ thông tin: khoá học, hình thức, sân, thời lượng, số buổi, học phí, coach và từng buổi học.
+ * Học phí tự điền theo Cài đặt → Giá dạy (khoá học × hình thức × thời lượng); ưu đãi giảm % hoặc tặng thêm buổi
+ * (buổi tặng: coach dạy miễn phí, học viên chỉ trả tiền sân). Tick “Bao gồm tiền sân” để cộng tiền sân vào tổng.
  */
 export function ClassForm({
   venues,
@@ -66,13 +79,15 @@ export function ClassForm({
   assistants,
   meId,
   nextNo,
+  prices,
 }: {
-  venues: { id: string; name: string }[];
+  venues: Venue[];
   coaches: Person[];
   assistants: Person[];
   meId: string;
   /** Số thứ tự kế tiếp theo "Khoá học|Hình thức". */
   nextNo: Record<string, number>;
+  prices: TeachPrice[];
 }) {
   const [state, action, pending] = useActionState(createClass, null);
   const [kind, setKind] = useState<string>("lop");
@@ -82,21 +97,38 @@ export function ClassForm({
   const autoNo = nextNo[`${program}|${format}`] ?? 1;
   const codeNo = no ?? autoNo;
   const fmt = FORMATS.find((f) => f.value === format)!;
-  const [maxGhep, setMaxGhep] = useState("6");
-  const [price, setPrice] = useState("");
+  const [venueId, setVenueId] = useState("");
+  const [coachId, setCoachId] = useState(coaches.some((c) => c.id === meId) ? meId : "");
+  const [minutes, setMinutes] = useState(90);
   const [target, setTarget] = useState("10");
+  // Học phí / buổi: null = theo bảng Giá dạy; chuỗi = nhập tay.
+  const [ownPrice, setOwnPrice] = useState<string | null>(null);
+  const [offerKind, setOfferKind] = useState<Offer["kind"]>("none");
+  const [pctMode, setPctMode] = useState<"10" | "khac">("10");
+  const [pctOther, setPctOther] = useState("");
+  const [freeCount, setFreeCount] = useState("1");
+  const [withCourt, setWithCourt] = useState(false);
   const [weekdays, setWeekdays] = useState<number[]>([]);
   const [from, setFrom] = useState(vnDate());
   const [to, setTo] = useState(addDays(vnDate(), 59));
   const [defStart, setDefStart] = useState("18:00");
-  const [defEnd, setDefEnd] = useState("20:00");
   const [rows, setRows] = useState<Row[]>([]);
 
-  const want = kind === "buoi-le" ? Math.max(1, Number(target) || 1) : Number(target) || 0;
+  const table = findTeachPrice(prices, program, format, minutes);
+  const perSession = ownPrice != null ? ownPrice : table ? String(table.price) : "";
+  const courtIncluded = format === "ghep" || table?.court_included === true;
+  const paid = kind === "buoi-le" ? Math.max(1, Number(target) || 1) : Number(target) || 0;
+  const pct = pctMode === "10" ? 10 : Number(pctOther.replace(",", ".")) || 0;
+  const offer: Offer =
+    offerKind === "pct" ? { kind: "pct", pct } : offerKind === "free" ? { kind: "free", sessions: Number(freeCount) || 0 } : { kind: "none" };
+  const fee = tuition(Number(perSession) || 0, paid, offer);
+  const want = paid + fee.freeSessions;
+  const venue = venues.find((v) => v.id === venueId);
+
   const fill = (days: number[], a = from, b = to, n = want) => {
     if (!days.length) return;
     const out: Row[] = [];
-    for (let d = a; d <= b && out.length < n; d = addDays(d, 1)) if (days.includes(weekdayOf(d))) out.push({ date: d, start: defStart, end: defEnd });
+    for (let d = a; d <= b && out.length < n; d = addDays(d, 1)) if (days.includes(weekdayOf(d))) out.push({ date: d, start: defStart, end: plusMinutes(defStart, minutes) });
     setRows(out);
   };
   const toggleWeekday = (d: number) => {
@@ -104,10 +136,11 @@ export function ClassForm({
     setWeekdays(next);
     if (next.length) fill(next);
   };
+  const refill = () => weekdays.length && fill(weekdays);
   const sorted = useMemo(() => [...rows].sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [rows]);
   const picked = useMemo(() => new Set(rows.map((r) => r.date)), [rows]);
   const toggleDay = (d: string) =>
-    setRows(picked.has(d) ? rows.filter((r) => r.date !== d) : [...rows, { date: d, start: defStart, end: defEnd }]);
+    setRows(picked.has(d) ? rows.filter((r) => r.date !== d) : [...rows, { date: d, start: defStart, end: plusMinutes(defStart, minutes) }]);
   const patch = (i: number, p: Partial<Row>) => {
     const target = sorted[i];
     setRows(rows.map((r) => (r === target ? { ...r, ...p } : r)));
@@ -123,25 +156,48 @@ export function ClassForm({
   }, [from, to]);
   const days = [...new Set(sorted.map((r) => weekdayOf(r.date)))].sort();
   const scheduleText = days.length ? days.map((d) => WEEKDAY_SHORT[d - 1]).join(", ") : "";
-  const bad = sorted.some((r) => !r.start || !r.end || r.end <= r.start);
+  const badTime = sorted.some((r) => !r.start || !r.end || r.end <= r.start);
+  // Buổi tặng là các buổi cuối (sau đủ số buổi tính phí).
+  const isFree = (i: number) => i >= paid;
+  const court = venue ? courtShare(venue.rules, sorted, fmt.max ?? 1) : null;
+  const addCourt = !courtIncluded && withCourt && court != null;
+  const grand = fee.total + (addCourt ? court! : 0);
+
+  // Thiếu gì thì không cho tạo.
+  const missing: string[] = [];
+  if (!venueId) missing.push("sân");
+  if (!coachId) missing.push("coach dạy chính");
+  if (paid < 1) missing.push("số buổi");
+  if (!(Number(perSession) > 0)) missing.push("học phí / buổi");
+  if (offerKind === "pct" && !(pct > 0 && pct <= 100)) missing.push("% giảm (1–100)");
+  if (offerKind === "free" && !(fee.freeSessions >= 1)) missing.push("số buổi tặng");
+  if (sorted.length !== want) missing.push(`lịch đủ ${want} buổi (đang có ${sorted.length})`);
+  if (badTime) missing.push("giờ kết thúc sau giờ bắt đầu ở mọi buổi");
 
   return (
     <form action={action} className="card mb-4 grid gap-4" aria-label="Tạo lịch dạy">
       <div className="seg w-fit">
         {NEW_CLASS_KINDS.map((k) => (
-          <button key={k.value} type="button" className={kind === k.value ? "on" : ""} onClick={() => setKind(k.value)}>
+          <button key={k.value} type="button" className={kind === k.value ? "on" : ""} onClick={() => (setKind(k.value), k.value === "buoi-le" && setTarget("1"))}>
             {k.label}
           </button>
         ))}
       </div>
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="schedule_text" value={scheduleText} />
-      <input type="hidden" name="sessions_json" value={JSON.stringify(sorted)} />
+      <input type="hidden" name="sessions_json" value={JSON.stringify(sorted.map((r, i) => ({ ...r, free: isFree(i) })))} />
+      <input type="hidden" name="price_per_session" value={fee.perSession} />
+      <input type="hidden" name="paid_sessions" value={paid} />
+      <input type="hidden" name="discount_pct" value={offerKind === "pct" ? pct : 0} />
+      <input type="hidden" name="free_sessions" value={fee.freeSessions} />
+      <input type="hidden" name="price" value={fee.total} />
+      <input type="hidden" name="include_court" value={courtIncluded || addCourt ? "on" : ""} />
+      <input type="hidden" name="court_fee" value={addCourt ? court! : ""} />
 
       <div className="grid gap-3.5 md:grid-cols-4">
         <div className="field">
           <label htmlFor="c_program">Khoá học</label>
-          <select id="c_program" name="program" className="input" value={program} onChange={(e) => (setProgram(e.target.value), setNo(null))}>
+          <select id="c_program" name="program" className="input" value={program} onChange={(e) => (setProgram(e.target.value), setNo(null), setOwnPrice(null))}>
             {PROGRAMS.map((p) => (
               <option key={p} value={p}>
                 {p}
@@ -151,7 +207,7 @@ export function ClassForm({
         </div>
         <div className="field">
           <label htmlFor="c_format">Hình thức học</label>
-          <select id="c_format" name="format" className="input" value={format} onChange={(e) => (setFormat(e.target.value), setNo(null))}>
+          <select id="c_format" name="format" className="input" value={format} onChange={(e) => (setFormat(e.target.value), setNo(null), setOwnPrice(null))}>
             {FORMATS.map((f) => (
               <option key={f.value} value={f.value}>
                 {f.label}
@@ -179,9 +235,9 @@ export function ClassForm({
 
       <div className="grid gap-3.5 md:grid-cols-4">
         <div className="field">
-          <label htmlFor="c_venue">Sân</label>
-          <select id="c_venue" name="venue_id" className="input" defaultValue="">
-            <option value="">Chưa chọn</option>
+          <label htmlFor="c_venue">Sân *</label>
+          <select id="c_venue" name="venue_id" className="input" value={venueId} onChange={(e) => setVenueId(e.target.value)}>
+            <option value="">Chọn sân</option>
             {venues.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.name}
@@ -190,33 +246,196 @@ export function ClassForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="c_max">Sĩ số tối đa</label>
-          <input
-            id="c_max"
-            name="max_students"
-            inputMode="numeric"
+          <label htmlFor="c_min">Thời lượng / buổi</label>
+          <select
+            id="c_min"
+            name="minutes"
             className="input"
-            value={fmt.max ?? maxGhep}
-            readOnly={fmt.max != null}
-            onChange={(e) => setMaxGhep(e.target.value.replace(/\D/g, ""))}
-          />
+            value={minutes}
+            onChange={(e) => {
+              const m = Number(e.target.value);
+              setMinutes(m);
+              setOwnPrice(null);
+              setRows(rows.map((r) => ({ ...r, end: plusMinutes(r.start, m) })));
+            }}
+          >
+            {DURATIONS.map((m) => (
+              <option key={m} value={m}>
+                {durationLabel(m)}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="field">
-          <label htmlFor="c_price">Học phí (đ)</label>
-          <input id="c_price" name="price" inputMode="numeric" className="input" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} />
-        </div>
-        <div className="field">
-          <label htmlFor="c_target">Số buổi</label>
+          <label htmlFor="c_target">Số buổi (tính học phí) *</label>
           <input
             id="c_target"
             inputMode="numeric"
             className="input"
-            value={kind === "buoi-le" ? target || "1" : target}
+            value={target}
             onChange={(e) => setTarget(e.target.value.replace(/\D/g, "").slice(0, 3))}
-            onBlur={() => weekdays.length && fill(weekdays)}
+            onBlur={refill}
           />
         </div>
+        <div className="field">
+          <label htmlFor="c_coach">Coach dạy chính *</label>
+          <select id="c_coach" name="main_coach_id" className="input" value={coachId} onChange={(e) => setCoachId(e.target.value)}>
+            <option value="">Chọn coach</option>
+            {coaches.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
+      <div className="grid gap-3.5 md:grid-cols-4">
+        <div className="field">
+          <label htmlFor="c_tg">Trợ giảng</label>
+          <select id="c_tg" name="assistant_id" className="input" defaultValue="">
+            <option value="">Không có</option>
+            {assistants.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <section className="grid gap-3 rounded-[16px] bg-[var(--color-soft)] p-4" aria-label="Học phí">
+        <b className="font-semibold">Học phí (mỗi học viên)</b>
+        <div className="grid gap-3.5 md:grid-cols-3">
+          <div className="field">
+            <label htmlFor="c_pps">Học phí theo buổi (đ) *</label>
+            <input
+              id="c_pps"
+              inputMode="numeric"
+              className="input num"
+              value={money(perSession)}
+              onChange={(e) => setOwnPrice(e.target.value.replace(/\D/g, "").slice(0, 9))}
+              placeholder="0"
+            />
+            <span className="text-[12px] text-faint">
+              {ownPrice != null
+                ? "Đã sửa tay."
+                : table
+                  ? `Theo Giá dạy: ${program} · ${fmt.label} · ${durationLabel(minutes)}.`
+                  : "Chưa có trong Cài đặt → Giá dạy, nhập tay."}
+            </span>
+          </div>
+          <div className="field">
+            <label htmlFor="c_course">Học phí theo khoá (đ)</label>
+            <input id="c_course" className="input num" value={fee.course ? money(String(fee.course)) : ""} readOnly aria-readonly placeholder="—" />
+            <span className="text-[12px] text-faint">
+              {fee.perSession ? `${money(String(fee.perSession))} × ${paid} buổi` : "Học phí buổi × số buổi"}
+            </span>
+          </div>
+          <div className="field">
+            <span className="label">Ưu đãi</span>
+            <div className="seg w-full *:flex-1 *:!px-2.5">
+              {(
+                [
+                  ["none", "Không"],
+                  ["pct", "Giảm % học phí"],
+                  ["free", "Tặng thêm buổi"],
+                ] as const
+              ).map(([v, l]) => (
+                <button key={v} type="button" className={offerKind === v ? "on" : ""} onClick={() => setOfferKind(v)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+        {offerKind === "pct" && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={`chip ${pctMode === "10" ? "on" : ""}`} onClick={() => setPctMode("10")} aria-pressed={pctMode === "10"}>
+              Giảm 10% học phí
+            </button>
+            <button type="button" className={`chip ${pctMode === "khac" ? "on" : ""}`} onClick={() => setPctMode("khac")} aria-pressed={pctMode === "khac"}>
+              Khác
+            </button>
+            {pctMode === "khac" && (
+              <label className="flex items-center gap-2">
+                <input
+                  inputMode="decimal"
+                  className="input num !h-10 !w-[90px] text-right"
+                  value={pctOther}
+                  onChange={(e) => setPctOther(e.target.value.replace(/[^\d.,]/g, "").slice(0, 5))}
+                  placeholder="15"
+                  aria-label="Phần trăm giảm"
+                  autoFocus
+                />
+                %
+              </label>
+            )}
+          </div>
+        )}
+        {offerKind === "free" && (
+          <div className="field max-w-[320px]">
+            <label htmlFor="c_free">Số buổi tặng</label>
+            <input
+              id="c_free"
+              inputMode="numeric"
+              className="input"
+              value={freeCount}
+              onChange={(e) => setFreeCount(e.target.value.replace(/\D/g, "").slice(0, 2))}
+              onBlur={refill}
+            />
+            <span className="text-[12px] text-faint">Buổi tặng: coach dạy miễn phí (không tính học phí, không chia tiền), học viên chỉ trả tiền sân.</span>
+          </div>
+        )}
+        <div className="grid gap-1.5 rounded-[14px] bg-card p-3.5 text-[14px]">
+          <div className="flex justify-between gap-3">
+            <span className="text-muted">Học phí khoá ({paid} buổi)</span>
+            <span className="num">{fee.course ? dong(fee.course) : "—"}</span>
+          </div>
+          {fee.discount > 0 && (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted">Giảm {pct}%</span>
+              <span className="num">−{dong(fee.discount)}</span>
+            </div>
+          )}
+          {fee.freeSessions > 0 && (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted">Tặng thêm {fee.freeSessions} buổi</span>
+              <span className="num">0 đ</span>
+            </div>
+          )}
+          {addCourt && (
+            <div className="flex justify-between gap-3">
+              <span className="text-muted">Tiền sân ({sorted.length} buổi{fmt.max && fmt.max > 1 ? `, chia ${fmt.max} học viên` : ""})</span>
+              <span className="num">{dong(court!)}</span>
+            </div>
+          )}
+          <div className="flex justify-between gap-3 border-t border-[var(--color-line)] pt-2 text-[15px] font-semibold">
+            <span>Tổng học phí</span>
+            <span className="num">{grand ? dong(grand) : "—"}</span>
+          </div>
+          <label className="mt-1 flex items-start gap-2 text-[13px] font-semibold">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-[var(--color-navy)]"
+              checked={courtIncluded || withCourt}
+              disabled={courtIncluded || !venueId || court == null}
+              onChange={(e) => setWithCourt(e.target.checked)}
+            />
+            <span>
+              Bao gồm tiền sân
+              <span className="block font-normal text-faint">
+                {courtIncluded
+                  ? "Giá dạy của lớp này đã gồm tiền sân (cài ở Giá dạy) — trung tâm trả sân."
+                  : !venueId
+                    ? "Chọn sân để tính tiền sân."
+                    : court == null
+                      ? "Sân này chưa có bảng giá thuê (Cài đặt → Sân dạy)."
+                      : "Cộng tiền thuê sân của mọi buổi (kể cả buổi tặng) vào tổng học phí."}
+              </span>
+            </span>
+          </label>
+        </div>
+      </section>
 
       <section className="grid gap-3 rounded-[16px] bg-[var(--color-soft)] p-4">
         <b className="font-semibold">Các buổi học</b>
@@ -233,29 +452,26 @@ export function ClassForm({
             })}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           <div className="field">
             <label htmlFor="c_from">Từ ngày</label>
-            <input id="c_from" type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} onBlur={() => weekdays.length && fill(weekdays)} />
+            <input id="c_from" type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} onBlur={refill} />
           </div>
           <div className="field">
             <label htmlFor="c_to">Đến ngày</label>
-            <input id="c_to" type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} onBlur={() => weekdays.length && fill(weekdays)} />
+            <input id="c_to" type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} onBlur={refill} />
           </div>
           <div className="field">
-            <label htmlFor="c_ds">Giờ mặc định từ</label>
-            <input id="c_ds" type="time" className="input" value={defStart} onChange={(e) => setDefStart(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="c_de">Đến</label>
-            <input id="c_de" type="time" className="input" value={defEnd} onChange={(e) => setDefEnd(e.target.value)} />
+            <label htmlFor="c_ds">Giờ bắt đầu</label>
+            <input id="c_ds" type="time" className="input" value={defStart} onChange={(e) => setDefStart(e.target.value)} onBlur={refill} />
+            <span className="text-[12px] text-faint">Kết thúc {plusMinutes(defStart, minutes)} (theo thời lượng)</span>
           </div>
         </div>
         <div>
           <b className="text-[13.5px] font-semibold">
-            Sẽ tạo {sorted.length} buổi{want ? ` / ${want} buổi dự kiến` : ""}
+            Đã chọn {sorted.length} / {want} buổi{fee.freeSessions ? ` (${paid} buổi học phí + ${fee.freeSessions} buổi tặng)` : ""}
           </b>
-          <p className="sub">Bấm vào một ngày trên lịch để thêm hoặc bỏ riêng buổi đó (ví dụ sân kín giờ, nghỉ lễ, học viên tự chọn ngày).</p>
+          <p className="sub">Lịch đã thống nhất với học viên và sân. Bấm vào một ngày trên lịch để thêm hoặc bỏ riêng buổi đó.</p>
         </div>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {months.map((m) => (
@@ -272,6 +488,7 @@ export function ClassForm({
                   <th>Ngày học</th>
                   <th>Giờ học từ</th>
                   <th>Đến</th>
+                  <th>Học phí</th>
                   <th />
                 </tr>
               </thead>
@@ -284,10 +501,19 @@ export function ClassForm({
                       <input type="date" className="input !h-9 !w-auto" value={r.date} onChange={(e) => e.target.value && patch(i, { date: e.target.value })} aria-label={`Ngày buổi ${i + 1}`} />
                     </td>
                     <td>
-                      <input type="time" className="input !h-9 !w-auto" value={r.start} onChange={(e) => patch(i, { start: e.target.value })} aria-label={`Giờ bắt đầu buổi ${i + 1}`} />
+                      <input
+                        type="time"
+                        className="input !h-9 !w-auto"
+                        value={r.start}
+                        onChange={(e) => patch(i, { start: e.target.value, end: plusMinutes(e.target.value, minutes) })}
+                        aria-label={`Giờ bắt đầu buổi ${i + 1}`}
+                      />
                     </td>
                     <td>
                       <input type="time" className="input !h-9 !w-auto" value={r.end} onChange={(e) => patch(i, { end: e.target.value })} aria-label={`Giờ kết thúc buổi ${i + 1}`} />
+                    </td>
+                    <td className="whitespace-nowrap">
+                      {isFree(i) ? <span className="pill good">Tặng · chỉ tiền sân</span> : <span className="num">{fee.perSessionNet ? dong(fee.perSessionNet) : "—"}</span>}
                     </td>
                     <td className="text-right">
                       <button type="button" className="btn sm" onClick={() => setRows(rows.filter((x) => x !== r))} aria-label={`Bỏ buổi ${i + 1}`}>
@@ -300,55 +526,20 @@ export function ClassForm({
             </table>
           </div>
         )}
-        {bad && <div className="err">Có buổi giờ kết thúc chưa sau giờ bắt đầu.</div>}
       </section>
 
-      <div className="grid gap-3.5 md:grid-cols-2">
-        <div className="field">
-          <label htmlFor="c_coach">Coach dạy chính</label>
-          <select id="c_coach" name="main_coach_id" className="input" defaultValue={coaches.some((c) => c.id === meId) ? meId : (coaches[0]?.id ?? "")}>
-            <option value="">Chưa phân công</option>
-            {coaches.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="c_tg">Trợ giảng</label>
-          <select id="c_tg" name="assistant_id" className="input" defaultValue="">
-            <option value="">Không có</option>
-            {assistants.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <label className="flex items-center gap-2 text-[13px] font-semibold">
-        <input type="checkbox" name="is_recruiting" defaultChecked className="size-4 accent-[var(--color-navy)]" />
-        Hiện ở “Lớp đang tuyển” trên trang công khai
-      </label>
-      <label className="flex items-start gap-2 text-[13px] font-semibold">
-        <input type="checkbox" name="center_pays_court" className="mt-0.5 size-4 accent-[var(--color-navy)]" />
-        <span>
-          Lớp đặc thù: trung tâm chịu tiền sân / bóng
-          <span className="block font-normal text-faint">Mặc định học viên tự trả tiền sân, bóng (ngoài học phí). Bật khi trung tâm trả thay, ví dụ lớp ghép.</span>
-        </span>
-      </label>
       {state?.message && (
         <div className="err" role="alert">
           {state.message}
         </div>
       )}
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {missing.length > 0 && <span className="mr-auto text-[13px] text-faint">Còn thiếu: {missing.join(", ")}.</span>}
         <Link href="/quan-ly/lich-day" className="btn ghost">
           Huỷ
         </Link>
-        <button className="btn primary" disabled={pending || bad}>
-          {pending ? "Đang tạo…" : sorted.length ? `Tạo lớp · ${sorted.length} buổi` : "Tạo lớp (chưa có buổi)"}
+        <button className="btn primary" disabled={pending || missing.length > 0}>
+          {pending ? "Đang tạo…" : `Tạo lớp · ${sorted.length} buổi`}
         </button>
       </div>
     </form>

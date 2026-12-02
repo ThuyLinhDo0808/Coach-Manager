@@ -3,11 +3,16 @@ import { PageHead } from "@/components/admin-shell";
 import { ClassForm } from "@/components/class-form";
 import { Icon } from "@/components/icon";
 import { requirePerm } from "@/lib/auth";
+import { readTeachPrices } from "@/lib/teach-price";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
+import { readRules } from "@/lib/venue-price";
 
 export const metadata = { title: "Tạo lịch dạy" };
 
-/** Tạo lịch dạy: mở lớp (từ mẫu khoá) với lịch học, coach, sân — sinh các buổi dạy vào Lịch dạy. */
+/**
+ * Tạo lịch dạy: lớp tạo sau khi đã chốt với học viên và thống nhất lịch sân — học phí theo Giá dạy, ưu đãi,
+ * tiền sân, coach và từng buổi học; các buổi vào Lịch dạy.
+ */
 export default async function TaoLichDayPage() {
   const session = await requirePerm("lop-sua");
   const Z = session.base;
@@ -23,27 +28,19 @@ export default async function TaoLichDayPage() {
   }
   return (
     <>
-      <PageHead icon="plus" color="cyan" title="Tạo lịch dạy" sub="Chọn khoá học, hình thức học — mã lớp tự điền; chọn ngày học trên lịch, chỉnh giờ từng buổi">
+      <PageHead icon="plus" color="cyan" title="Tạo lịch dạy" sub="Sau khi đã chốt học viên và lịch sân: chọn khoá học, hình thức, thời lượng — học phí tự tính theo Giá dạy">
         <Link href={`${Z}/lich-day`} className="btn">
           <Icon name="cal" /> Xem Lịch dạy
         </Link>
       </PageHead>
       <ClassForm
         nextNo={nextNo}
-        venues={venues.map((v) => ({ id: v.id, name: v.name }))}
+        venues={venues.map((v) => ({ id: v.id, name: v.name, rules: readRules((v as { price_rules?: unknown }).price_rules) }))}
+        prices={readTeachPrices((session.coach.settings as { teach_prices?: unknown } | null)?.teach_prices)}
         coaches={withRole(people, "coach", "chu")}
         assistants={withRole(people, "tro-giang")}
         meId={session.userId}
       />
-      <div className="card mt-4 flex flex-wrap items-center justify-between gap-3">
-        <span>
-          <b className="block font-semibold">Học 1-1 theo giờ rảnh</b>
-          <span className="sub">Khai giờ rảnh hằng tuần của từng coach để học viên gửi yêu cầu đặt lịch.</span>
-        </span>
-        <Link href={`${Z}/lich-day/gio-ranh`} className="btn">
-          Lịch rảnh 1-1 <Icon name="right" size={14} />
-        </Link>
-      </div>
     </>
   );
 }

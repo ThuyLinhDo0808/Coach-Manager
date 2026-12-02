@@ -86,6 +86,8 @@ export type CoachSettings = {
   notify: NotifySettings;
   permissions: PermissionsSettings;
   lead_assign: LeadAssignSettings;
+  /** Giá dạy (src/lib/teach-price.ts); đọc qua readTeachPrices(). */
+  teach_prices?: unknown;
 };
 
 export const DEFAULT_SETTINGS: CoachSettings = {

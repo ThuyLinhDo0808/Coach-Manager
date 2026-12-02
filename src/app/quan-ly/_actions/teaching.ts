@@ -9,6 +9,7 @@ import type { Perm } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/format";
 import { cleanDuprId } from "@/lib/dupr";
 import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
+import { tuition } from "@/lib/teach-price";
 import { serverClient } from "@/lib/supabase/server";
 import { classCode, FORMATS, generateSessions, PROGRAMS, SKILLS, type AttendanceStatus } from "@/lib/teaching";
 import { addMinutes, isDate, isTime, vnIso } from "@/lib/time";
@@ -46,11 +47,12 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
   if (title.length < 2) return { message: "Chọn khoá học, hình thức học và số thứ tự để tạo mã lớp." };
   const kind = str(f, "kind");
 
-  // Các buổi: danh sách cụ thể (ngày + giờ từng buổi, chọn trên lịch) — hoặc cách cũ: thứ + giờ + số buổi.
-  let planned: { starts_at: string; ends_at: string; seq: number }[] = [];
+  // Các buổi: danh sách cụ thể (ngày + giờ từng buổi, chọn trên lịch; "free" = buổi tặng) — hoặc cách cũ: thứ + giờ + số buổi.
+  let planned: { starts_at: string; ends_at: string; seq: number; is_free?: boolean }[] = [];
   const raw = str(f, "sessions_json", 20000);
+  const priced = f.has("price_per_session");
   if (raw) {
-    let list: { date?: string; start?: string; end?: string }[] = [];
+    let list: { date?: string; start?: string; end?: string; free?: boolean }[] = [];
     try {
       list = JSON.parse(raw);
     } catch {
@@ -60,7 +62,7 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
     if (ok.length !== list.length) return { message: "Mỗi buổi cần đủ ngày, giờ bắt đầu và giờ kết thúc." };
     if (ok.some((x) => x.end! <= x.start!)) return { message: "Giờ kết thúc phải sau giờ bắt đầu." };
     planned = ok
-      .map((x) => ({ starts_at: vnIso(x.date!, x.start!), ends_at: vnIso(x.date!, x.end!) }))
+      .map((x) => ({ starts_at: vnIso(x.date!, x.start!), ends_at: vnIso(x.date!, x.end!), is_free: x.free === true }))
       .sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
       .map((x, i) => ({ ...x, seq: i + 1 }));
   } else {
@@ -72,6 +74,42 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       if (!isDate(startDate) || !isTime(time)) return { message: "Chọn ngày bắt đầu và giờ học để tạo lịch." };
       planned = generateSessions({ startDate, weekdays, time, minutes: int(f, "minutes") ?? 90, count });
     }
+  }
+
+  // Lớp tạo sau khi đã chốt với học viên: phải đủ thông tin mới tạo (form Tạo lịch dạy mới).
+  let pricing: Record<string, unknown> = {};
+  if (priced) {
+    const perSession = int(f, "price_per_session") ?? 0;
+    const paid = int(f, "paid_sessions") ?? 0;
+    const free = int(f, "free_sessions") ?? 0;
+    const pct = Number(str(f, "discount_pct").replace(",", ".")) || 0;
+    const minutes = int(f, "minutes");
+    const missing: string[] = [];
+    if (!coded) missing.push("khoá học, hình thức học");
+    if (!opt(f, "venue_id")) missing.push("sân");
+    if (!opt(f, "main_coach_id")) missing.push("coach dạy chính");
+    if (!(perSession > 0)) missing.push("học phí / buổi");
+    if (!(paid >= 1 && paid <= 200)) missing.push("số buổi");
+    if (!(minutes != null && minutes >= 15 && minutes <= 600)) missing.push("thời lượng");
+    if (pct < 0 || pct > 100 || free < 0 || free > 50) missing.push("ưu đãi");
+    if (planned.length !== paid + free) missing.push(`lịch đủ ${paid + free} buổi`);
+    if (missing.length) return { message: `Chưa đủ thông tin để tạo lớp: ${missing.join(", ")}.` };
+    // Buổi tặng là các buổi cuối.
+    planned = planned.map((x, i) => ({ ...x, is_free: i >= paid }));
+    const fee = tuition(perSession, paid, pct > 0 ? { kind: "pct", pct } : free > 0 ? { kind: "free", sessions: free } : { kind: "none" });
+    const includeCourt = f.get("include_court") === "on";
+    pricing = {
+      price: fee.total,
+      price_per_session: perSession,
+      minutes_per_session: minutes,
+      paid_sessions: paid,
+      discount_pct: pct,
+      free_sessions: free,
+      include_court: includeCourt,
+      court_fee: includeCourt ? int(f, "court_fee") : null,
+      center_pays_court: includeCourt,
+      is_recruiting: false,
+    };
   }
 
   // Khoá học trùng tên một mẫu khoá thì gắn mẫu đó (giáo án, trang công khai).
@@ -98,11 +136,14 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       assistant_id: opt(f, "assistant_id"),
       center_pays_court: f.get("center_pays_court") === "on",
       ...(coded ? { program, format, code_no: codeNo } : {}),
+      ...pricing,
     })
     .select("id")
     .single();
   if (error) {
     console.error("createClass", error);
+    if (/price_per_session|paid_sessions|free_sessions|include_court|is_free/.test(error.message ?? ""))
+      return { message: "Database chưa có cột học phí của lớp — cần chạy migration 20261218000000_class_pricing.sql." };
     return { message: "Chưa tạo được lớp, bạn thử lại nhé." };
   }
 
@@ -112,8 +153,9 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       const { data: course } = await db.from("courses").select("curriculum").eq("id", courseId).maybeSingle();
       curriculum = (course?.curriculum as typeof curriculum) ?? [];
     }
-    const rows = planned.map((s, i) => ({
+    const rows = planned.map(({ is_free, ...s }, i) => ({
       ...s,
+      ...(is_free ? { is_free: true } : {}),
       coach_id: coachId,
       class_id: cls.id,
       venue_id: opt(f, "venue_id"),
@@ -332,10 +374,16 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
 
 type Db = Awaited<ReturnType<typeof serverClient>>;
 async function enrollInternal(db: Db, coachId: string, classId: string, studentId: string, closerId: string) {
-  const { data: cls } = await db.from("classes").select("price, course_id").eq("id", classId).eq("coach_id", coachId).maybeSingle();
+  const { data } = await db.from("classes").select("*").eq("id", classId).eq("coach_id", coachId).maybeSingle();
+  const cls = data as { price: number | null; course_id: string | null; paid_sessions?: number | null; free_sessions?: number | null } | null;
   if (!cls) return;
   let total: number | null = null;
-  if (cls.course_id) {
+  // Lớp tạo từ form có học phí: gói = buổi tính phí + buổi tặng; học phí mỗi buổi (đem chia) = học phí ÷ buổi tính phí.
+  let perSession: number | null = null;
+  if (cls.paid_sessions) {
+    total = cls.paid_sessions + (cls.free_sessions ?? 0);
+    if (cls.free_sessions && cls.price != null) perSession = Math.floor(cls.price / cls.paid_sessions);
+  } else if (cls.course_id) {
     const { data: course } = await db.from("courses").select("session_count").eq("id", cls.course_id).maybeSingle();
     total = course?.session_count ?? null;
   }
@@ -346,7 +394,16 @@ async function enrollInternal(db: Db, coachId: string, classId: string, studentI
   const { error } = await db
     .from("enrollments")
     .upsert(
-      { coach_id: coachId, class_id: classId, student_id: studentId, status: "dang-hoc", sessions_total: total, price: cls.price, closer_id: closerId },
+      {
+        coach_id: coachId,
+        class_id: classId,
+        student_id: studentId,
+        status: "dang-hoc",
+        sessions_total: total,
+        price: cls.price,
+        closer_id: closerId,
+        ...(perSession != null ? { price_per_session: perSession } : {}),
+      },
       { onConflict: "class_id,student_id" },
     );
   if (error) throw error;
