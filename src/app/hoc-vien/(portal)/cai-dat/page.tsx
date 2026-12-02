@@ -3,10 +3,11 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { AppearancePanel } from "@/components/appearance";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { NEXUSZONE_WEB_URL } from "@/lib/env";
+import { NEXUSZONE_API_URL, NEXUSZONE_WEB_URL } from "@/lib/env";
 import { getProgress } from "@/lib/student";
 import { dmy, vnDate } from "@/lib/time";
-import { setReminder, studentSignOut, studentSyncDupr } from "../../actions";
+import { setReminder, studentSignOut } from "../../actions";
+import { DuprSyncButton } from "@/components/dupr-sync-button";
 import { portalContext } from "../../_ui/context";
 
 export const metadata = { title: "Cài đặt" };
@@ -69,13 +70,13 @@ export default async function StudentSettings({ searchParams }: { searchParams: 
               <p className="sub mt-1">
                 Điểm lấy theo DUPR ID trong hồ sơ NexusZone Play của bạn. Chưa có ID: mở NexusZone Play → Hồ sơ → điền DUPR ID, rồi bấm nút dưới.
               </p>
-              <ActionForm action={studentSyncDupr} className="mt-3 grid gap-2">
-                <div>
-                  <Submit className="btn primary" pendingText="Đang lấy điểm…">
-                    Lấy điểm DUPR từ NexusZone
-                  </Submit>
-                </div>
-              </ActionForm>
+              <div className="mt-3">
+                <DuprSyncButton
+                  apiUrl={NEXUSZONE_API_URL}
+                  label="Lấy điểm DUPR từ NexusZone"
+                  emptyHint="Chưa có điểm mới. Kiểm tra hồ sơ NexusZone Play đã có DUPR ID (app DUPR → chia sẻ → Copy DUPR ID) và đã có điểm đôi."
+                />
+              </div>
             </section>
             <section className="rounded-[20px] bg-[var(--color-soft)] p-5">
               <b className="font-semibold">Đổi tên, ảnh, số điện thoại hay DUPR ID?</b>
