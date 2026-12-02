@@ -1,5 +1,6 @@
 import "server-only";
 import { NEXUSZONE_API_URL } from "@/lib/env";
+import { duprSyncError } from "@/lib/dupr-sync-message";
 import { serverClient } from "@/lib/supabase/server";
 
 /**
@@ -28,19 +29,16 @@ export async function syncDuprDetailed(): Promise<{ updated: number } | { error:
       signal: AbortSignal.timeout(8000),
     });
     const body = (await res.json().catch(() => null)) as { updated?: number; error?: string; code?: string } | null;
-    if (!res.ok) {
-      const why =
-        res.status === 404
-          ? "máy chủ NexusZone chưa có chức năng này (cần deploy bản backend mới trên Render)"
-          : body?.code === "academy_off"
-            ? "máy chủ NexusZone chưa có COACH_WEB_SUPABASE_URL / COACH_WEB_SERVICE_KEY"
-            : body?.code === "academy_unavailable"
-              ? "máy chủ NexusZone gọi database Academy bị lỗi — thường do chưa chạy migration 20261211000000_dupr_id.sql trên Supabase Academy"
-              : body?.error || `máy chủ trả mã ${res.status}`;
-      return { error: `Chưa lấy được điểm: ${why}.` };
-    }
+    if (!res.ok) return { error: duprSyncError(res.status, body) };
     return { updated: Number(body?.updated) || 0 };
   } catch {
     return { error: "Chưa kết nối được api.nexuszone.vn (máy chủ không trả lời), bạn thử lại sau ít phút." };
   }
+}
+
+/** Mã phiên của người đang đăng nhập, để trình duyệt tự gọi máy chủ NexusZone (Cloudflare chặn yêu cầu từ máy chủ Vercel). */
+export async function currentAccessToken(): Promise<string | null> {
+  const db = await serverClient();
+  const { data } = await db.auth.getSession();
+  return data.session?.access_token ?? null;
 }

@@ -5,7 +5,9 @@ import { requirePerm } from "@/lib/auth";
 import { serverClient } from "@/lib/supabase/server";
 import { teachingFor } from "@/lib/teaching-data";
 import { dmy, vnDate } from "@/lib/time";
-import { importDuprFile, syncDuprNow } from "./actions";
+import { importDuprFile } from "./actions";
+import { DuprSyncButton } from "@/components/dupr-sync-button";
+import { NEXUSZONE_API_URL } from "@/lib/env";
 
 export const metadata = { title: "DUPR học viên" };
 
@@ -56,9 +58,7 @@ export default async function DuprPage({ searchParams }: { searchParams: Promise
           <p className="mb-3 text-[14px] text-muted">
             Học viên nào chơi ở các CLB trên NexusZone Play thì điểm DUPR thường đã có sẵn ở đó. Điểm cũng tự về mỗi khi CLB nhập file DUPR mới, và khi học viên đã liên kết sửa DUPR ID trong hồ sơ Play.
           </p>
-          <ActionForm action={syncDuprNow} className="grid gap-3">
-            <Submit className="btn navy w-fit" pendingText="Đang lấy…">Lấy điểm mới nhất</Submit>
-          </ActionForm>
+          <DuprSyncButton apiUrl={NEXUSZONE_API_URL} label="Lấy điểm mới nhất" className="btn navy w-fit" emptyHint="Chưa có điểm mới hơn cho học viên nào." />
         </section>
       </div>
 
