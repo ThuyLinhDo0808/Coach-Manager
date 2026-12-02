@@ -125,8 +125,8 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
               </Link>
             )}
             {perms.includes("lop-sua") ? (
-              <Link href={`${base}/khoa-hoc?them=1`} className="btn primary">
-                <Icon name="plus" size={16} /> Tạo lịch học
+              <Link href={`${base}/lich-day/tao`} className="btn primary">
+                <Icon name="plus" size={16} /> Tạo lịch dạy
               </Link>
             ) : perms.includes("tuyen-sinh") ? (
               <Link href={`${base}/nhu-cau?them=1`} className="btn primary">

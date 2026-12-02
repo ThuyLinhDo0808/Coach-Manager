@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
+import { SessionCard, sessionState } from "@/components/session-card";
 import { CoachHome } from "./coach-home";
 import { Avatar } from "@/components/avatar";
 import { Icon, Tile } from "@/components/icon";
@@ -17,7 +18,7 @@ import { getCourseOptions } from "@/lib/settings-data";
 import { serverClient } from "@/lib/supabase/server";
 import { CLASS_KINDS } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
-import { addDays, dayLabel, daysToBirthday, dmy, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
+import { addDays, daysToBirthday, dmy, nowMs, vnDate, vnIso } from "@/lib/time";
 
 export const metadata = { title: "Tổng quan" };
 
@@ -93,13 +94,6 @@ export default async function TongQuanPage() {
     .filter((s) => s.status !== "huy" && new Date(s.ends_at).getTime() >= now)
     .sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
     .slice(0, 6);
-  const stateOf = (s: (typeof sessions)[number]) => {
-    const live = new Date(s.starts_at).getTime() <= now;
-    const c = classOf(s.class_id);
-    if (live) return { label: "Đang diễn ra", cls: "is-live" };
-    if (c?.is_recruiting) return { label: "Đang nhận đăng ký", cls: "is-open" };
-    return { label: vnDate(s.starts_at) === today ? "Sắp diễn ra hôm nay" : "Sắp diễn ra", cls: "is-soon" };
-  };
   const formatOf = (s: (typeof sessions)[number]) =>
     s.kind === "hoc-thu" ? "Học thử" : s.kind === "bu" ? "Học bù" : (CLASS_KINDS.find((k) => k.value === classOf(s.class_id)?.kind)?.label ?? "Buổi học");
   const titleOf = (s: (typeof sessions)[number]) =>
@@ -160,7 +154,7 @@ export default async function TongQuanPage() {
     may("tuyen-sinh") && newLeads ? `${newLeads} nhu cầu mới chờ gọi` : null,
     todoCount ? `${todoCount} việc cần xử lý` : null,
   ].filter(Boolean).join(", ") + ".";
-  const lichHref = may("lich-trung-tam") ? `${Z}/lich-day` : `${Z}/lich-day/cua-toi`;
+  const lichHref = `${Z}/lich-day`;
   const mm = Number(today.slice(5, 7));
 
   return (
@@ -192,44 +186,20 @@ export default async function TongQuanPage() {
         {upcoming.length === 0 && <p className="sub">Chưa có buổi nào trong 14 ngày tới.</p>}
         <div className="grid gap-3 lg:grid-cols-2">
           {upcoming.map((s) => {
-            const st = stateOf(s);
             const c = classOf(s.class_id);
-            const n = s.class_id ? enrolledIn(s.class_id) : 1;
-            const max = c?.max_students ?? null;
-            const d = vnDate(s.starts_at);
             return (
-              <Link key={s.id} href={`${Z}/lich-day/${s.id}`} className={`evt ${st.cls}`}>
-                <span className="day">
-                  <small>{dayLabel(d).split(",")[0]}</small>
-                  <b className="num">{Number(d.slice(8, 10))}</b>
-                  <small>
-                    {d.slice(5, 7)}/{d.slice(0, 4)}
-                  </small>
-                </span>
-                <span className="body">
-                  <span className="flex items-start justify-between gap-2">
-                    <b className="min-w-0 truncate text-[15px] font-semibold">{titleOf(s)}</b>
-                    <span className="pill n flex-none">{formatOf(s)}</span>
-                  </span>
-                  <span className={`state ${st.cls}`}>{st.label}</span>
-                  <span className="block truncate text-[13.5px]">
-                    {vnTime(s.starts_at)}–{vnTime(s.ends_at)}
-                    {venueName(s.venue_id) ? ` · ${venueName(s.venue_id)}` : ""}
-                  </span>
-                  <span className="sub block truncate">HLV phụ trách: {personName(teacherOf(s)) ?? "chưa phân"}</span>
-                  {s.kind !== "hoc-thu" && (
-                    <span className="meter" aria-label={`${n}${max ? `/${max}` : ""} học viên`}>
-                      <span className="bar">
-                        <i style={{ width: `${max ? Math.min(100, (n / max) * 100) : n ? 100 : 0}%` }} />
-                      </span>
-                      <small className="num">
-                        {n}
-                        {max ? `/${max}` : ""} học viên
-                      </small>
-                    </span>
-                  )}
-                </span>
-              </Link>
+              <SessionCard
+                key={s.id}
+                s={s}
+                href={`${Z}/lich-day/${s.id}`}
+                title={titleOf(s)}
+                format={formatOf(s)}
+                coach={personName(teacherOf(s))}
+                venue={venueName(s.venue_id)}
+                enrolled={s.class_id ? enrolledIn(s.class_id) : 1}
+                max={c?.max_students ?? null}
+                state={sessionState(s, now, Boolean(c?.is_recruiting), today)}
+              />
             );
           })}
         </div>

@@ -5,9 +5,11 @@ import { permsFor, rolesInZone, zonesFor } from "./permissions";
 describe("menu", () => {
   it("mục con đang mở: trang chi tiết và tiền tố dài nhất", () => {
     expect(activeChild("/quan-ly")?.child.label).toBe("Hôm nay");
-    expect(activeChild("/quan-ly/lich-day")?.child.label).toBe("Lịch trung tâm");
-    expect(activeChild("/quan-ly/lich-day/gio-ranh")?.child.label).toBe("Lịch rảnh 1-1");
-    expect(activeChild("/quan-ly/lich-day/123e4567-e89b-12d3-a456-426614174000")?.child.label).toBe("Điểm danh");
+    expect(activeChild("/quan-ly/lich-day")?.child.label).toBe("Lịch dạy");
+    expect(activeChild("/quan-ly/lich-day/gio-ranh")?.child.label).toBe("Lịch dạy");
+    expect(activeChild("/quan-ly/lich-day/tao")?.child.label).toBe("Tạo lịch dạy");
+    expect(activeChild("/quan-ly/lich-day/123e4567-e89b-12d3-a456-426614174000")?.child.label).toBe("Lịch dạy");
+    expect(activeChild("/quan-ly/lich-day/diem-danh")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/cai-dat/mau-khoa")?.group.key).toBe("lop");
     expect(activeChild("/quan-ly/noi-dung")?.child.label).toBe("Giáo án");
   });
@@ -15,7 +17,9 @@ describe("menu", () => {
     const perms = permsFor(["tro-giang"]);
     const menu = menuFor((p) => perms.includes(p));
     const keys = menu.map((g) => g.key);
-    expect(keys).toContain("lich");
+    // Trợ giảng làm việc ở khu Coach: có Lịch dạy của mình; khu Quản lý chỉ còn Lịch dạy toàn trung tâm (quyền quản lý).
+    expect(menuFor((p) => perms.includes(p), COACH_MENU).map((g) => g.key)).toContain("lich");
+    expect(keys).not.toContain("lich");
     expect(menu.find((g) => g.key === "tai-chinh")?.children.map((c) => c.label)).toEqual(["Thu nhập của tôi"]);
     expect(keys).not.toContain("tuyen-sinh");
     expect(keys).not.toContain("hoc-vien");

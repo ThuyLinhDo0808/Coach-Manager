@@ -42,10 +42,9 @@ export const MENU: MenuGroup[] = [
   {
     key: "lich", label: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
     children: [
-      { label: "Lịch của tôi", href: `${Q}/lich-day/cua-toi`, perm: "lich-cua-toi" },
-      { label: "Lịch trung tâm", href: `${Q}/lich-day`, perm: "lich-trung-tam" },
-      { label: "Lịch rảnh 1-1", href: `${Q}/lich-day/gio-ranh`, perm: "lich-trung-tam" },
-      { label: "Điểm danh", href: `${Q}/lich-day/diem-danh`, perm: "diem-danh", also: new RegExp(`^${Q}/lich-day/${UUID}`) },
+      // Lịch dạy gồm cả lịch rảnh 1-1, điểm danh, lịch của tôi và trang từng buổi (vẫn mở được từ đây).
+      { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|gio-ranh|diem-danh|${UUID})|/?$)`) },
+      { label: "Tạo lịch dạy", href: `${Q}/lich-day/tao`, perm: "lop-sua" },
     ],
   },
   {
