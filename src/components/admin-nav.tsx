@@ -150,11 +150,17 @@ export function ZoneSwitch({ zones, zone, compact }: { zones: { value: string; l
 }
 
 /** Đường dẫn trên thanh trên: nhóm / trang đang mở. */
-export function Crumbs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+export function Crumbs({ perms, zone, home }: { perms: Perm[]; zone: Zone; home?: string }) {
   const { active } = useMenu(perms, zone);
   if (!active) return <div className="crumbs"><b>Tài khoản</b></div>;
   return (
     <div className="crumbs">
+      {home && (
+        <>
+          <span className="hide-m truncate">{home}</span>
+          <span aria-hidden>/</span>
+        </>
+      )}
       <span className="truncate">{active.group.label}</span>
       {active.child.label !== active.group.label && (
         <>
@@ -182,4 +188,10 @@ export function RailNav({ perms, zone }: { perms: Perm[]; zone: Zone }) {
       </Link>
     </>
   );
+}
+
+/** Tiêu đề lớn trên thanh trên của khung Tutelo (khu Coach): tên nhóm đang mở (tên trang nằm ở đầu nội dung). */
+export function PanelTitle({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+  const { active } = useMenu(perms, zone);
+  return <div className="ptitle truncate">{active ? active.group.label : "Tài khoản"}</div>;
 }

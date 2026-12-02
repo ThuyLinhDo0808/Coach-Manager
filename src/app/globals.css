@@ -52,7 +52,7 @@ body {
 }
 
 @layer components {
-  .card { background: var(--color-card); border-radius: 20px; box-shadow: var(--ring), var(--sh); padding: 22px; }
+  .card { background: var(--color-card); border-radius: 20px; box-shadow: var(--ring), var(--sh); padding: 24px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 18px;
     border-radius: 999px; font-weight: 500; font-size: 14px; border: 0; background: #fff; color: var(--color-ink);
@@ -121,9 +121,12 @@ body {
   .divide-row { border-top: 1px solid #eff1f4; }
 
   table.tbl { width: 100%; border-collapse: collapse; }
-  .tbl th { font-size: 12.5px; color: var(--color-faint); font-weight: 500; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+  /* bảng (mẫu Arpeo "Latest enrolments"): hàng tiêu đề nền xám nhạt, hàng cao, chữ 14px */
+  .tbl th { font-size: 12.5px; color: var(--color-muted); font-weight: 500; text-align: left; padding: 10px 12px; background: #f6f7f9; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
+  .tbl th:first-child { border-top-left-radius: 12px; }
+  .tbl th:last-child { border-top-right-radius: 12px; }
   .tbl tbody tr:hover td { background: #f8f9fb; }
-  .tbl td { padding: 12px 10px; border-bottom: 1px solid #eff1f4; vertical-align: middle; }
+  .tbl td { padding: 14px 12px; border-bottom: 1px solid #eff1f4; vertical-align: middle; font-size: 14px; }
   .tbl tr:last-child td { border-bottom: 0; }
 
   /* ---------- khung trang công khai ---------- */
@@ -178,7 +181,7 @@ body {
 
   /* ---------- khung khu Quản lý (mẫu Edgrove / Arpeo): menu sáng bên trái, thanh trên, nội dung ---------- */
   .app { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
-  .side { background: #f8f9fb; box-shadow: 1px 0 0 var(--color-line); padding: 18px 14px 16px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+  .side { background: #e9eef6; box-shadow: 1px 0 0 #dde4ee; padding: 18px 14px 16px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
   .side nav { flex: 1; overflow-y: auto; scrollbar-width: thin; margin: 0 -4px; padding: 0 4px; }
   .club { display: flex; gap: 10px; align-items: center; padding: 4px 6px 16px; }
   .club b { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
@@ -188,19 +191,29 @@ body {
   .club small { color: var(--color-faint); display: block; font-size: 12px; }
   .side .seg { width: 100%; margin-bottom: 8px; }
   .mi { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 12px; font-weight: 500; color: #3d4656; margin-bottom: 2px; transition: background 0.15s, color 0.15s; }
-  .mi:hover { background: #eef0f4; color: var(--color-ink); }
+  .mi:hover { background: rgba(255, 255, 255, 0.55); color: var(--color-ink); }
   .mi.on { background: #fff; color: var(--color-ink); font-weight: 600; box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgba(16, 24, 40, 0.06); }
   .mi.here { color: var(--color-ink); font-weight: 600; }
   .side .tile, .mtabs .tile, .rail .tile { background: transparent !important; color: inherit; width: 20px; height: 20px; }
   .side .tile svg { width: 18px; height: 18px; }
   .mi .tile { color: var(--color-faint); }
   .mi.on .tile, .mi.here .tile { color: var(--color-navy); }
-  .msub { margin: 2px 0 6px 21px; padding-left: 12px; border-left: 1px solid var(--color-line); }
+  .msub { margin: 2px 0 6px 21px; padding-left: 12px; border-left: 1px solid #d3dbe7; }
+  .side .seg { background: rgba(255, 255, 255, 0.55); }
+  /* ô tìm học viên + thẻ "đang dạy" trong menu (mẫu Arpeo) */
+  .sidesearch { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px #dbe2ec; color: var(--color-faint); margin-bottom: 6px; }
+  .sidesearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13.5px; color: var(--color-ink); }
+  .livecard { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.6); box-shadow: 0 0 0 1px #dbe2ec; margin-top: 12px; font-size: 13px; color: var(--color-muted); }
+  .livecard b { font-size: 16px; font-weight: 600; color: var(--color-ink); }
+  .livecard i { width: 8px; height: 8px; border-radius: 999px; background: #b7c0cd; }
+  .livecard i.on { background: #2f9e5b; box-shadow: 0 0 0 3px rgba(47, 158, 91, 0.18); }
+  .livecard small { font-size: 12px; color: var(--color-faint); }
+  .bellcount { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 999px; background: #e2483d; color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; box-shadow: 0 0 0 2px var(--color-page); }
   .msub .mi { padding: 7px 10px; font-size: 13.5px; }
   .mi .badge { margin-left: auto; background: var(--color-navy); color: #fff; font-size: 11px; font-weight: 600; border-radius: 999px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
   .mgroup { font-size: 11px; font-weight: 600; color: var(--color-faint); text-transform: uppercase; letter-spacing: 0.08em; padding: 16px 12px 6px; }
   /* thẻ người dùng cuối menu */
-  .me { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--color-line); margin-top: 12px; }
+  .me { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #dbe2ec; margin-top: 8px; }
   .me b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
   .me small { display: block; font-size: 12px; color: var(--color-faint); }
 
@@ -245,6 +258,43 @@ body {
   .datebox.on small { color: rgba(255, 255, 255, 0.7); }
   .datebox.soft { background: #f5f6f9; box-shadow: none; }
 
+  /* trang chủ Quản lý (mẫu Arpeo): dải 4 số liệu có vạch ngăn, biểu đồ cột theo tuần, chú thích có vạch màu */
+  .kstrip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-bottom: 1px solid var(--color-line); }
+  .kstrip > a { display: flex; flex-direction: column; gap: 4px; padding: 20px 22px; border-left: 1px solid var(--color-line); transition: background 0.15s; }
+  .kstrip > a:first-child { border-left: 0; }
+  .kstrip > a:hover { background: #f8f9fb; }
+  .kstrip .l { font-size: 13px; color: var(--color-muted); }
+  .kstrip b { font-size: 30px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .kstrip .s { font-size: 12.5px; color: var(--color-faint); }
+  .bars { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; height: 200px; align-items: end; background: repeating-linear-gradient(to top, transparent 0 49px, #eef0f4 49px 50px); }
+  .bars .col { display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; }
+  .bars .stack { flex: 1; width: 100%; max-width: 44px; display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 3px; }
+  .bars .stack span { display: block; width: 100%; border-radius: 6px; min-height: 4px; }
+  .bars .d { background: #0b1f3f; }
+  .bars .p { background: #8ea3c4; }
+  .bars .t { background: #a3dc2c; }
+  .bars .c { background: #d5dae3; }
+  .bars .col:not(.now) .stack { opacity: 0.55; }
+  .bars .x { font-size: 11.5px; color: var(--color-faint); white-space: nowrap; }
+  .bars .now .x { color: var(--color-ink); font-weight: 600; }
+  .legend { display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--color-line); border-left: 4px solid; }
+  .legend b { font-size: 17px; font-weight: 600; }
+  .sq { width: 36px; height: 36px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--color-line); display: inline-flex; align-items: center; justify-content: center; color: var(--color-ink); flex: none; background: #fff; }
+  .sq:hover { background: #f6f7f9; }
+  .soon { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #e9eef6; margin-bottom: 8px; }
+  .soon .pill { background: var(--color-navy); color: #fff; }
+  .ring { --p: 0%; width: 96px; height: 96px; border-radius: 999px; background: conic-gradient(var(--color-navy) var(--p), #e3e7ee 0); display: grid; place-content: center; text-align: center; position: relative; flex: none; }
+  .ring::before { content: ""; position: absolute; inset: 10px; border-radius: 999px; background: #fff; }
+  .ring b, .ring small { position: relative; }
+  .ring b { font-size: 18px; font-weight: 600; line-height: 1.1; }
+  .ring small { font-size: 11px; color: var(--color-faint); }
+  .daybars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; height: 110px; align-items: end; border-top: 1px dashed var(--color-line); padding-top: 10px; }
+  .daybars > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; }
+  .daybars span { width: 100%; max-width: 32px; border-radius: 8px; background: #b9c6db; }
+  .daybars .now span { background: var(--color-navy); }
+  .daybars small { font-size: 11px; color: var(--color-faint); }
+  .daybars .now small { color: var(--color-ink); font-weight: 600; }
+
   /* dải ngày trong tuần (mẫu Arpeo) */
   .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; background: #f5f6f9; border-radius: 16px; padding: 6px; }
   .week a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; font-size: 12px; color: var(--color-faint); }
@@ -270,8 +320,36 @@ body {
   .rail .tile svg { width: 20px; height: 20px; }
   .rail a .dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 999px; background: #e2483d; box-shadow: 0 0 0 2px #e9ecf1; }
   .panel { background: #fbfbfc; border-radius: 30px; margin: 18px 18px 18px 0; min-height: calc(100vh - 36px); min-width: 0; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
-  .panel .topbar { background: transparent; border-bottom: 0; backdrop-filter: none; position: static; height: 84px; padding: 0 36px; }
-  .panel .main { padding: 4px 36px 40px; }
+  .panel .topbar { background: transparent; border-bottom: 0; backdrop-filter: none; position: static; height: 100px; padding: 0 40px; }
+  .panel .main { padding: 0 40px 48px; }
+  /* trong khung Tutelo: nội dung đặt thẳng trên nền khung, không bọc thẻ viền; tiêu đề mục chữ to */
+  .ptitle { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+  .searchpill { height: 46px; min-width: 240px; border-radius: 999px; background: #eff0f3; display: inline-flex; align-items: center; gap: 10px; padding: 0 18px; color: var(--color-faint); font-size: 14px; white-space: nowrap; }
+  .roundbtn { width: 44px; height: 44px; border-radius: 999px; background: var(--color-navy); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .panel .card { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
+  .panel .kpi.card, .panel a.card { background: #fff; box-shadow: var(--ring); padding: 20px; border-radius: 20px; }
+  .panel .kpis > .kpi.card:first-child { background: var(--grad-navy); box-shadow: none; }
+  .panel .h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 16px; }
+  .panel .phead { margin-bottom: 20px; }
+  .panel .phead h1 { font-size: 22px; letter-spacing: -0.02em; }
+  .panel .phead p { font-size: 14px; margin-top: 2px; }
+  /* hàng danh sách (mẫu Tutelo "Find your teacher") */
+  .trow { display: grid; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 18px; transition: background 0.15s; }
+  .trow:hover, .trow.on { background: #f0f1f4; }
+  .trow b { font-weight: 600; }
+  .kebab { width: 32px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--color-ink); }
+  .kebab:hover { background: #e6e8ec; }
+  /* thẻ ngày (mẫu Tutelo "Schedule"): số ngày lớn + tháng / thứ; .on là buổi gần nhất */
+  .dcard { display: flex; align-items: center; gap: 16px; min-width: 170px; height: 66px; padding: 0 20px; border-radius: 18px; box-shadow: inset 0 0 0 1px #dcdfe5; background: #fff; }
+  .dcard b { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dcard small { display: block; font-size: 12px; color: var(--color-faint); line-height: 1.3; }
+  .dcard span { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+  .dcard.on { background: var(--color-navy); box-shadow: none; color: #fff; }
+  .dcard.on small { color: rgba(255, 255, 255, 0.7); }
+  /* cột phải xám (mẫu Tutelo "My Courses") */
+  .gpanel { background: #f1f2f5; border-radius: 26px; padding: 24px; display: grid; gap: 22px; align-content: start; }
+  .gpanel .h2 { font-size: 22px; margin-bottom: 10px; }
+  .ricon { width: 46px; height: 46px; border-radius: 999px; background: var(--color-navy); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
   .mtop, .mtabs { display: none; }
 
   @media (max-width: 767px) {
@@ -295,7 +373,7 @@ body {
     .app, .app.railed { grid-template-columns: minmax(0, 1fr); background: var(--color-page); }
     .side, .rail, .topbar { display: none; }
     .panel { margin: 0; border-radius: 0; min-height: 0; background: transparent; box-shadow: none; }
-    .panel .main, .main { padding: 16px 16px 104px; }
+    .main { padding: 16px 16px 110px; }
     .mtop { display: flex; height: 58px; background: #fff; color: var(--color-ink); align-items: center; justify-content: space-between; padding: 0 16px; position: sticky; top: 0; z-index: 6; box-shadow: 0 1px 0 var(--color-line); }
     .phead { margin-bottom: 16px; }
     .phead h1 { font-size: 26px; gap: 10px; }
@@ -309,11 +387,19 @@ body {
     .kpis > .kpi:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
     .hero { padding: 18px; border-radius: 18px; }
     .hero .big { font-size: 32px; }
-    .mtabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(8px); box-shadow: 0 -1px 0 var(--color-line); padding: 6px 6px max(10px, env(safe-area-inset-bottom)); z-index: 5; }
-    .mtabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 500; color: var(--color-faint); min-height: 52px; justify-content: center; }
-    .mtabs a .tile { width: 40px; height: 30px; border-radius: 999px; }
-    .mtabs a.on { color: var(--color-ink); }
-    .mtabs a.on .tile { background: var(--color-navy) !important; color: #fff; }
+    .mtabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); background: #fff; border-radius: 22px; box-shadow: 0 0 0 1px var(--color-line), 0 16px 32px -16px rgba(16, 24, 40, 0.35); padding: 6px; z-index: 5; }
+    .mtabs a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--color-muted); min-height: 54px; justify-content: center; border-radius: 16px; }
+    .mtabs a .tile { width: 22px; height: 22px; }
+    .mtabs a.on { background: var(--color-navy); color: #fff; }
+    .panel .main { padding: 8px 16px 110px; }
+    .dcard { min-width: 0; flex: 1; }
+    .bars { gap: 6px; height: 170px; }
+    .bars .x { font-size: 10px; }
+    .kstrip > a { padding: 16px; }
+    .kstrip > a:nth-child(odd) { border-left: 0; }
+    .kstrip > a:nth-child(n + 3) { border-top: 1px solid var(--color-line); }
+    .kstrip b { font-size: 26px; }
+    .gpanel { padding: 18px; border-radius: 22px; }
     .mtabs .tile svg { width: 19px; height: 19px; }
     .hide-m { display: none !important; }
   }

@@ -73,14 +73,11 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
         <header className="topbar">
-          <div className="crumbs">
-            <span>Khu học viên</span>
-            {center && (
-              <>
-                <span aria-hidden>/</span>
-                <b>{tabLabel}</b>
-              </>
-            )}
+          <div className="flex min-w-0 items-center gap-6">
+            <div className="ptitle truncate">{center ? tabLabel : "Khu học viên"}</div>
+            <span className="searchpill">
+              <Icon name="cal" size={17} /> {dayLabel(vnDate())}/{vnDate().slice(0, 4)}
+            </span>
           </div>
           <div className="flex items-center gap-2.5">
             {acc?.staff && (
@@ -89,8 +86,8 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
               </Link>
             )}
             <span className="flex items-center gap-2.5 pr-1">
-              <Avatar name={who} size={36} soft />
-              <span className="hidden text-[14px] font-medium lg:inline">{who}</span>
+              <Avatar name={who} size={42} soft />
+              <span className="hidden text-[15px] font-semibold lg:inline">{who}</span>
             </span>
             {signOut}
           </div>
@@ -100,37 +97,32 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
             <NotLinked linked={Boolean(me.nzUserId)} />
           ) : (
             <>
-              <div className="phead">
-                <div className="min-w-0">
-                  <h1>Chào {center.student.full_name.trim().split(/\s+/).pop()}</h1>
-                  <p>
-                    Học viên {center.center_name}
-                    {center.student.dupr_current != null && ` · DUPR ${center.student.dupr_start ?? "?"} → ${center.student.dupr_current}`}
-                  </p>
+              {centers.length > 1 && (
+                <div className="mb-5 flex flex-wrap gap-2">
+                  {centers.map((c) => (
+                    <Link key={c.coach_id} href={`/hoc-vien?tab=${tab}&tt=${c.coach_id}`} className={`btn sm ${c.coach_id === center.coach_id ? "navy" : ""}`}>
+                      {c.center_name}
+                    </Link>
+                  ))}
                 </div>
-                {centers.length > 1 && (
-                  <div className="acts">
-                    {centers.map((c) => (
-                      <Link key={c.coach_id} href={`/hoc-vien?tab=${tab}&tt=${c.coach_id}`} className={`btn sm ${c.coach_id === center.coach_id ? "navy" : ""}`}>
-                        {c.center_name}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
+              )}
+              <h1 className="only-m mb-4 text-[26px] font-semibold tracking-tight">{tabLabel}</h1>
               {sp["da-gan"] && (
                 <div className="mb-4 rounded-[14px] bg-goodbg px-4 py-3 text-[13px] font-medium text-good" role="status">
                   Đã gắn tài khoản với hồ sơ học viên của bạn.
                 </div>
               )}
-              <nav className="seg only-m mb-4" aria-label="Mục khu học viên">
-                {TABS.map(([k, label]) => (
+              <nav className="mtabs" aria-label="Mục khu học viên">
+                {TABS.map(([k, label, icon]) => (
                   <Link key={k} href={href(k)} className={tab === k ? "on" : ""} aria-current={tab === k ? "page" : undefined} scroll={false}>
+                    <span className="tile">
+                      <Icon name={icon} size={20} />
+                    </span>
                     {label}
                   </Link>
                 ))}
               </nav>
-              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+              <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
                 <div className="min-w-0">
                   {tab === "lich" && <Schedule center={center} />}
                   {tab === "goi" && <Packages center={center} />}
@@ -191,7 +183,7 @@ function Aside({ center }: { center: PortalCenter }) {
   const attended = center.sessions.filter((s) => s.attendance === "co-mat").length;
   const TICKS = 44;
   return (
-    <aside className="order-first grid gap-5 rounded-[24px] bg-[#f1f3f6] p-5 lg:order-none">
+    <aside className="gpanel order-first lg:order-none">
       <div>
         <h2 className="h2 mb-3">Buổi tiếp theo</h2>
         {next ? (
@@ -267,7 +259,7 @@ function Schedule({ center }: { center: PortalCenter }) {
     <div className="grid items-start gap-5">
       <section className="card">
         <h2 className="h2">Sắp tới</h2>
-        <p className="mb-2 text-[13px] text-muted">Báo nghỉ trước {center.notice_hours} giờ để không mất buổi (theo quy định lớp học của trung tâm). Báo sau hạn vẫn được ghi nhưng tính như vắng.</p>
+        <p className="sub mb-3">Báo nghỉ trước {center.notice_hours} giờ để không mất buổi (theo quy định lớp học của trung tâm). Báo sau hạn vẫn được ghi nhưng tính như vắng.</p>
         {upcoming.length === 0 && <p className="py-3 text-muted">Chưa có buổi nào trong 60 ngày tới.</p>}
         {upcoming.map((s, i) => (
           <SessionRow key={s.id} s={s} noticeHours={center.notice_hours} now={now} first={i === 0} />
@@ -279,13 +271,13 @@ function Schedule({ center }: { center: PortalCenter }) {
         {past.map((s) => {
           const att = s.status === "huy" ? (["Buổi huỷ", "n"] as const) : s.attendance ? ATT[s.attendance] : null;
           return (
-            <div key={s.id} className="divide-row flex items-center gap-3 py-2.5 first:border-t-0">
+            <div key={s.id} className="trow grid-cols-[56px_minmax(0,1fr)_auto] !px-3">
               <div className="datebox soft">
                 <small>{dayLabel(vnDate(s.starts_at)).split(",")[0]}</small>
                 <b className="num">{vnDate(s.starts_at).slice(8, 10)}/{vnDate(s.starts_at).slice(5, 7)}</b>
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="truncate font-semibold">{title(s)}</div>
+              <div className="min-w-0">
+                <div className="truncate font-medium">{title(s)}</div>
                 <div className="text-[13px] text-faint">{vnTime(s.starts_at)}{s.teacher_name ? ` · ${s.teacher_name}` : ""}</div>
               </div>
               {att ? <span className={`pill ${att[1]}`}>{att[0]}</span> : <span className="text-faint">—</span>}
@@ -307,29 +299,35 @@ function SessionRow({ s, noticeHours, now, first }: { s: PortalSession; noticeHo
   const late = isLateNotice(s.starts_at, noticeHours, now);
   const canUndo = off && s.by_student && new Date(s.starts_at).getTime() > now;
   return (
-    <div className="divide-row py-3 first:border-t-0">
-      <div className="flex items-start gap-3">
-        <div className={`datebox ${first ? "on" : ""}`}>
-          <small>{dayLabel(vnDate(s.starts_at)).split(",")[0]}</small>
-          <b className="num">{vnDate(s.starts_at).slice(8, 10)}/{vnDate(s.starts_at).slice(5, 7)}</b>
+    <div className="py-2.5">
+      <div className="flex items-center gap-4 md:gap-5">
+        <div className={`dcard flex-none md:!min-w-[190px] ${first ? "on" : ""}`}>
+          <b>{vnDate(s.starts_at).slice(8, 10)}</b>
+          <span>
+            <small>Tháng {Number(vnDate(s.starts_at).slice(5, 7))}</small>
+            {dayLabel(vnDate(s.starts_at)).split(",")[0]}
+          </span>
         </div>
         <div className={`min-w-0 flex-1 ${cancelled ? "opacity-60" : ""}`}>
           <div className="flex flex-wrap items-center gap-2">
-            <b className="display num text-[17px] text-navy">{vnTime(s.starts_at)}–{vnTime(s.ends_at)}</b>
+            <b className="num text-[15px] font-semibold md:hidden">{vnTime(s.starts_at)}–{vnTime(s.ends_at)}</b>
             {cancelled && <span className="pill n">Buổi huỷ</span>}
             {s.makeup && <span className="pill good">Học bù</span>}
             {off && <span className="pill warn">{lateMarked ? "Đã báo muộn" : "Đã báo nghỉ"}</span>}
           </div>
-          <div className="font-semibold">{title(s)}</div>
+          <div className="truncate font-medium">{title(s)}</div>
           <div className="text-[13px] text-muted">
             {[s.venue_name, coachLabel(s.teacher_name)].filter(Boolean).join(" · ") || "—"}
           </div>
           {s.venue_address && <div className="text-[13px] text-faint">{s.venue_address}</div>}
           {off && s.note && <div className="mt-1 text-[13px] text-faint">Lý do: {s.note}</div>}
         </div>
+        <div className="num hidden text-[14.5px] whitespace-nowrap md:block">
+          {vnTime(s.starts_at)}–{vnTime(s.ends_at)}
+        </div>
       </div>
       {!cancelled && (s.maps_url || canReport || canUndo) && (
-        <div className="mt-2 flex flex-wrap gap-2 pl-[68px]">
+        <div className="mt-2 flex flex-wrap gap-2 md:pl-[210px]">
           {s.maps_url && (
             <a href={s.maps_url} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
               <Icon name="map" size={14} /> Bản đồ
