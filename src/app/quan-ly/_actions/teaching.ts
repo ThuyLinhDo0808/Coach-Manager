@@ -272,6 +272,7 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
       full_name: name,
       phone,
       gender: opt(f, "gender"),
+      ...(opt(f, "area") ? { area: opt(f, "area", 80) } : {}),
       birth_date: isDate(birth) ? birth : null,
       birth_year: isDate(birth) ? Number(birth.slice(0, 4)) : int(f, "birth_year"),
       dupr_start: dec(f, "dupr"),
@@ -368,6 +369,7 @@ export async function updateStudent(_p: FormState, f: FormData): Promise<FormSta
       full_name: name,
       phone,
       gender: opt(f, "gender"),
+      ...(f.has("area") ? { area: opt(f, "area", 80) } : {}),
       birth_date: isDate(birth) ? birth : null,
       ...(isDate(birth) ? { birth_year: Number(birth.slice(0, 4)) } : {}),
       dupr_start: dec(f, "dupr_start"),
@@ -568,4 +570,17 @@ export async function checkinCode(f: FormData) {
   const { error } = await db.rpc("session_checkin_code", { p_session: sessionId, p_rotate: str(f, "rotate") === "1" });
   if (error) throw new Error(error.message.includes("not_allowed") ? "Chỉ người dạy, trợ giảng của buổi hoặc quản lý tạo được mã." : "Chưa tạo được mã. Bạn đã chạy migration 20261208000000_qr_checkin.sql chưa?");
   revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
+}
+
+/** Coach chấm trình độ đầu / cuối khoá cho một đăng ký (hàm set_enrollment_level kiểm tra quyền: coach dạy lớp hoặc quản lý). */
+export async function setEnrollmentLevel(_p: FormState, f: FormData): Promise<FormState> {
+  const { db } = await ctx("hoc-vien");
+  const num = (k: string) => {
+    const v = str(f, k);
+    return v ? Number(v) : null;
+  };
+  const { error } = await db.rpc("set_enrollment_level", { p_enrollment: str(f, "enrollment_id"), p_start: num("level_start"), p_end: num("level_end") });
+  if (error) return { message: error.message.includes("not_allowed") ? "Chỉ coach dạy lớp này hoặc quản lý đào tạo chấm được." : "Chưa lưu được trình độ." };
+  revalidateZones();
+  return { ok: true, message: "Đã lưu trình độ." };
 }

@@ -89,6 +89,8 @@ export type Student = {
   dupr_id?: string | null;
   /** Thời điểm của điểm DUPR đang có (file DUPR / NexusZone). */
   dupr_rated_at?: string | null;
+  /** Khu vực sinh sống (20261216000000_student_level.sql). */
+  area?: string | null;
 };
 
 export type Enrollment = {
@@ -107,6 +109,9 @@ export type Enrollment = {
   /** Người chốt (sale nhận 10% khi chia tiền buổi). */
   closer_id: string | null;
   created_at?: string;
+  /** Trình độ coach chấm đầu / cuối khoá, thang 1.0–5.5 (20261216000000_student_level.sql). */
+  level_start?: number | null;
+  level_end?: number | null;
 };
 
 export type AttendanceStatus = "co-mat" | "vang" | "bao-nghi";
@@ -201,4 +206,24 @@ export function sessionsLeft(total: number | null, attendance: { status: Attenda
   if (total == null) return null;
   const used = attendance.filter((a) => a.status === "co-mat" || a.status === "vang").length;
   return Math.max(total - used, 0);
+}
+
+/** Thang trình độ coach chấm đầu / cuối khoá (giống thang trình độ pickleball 1.0–5.5). */
+export const LEVELS: [number, string][] = [
+  [1, "1.0 · Mới làm quen"],
+  [1.5, "1.5"],
+  [2, "2.0 · Biết luật, đánh được"],
+  [2.5, "2.5"],
+  [3, "3.0 · Cơ bản vững"],
+  [3.5, "3.5"],
+  [4, "4.0 · Khá"],
+  [4.5, "4.5"],
+  [5, "5.0 · Giỏi"],
+  [5.5, "5.5 · Thi đấu"],
+];
+/** "2.5 → 3.0" (thiếu thì "?"), không có gì thì null. */
+export function levelText(start: number | null | undefined, end: number | null | undefined): string | null {
+  if (start == null && end == null) return null;
+  const f = (n: number | null | undefined) => (n == null ? "?" : Number(n).toFixed(1));
+  return end == null ? f(start) : `${f(start)} → ${f(end)}`;
 }
