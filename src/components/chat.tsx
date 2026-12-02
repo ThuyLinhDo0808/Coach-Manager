@@ -6,7 +6,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { dmy, vnDate, vnTime } from "@/lib/time";
 
 type State = { ok?: boolean; message: string } | null;
-export type ThreadItem = { id: string; href: string; name: string; avatar: string | null; sub: string; last: string | null; at: string | null; unread: number };
+export type ThreadItem = { id: string; href: string; name: string; avatar: string | null; sub: string; last: string | null; at: string | null; unread: number; tag?: string };
 export type Bubble = { id: string; body: string; mine: boolean; created_at: string; author?: string | null };
 
 const when = (iso: string, today: string) => (vnDate(iso) === today ? vnTime(iso) : dmy(vnDate(iso)));
@@ -26,7 +26,10 @@ export function ThreadList({ items, active, empty }: { items: ThreadItem[]; acti
               {t.at && <small className="num flex-none text-faint">{when(t.at, today)}</small>}
             </span>
             <span className="flex items-center justify-between gap-2">
-              <span className="sub block truncate">{t.last ?? t.sub}</span>
+              <span className="sub flex min-w-0 items-center gap-1.5">
+                {t.tag && <span className="pill n flex-none !px-2 !py-0 !text-[11px]">{t.tag}</span>}
+                <span className="truncate">{t.last ?? t.sub}</span>
+              </span>
               {t.unread > 0 && <span className="bellcount !static">{t.unread}</span>}
             </span>
           </span>
