@@ -246,7 +246,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
                       <input type="hidden" name="session_id" value={id} />
                       <input type="hidden" name="student_id" value={st.id} />
                       <input type="hidden" name="status" value={cur === a.value ? "" : a.value} />
-                      <button className="btn sm" aria-pressed={cur === a.value} style={{ height: 40, ...(cur === a.value ? { background: a.color, color: "#fff" } : { background: "#f0f0f3", color: "var(--color-muted)" }) }}>
+                      <button className="btn sm" aria-pressed={cur === a.value} style={{ height: 40, ...(cur === a.value ? { background: a.color, color: "#fff" } : { background: "var(--color-soft)", color: "var(--color-muted)" }) }}>
                         {a.label}
                       </button>
                     </form>

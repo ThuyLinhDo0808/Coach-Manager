@@ -45,9 +45,9 @@ export default async function LichCuaToiPage({ searchParams }: { searchParams: P
     <>
       <PageHead icon="cal" color="cyan" title="Lịch của tôi" sub={`Tuần ${dmy(ws)} – ${dmy(addDays(ws, 6), true)} · ${live.length} buổi · ${String(Math.round(hours * 10) / 10).replace(".", ",")} giờ`} />
       <div className="mb-3.5 flex gap-2">
-        <Link href={href({ tuan: addDays(ws, -7), ngay: undefined })} className="btn sm ghost bg-white" aria-label="Tuần trước">‹</Link>
-        <Link href={href({ tuan: weekStart(today), ngay: undefined })} className="btn sm ghost bg-white">Hôm nay</Link>
-        <Link href={href({ tuan: addDays(ws, 7), ngay: undefined })} className="btn sm ghost bg-white" aria-label="Tuần sau">›</Link>
+        <Link href={href({ tuan: addDays(ws, -7), ngay: undefined })} className="btn sm ghost bg-card" aria-label="Tuần trước">‹</Link>
+        <Link href={href({ tuan: weekStart(today), ngay: undefined })} className="btn sm ghost bg-card">Hôm nay</Link>
+        <Link href={href({ tuan: addDays(ws, 7), ngay: undefined })} className="btn sm ghost bg-card" aria-label="Tuần sau">›</Link>
       </div>
       <WeekCalendar weekStartDate={ws} events={events} today={today} selectedDay={selectedDay} dayHref={(d) => href({ ngay: String(d) })} />
       <CalendarLegend items={["c", "t", "x"]} />

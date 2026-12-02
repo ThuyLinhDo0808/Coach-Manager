@@ -111,7 +111,7 @@ function VideoTab({ data, editId, adding }: { data: ContentData; editId?: string
               <span className="pill n">{s.items.length} video</span>
             </h2>
             {s.items.map((v, i) => (
-              <div key={v.id} className={`divide-row flex items-center gap-2.5 py-2.5 ${v.id === editId ? "md:-mx-2.5 md:rounded-[14px] md:bg-[#ececf0] md:px-2.5" : ""}`}>
+              <div key={v.id} className={`divide-row flex items-center gap-2.5 py-2.5 ${v.id === editId ? "md:-mx-2.5 md:rounded-[14px] md:bg-[var(--color-soft)] md:px-2.5" : ""}`}>
                 <Link href={`${BASE}?v=${v.id}#form-video`} className="w-[88px] flex-none md:w-[112px]" aria-label={`Sửa ${v.title}`}>
                   <Thumb src={v.youtube_id ? youtubeThumb(v.youtube_id) : null} alt="" duration={v.duration_text} style={{ borderRadius: 10 }} />
                 </Link>
@@ -190,7 +190,7 @@ function Stars({ rating }: { rating: number }) {
   return (
     <span className="inline-flex" role="img" aria-label={`${rating} trên 5 sao`}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Icon key={n} name="star" size={15} filled className={n <= rating ? "text-amber-500" : "text-[#d2d2d7]"} />
+        <Icon key={n} name="star" size={15} filled className={n <= rating ? "text-amber-500" : "text-[var(--color-track)]"} />
       ))}
     </span>
   );

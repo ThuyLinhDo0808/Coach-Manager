@@ -39,9 +39,9 @@ export default async function BangCongPage({ searchParams }: { searchParams: Pro
     <>
       <PageHead icon="team" color="teal" title="Bảng công" sub={`Tháng ${m}/${y} · ${done.length} buổi đã dạy · ${fmt(hours(done))} giờ`} />
       <div className="mb-3.5 flex items-center gap-2">
-        <Link href={`/quan-ly/doi-ngu/bang-cong?thang=${shiftMonth(month, -1)}`} className="btn sm ghost bg-white" aria-label="Tháng trước">‹</Link>
+        <Link href={`/quan-ly/doi-ngu/bang-cong?thang=${shiftMonth(month, -1)}`} className="btn sm ghost bg-card" aria-label="Tháng trước">‹</Link>
         <b>Tháng {m}/{y}</b>
-        <Link href={`/quan-ly/doi-ngu/bang-cong?thang=${shiftMonth(month, 1)}`} className="btn sm ghost bg-white" aria-label="Tháng sau">›</Link>
+        <Link href={`/quan-ly/doi-ngu/bang-cong?thang=${shiftMonth(month, 1)}`} className="btn sm ghost bg-card" aria-label="Tháng sau">›</Link>
       </div>
       <div className="card">
         {rows.length === 0 && <div className="text-muted">Chưa có buổi nào hoàn tất trong tháng này.</div>}

@@ -15,8 +15,8 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
         onChange={(e) => onChange(e.target.checked)}
         aria-label={label}
       />
-      <span className="inline-flex h-[26px] w-[44px] rounded-full bg-[#d2d2d7] p-[3px] transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy">
-        <i className="h-5 w-5 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]" />
+      <span className="inline-flex h-[26px] w-[44px] rounded-full bg-[var(--color-track)] p-[3px] transition-colors peer-checked:justify-end peer-checked:bg-navy peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-navy">
+        <i className="h-5 w-5 rounded-full bg-card shadow-[0_1px_2px_rgba(0,0,0,0.2)]" />
       </span>
     </label>
   );
@@ -38,7 +38,7 @@ export function SwitchRow({ title, sub, checked, onChange, first }: { title: str
 export function RadioCard({ name, checked, onChange, title, sub }: { name: string; checked: boolean; onChange: () => void; title: string; sub?: string }) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-2.5 rounded-[14px] p-3 ${checked ? "bg-[#eef1f7] shadow-[inset_0_0_0_2px_var(--color-navy)]" : "bg-page"}`}
+      className={`flex cursor-pointer items-start gap-2.5 rounded-[14px] p-3 ${checked ? "bg-[var(--color-soft)] shadow-[inset_0_0_0_2px_var(--color-navy)]" : "bg-page"}`}
     >
       <input type="radio" name={name} className="peer sr-only" checked={checked} onChange={onChange} />
       <span

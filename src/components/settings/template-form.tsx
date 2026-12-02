@@ -67,8 +67,8 @@ export function TemplateForm({ template, coachName }: { template: MessageTemplat
             ))}
           </div>
         )}
-        <div className="rounded-[18px] bg-[#e8eef9] p-3.5">
-          <div className="max-w-[88%] rounded-[16px_16px_16px_4px] bg-white px-3.5 py-2.5 break-words whitespace-pre-wrap shadow-[0_1px_2px_rgba(0,0,0,0.06)]">{preview || "Nội dung đang trống"}</div>
+        <div className="rounded-[18px] bg-[var(--color-soft)] p-3.5">
+          <div className="max-w-[88%] rounded-[16px_16px_16px_4px] bg-card px-3.5 py-2.5 break-words whitespace-pre-wrap shadow-[0_1px_2px_rgba(0,0,0,0.06)]">{preview || "Nội dung đang trống"}</div>
         </div>
         <p className="mt-2 text-xs text-faint">Điền tên học viên và các ô trên, bấm Sao chép rồi dán sang Zalo. Ô để trống thì giữ nguyên dạng {"{biến}"}.</p>
       </div>

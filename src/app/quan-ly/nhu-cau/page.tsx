@@ -92,10 +92,10 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
       {/* Máy tính: bảng Kanban */}
       <div className="hide-m grid items-start gap-3" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
         {BOARD_STATUSES.map((s) => (
-          <div key={s} className="rounded-[18px] bg-[#ebebf0] p-2.5">
+          <div key={s} className="rounded-[18px] bg-[var(--color-soft)] p-2.5">
             <div className="flex items-center justify-between px-1.5 pt-1 pb-2.5">
               <b>{LEAD_STATUSES.find((x) => x.value === s)!.label}</b>
-              <span className="pill n" style={{ background: "#fff" }}>{counts[s]}</span>
+              <span className="pill n" style={{ background: "var(--color-card)" }}>{counts[s]}</span>
             </div>
             {sortLeads(s).slice(0, 30).map(card)}
             {counts[s] === 0 && <div className="px-1.5 pb-2 text-[13px] text-faint">Trống</div>}
@@ -104,10 +104,10 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
       </div>
       <div className="hide-m mt-3 grid grid-cols-2 gap-3">
         {sideStatuses.map((s) => (
-          <details key={s} className="rounded-[18px] bg-[#ebebf0] p-2.5" open={selected?.status === s}>
+          <details key={s} className="rounded-[18px] bg-[var(--color-soft)] p-2.5" open={selected?.status === s}>
             <summary className="flex cursor-pointer items-center justify-between px-1.5 py-1">
               <b>{LEAD_STATUSES.find((x) => x.value === s)!.label}</b>
-              <span className="pill n" style={{ background: "#fff" }}>{counts[s]}</span>
+              <span className="pill n" style={{ background: "var(--color-card)" }}>{counts[s]}</span>
             </summary>
             <div className="mt-2.5 grid grid-cols-2 gap-x-2.5">{sortLeads(s).slice(0, 30).map(card)}</div>
           </details>

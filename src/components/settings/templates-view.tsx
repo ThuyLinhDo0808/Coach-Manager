@@ -18,7 +18,7 @@ export function TemplatesView({ templates, selectedKey, coachName }: { templates
         <div className={`card ${picked ? "hide-m" : ""}`}>
           <h2 className="h2">Mẫu</h2>
           {templates.map((t) => (
-            <Link key={t.key} href={`${BASE}?mau=${t.key}`} scroll={false} className={`flex items-center gap-2.5 rounded-[14px] px-2.5 py-[11px] ${t.key === shown.key ? "md:bg-[#ececf0]" : "hover:bg-page"}`}>
+            <Link key={t.key} href={`${BASE}?mau=${t.key}`} scroll={false} className={`flex items-center gap-2.5 rounded-[14px] px-2.5 py-[11px] ${t.key === shown.key ? "md:bg-[var(--color-soft)]" : "hover:bg-page"}`}>
               <div className="min-w-0 flex-1">
                 <b className="block truncate">{t.title}</b>
                 <div className="truncate text-[13px] text-faint">{t.when}</div>

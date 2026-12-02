@@ -10,6 +10,7 @@ import type { LeadAssignSettings, PermissionsSettings } from "@/lib/settings";
 const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Tổng quan hôm nay", perms: ["tong-quan"] },
   { label: "Cần xử lý (đăng ký chờ duyệt, buổi chưa điểm danh…)", perms: ["can-xu-ly"] },
+  { label: "Tin nhắn với học viên (coach: học viên nhắn riêng mình)", perms: ["tin-nhan"] },
   { label: "Lịch của tôi, điểm danh buổi mình dạy", perms: ["lich-cua-toi"] },
   { label: "Lịch trung tâm, lịch rảnh 1-1", perms: ["lich-trung-tam"] },
   { label: "Học viên (coach: chỉ lớp mình)", perms: ["hoc-vien"] },
@@ -50,7 +51,7 @@ export function PermissionsForm({ permissions, leadAssign }: { permissions: Perm
                   <td className="font-medium" style={{ paddingLeft: 0 }}>{row.label}</td>
                   {ROLES.map((r) => (
                     <td key={r.value} style={{ textAlign: "center" }} aria-label={`${r.label}: ${has(r.value, row.perms) ? "có" : "không"}`}>
-                      {has(r.value, row.perms) ? <span className="text-good">●</span> : <span className="text-[#d2d2d7]">·</span>}
+                      {has(r.value, row.perms) ? <span className="text-good">●</span> : <span className="text-[var(--color-track)]">·</span>}
                     </td>
                   ))}
                 </tr>

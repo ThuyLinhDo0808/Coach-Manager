@@ -1,6 +1,8 @@
 /** Vòng tiến độ dạng vạch (mẫu Tutelo "Account Progress"): vạch đậm = phần đã xong. */
 export function TickRing({ pct, label, sub, size = 190 }: { pct: number; label?: string; sub?: string; size?: number }) {
   const TICKS = 44;
+  // làm tròn toạ độ để máy chủ và trình duyệt ra cùng một chuỗi (tránh lệch khi hydrate)
+  const r = (n: number) => Math.round(n * 100) / 100;
   const p = Math.max(0, Math.min(100, pct));
   return (
     <div className="relative mx-auto" style={{ width: size, height: size }} role="img" aria-label={`${label ?? `${p}%`}${sub ? ` · ${sub}` : ""}`}>
@@ -11,11 +13,11 @@ export function TickRing({ pct, label, sub, size = 190 }: { pct: number; label?:
           return (
             <line
               key={i}
-              x1={90 + Math.cos(a) * 64}
-              y1={90 + Math.sin(a) * 64}
-              x2={90 + Math.cos(a) * 84}
-              y2={90 + Math.sin(a) * 84}
-              stroke={on ? "#0b1f3f" : "#d5dae3"}
+              x1={r(90 + Math.cos(a) * 64)}
+              y1={r(90 + Math.sin(a) * 64)}
+              x2={r(90 + Math.cos(a) * 84)}
+              y2={r(90 + Math.sin(a) * 84)}
+              stroke={on ? "var(--color-navy)" : "var(--color-track)"}
               strokeWidth={6}
               strokeLinecap="round"
             />

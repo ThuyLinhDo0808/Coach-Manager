@@ -46,7 +46,7 @@ export default async function DuprPage({ searchParams }: { searchParams: Promise
             <li>Chọn file vừa tải ở đây. Học viên có DUPR ID trùng trong file được cập nhật điểm đôi.</li>
           </ol>
           <ActionForm action={importDuprFile} className="grid gap-3">
-            <input name="file" type="file" accept=".csv,text/csv" required className="block w-full text-[14px] text-muted file:mr-3 file:rounded-full file:border-0 file:bg-[#f5f5f7] file:px-4 file:py-2.5 file:font-semibold file:text-navy" aria-label="File thành viên DUPR" />
+            <input name="file" type="file" accept=".csv,text/csv" required className="block w-full text-[14px] text-muted file:mr-3 file:rounded-full file:border-0 file:bg-[var(--color-soft)] file:px-4 file:py-2.5 file:font-semibold file:text-navy" aria-label="File thành viên DUPR" />
             <Submit className="btn primary w-fit" pendingText="Đang nhập…">Nhập file</Submit>
           </ActionForm>
           <p className="mt-2 text-[13px] text-faint">{lastImport ? `Lần nhập gần nhất ${date(lastImport)} · ${roster.length} thành viên trong file.` : "Chưa nhập file nào. Nên nhập mỗi tuần hoặc sau mỗi giải."}</p>

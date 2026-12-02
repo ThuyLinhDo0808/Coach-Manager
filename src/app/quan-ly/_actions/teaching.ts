@@ -429,7 +429,7 @@ export async function addFreeSlot(_p: FormState, f: FormData): Promise<FormState
   const start = str(f, "start_time");
   const end = str(f, "end_time");
   if (!(weekday >= 1 && weekday <= 7) || !isTime(start) || !isTime(end) || end <= start) return { message: "Giờ kết thúc phải sau giờ bắt đầu." };
-  const { error } = await db.from("free_slots").insert({ coach_id: coachId, weekday, start_time: start, end_time: end, venue_id: opt(f, "venue_id"), is_public: true });
+  const { error } = await db.from("free_slots").insert({ coach_id: coachId, weekday, start_time: start, end_time: end, venue_id: opt(f, "venue_id"), staff_user_id: opt(f, "staff_user_id"), is_public: true });
   if (error) {
     console.error("addFreeSlot", error);
     return { message: "Chưa lưu được giờ rảnh." };
