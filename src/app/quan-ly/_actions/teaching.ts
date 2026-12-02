@@ -10,7 +10,7 @@ import { normalizePhone } from "@/lib/format";
 import { cleanDuprId } from "@/lib/dupr";
 import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
 import { serverClient } from "@/lib/supabase/server";
-import { generateSessions, SKILLS, type AttendanceStatus } from "@/lib/teaching";
+import { classCode, FORMATS, generateSessions, PROGRAMS, SKILLS, type AttendanceStatus } from "@/lib/teaching";
 import { addMinutes, isDate, isTime, vnIso } from "@/lib/time";
 
 export type FormState = { ok?: boolean; message: string } | null;
@@ -37,18 +37,50 @@ const refresh = () => {
 // ---------------------------------------------------------------- lớp
 export async function createClass(_p: FormState, f: FormData): Promise<FormState> {
   const { coachId, db } = await ctx("lop-sua");
-  const title = str(f, "title", 120);
-  if (title.length < 2) return { message: "Bạn đặt tên lớp nhé." };
+  // Mã lớp tự ghép từ Khoá học + Hình thức + số thứ tự (Cơ bản_1:1_K01); không có thì lấy ô tên lớp (cách cũ).
+  const program = str(f, "program", 60);
+  const format = str(f, "format");
+  const codeNo = int(f, "code_no");
+  const coded = (PROGRAMS as readonly string[]).includes(program) && FORMATS.some((x) => x.value === format) && codeNo != null && codeNo >= 1 && codeNo <= 999;
+  const title = coded ? classCode(program, format, codeNo) : str(f, "title", 120);
+  if (title.length < 2) return { message: "Chọn khoá học, hình thức học và số thứ tự để tạo mã lớp." };
   const kind = str(f, "kind");
-  const startDate = str(f, "start_date");
-  const time = str(f, "time");
-  const minutes = int(f, "minutes") ?? 90;
-  const count = int(f, "count") ?? 0;
-  const weekdays = f.getAll("weekdays").map(Number);
-  const wantsSchedule = count > 0 && weekdays.length > 0;
-  if (wantsSchedule && (!isDate(startDate) || !isTime(time))) return { message: "Chọn ngày bắt đầu và giờ học để tạo lịch." };
 
-  const courseId = opt(f, "course_id");
+  // Các buổi: danh sách cụ thể (ngày + giờ từng buổi, chọn trên lịch) — hoặc cách cũ: thứ + giờ + số buổi.
+  let planned: { starts_at: string; ends_at: string; seq: number }[] = [];
+  const raw = str(f, "sessions_json", 20000);
+  if (raw) {
+    let list: { date?: string; start?: string; end?: string }[] = [];
+    try {
+      list = JSON.parse(raw);
+    } catch {
+      return { message: "Danh sách buổi học chưa đúng, bạn thử lại nhé." };
+    }
+    const ok = list.filter((x) => isDate(x.date) && isTime(x.start) && isTime(x.end)).slice(0, 120);
+    if (ok.length !== list.length) return { message: "Mỗi buổi cần đủ ngày, giờ bắt đầu và giờ kết thúc." };
+    if (ok.some((x) => x.end! <= x.start!)) return { message: "Giờ kết thúc phải sau giờ bắt đầu." };
+    planned = ok
+      .map((x) => ({ starts_at: vnIso(x.date!, x.start!), ends_at: vnIso(x.date!, x.end!) }))
+      .sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1))
+      .map((x, i) => ({ ...x, seq: i + 1 }));
+  } else {
+    const startDate = str(f, "start_date");
+    const time = str(f, "time");
+    const count = int(f, "count") ?? 0;
+    const weekdays = f.getAll("weekdays").map(Number);
+    if (count > 0 && weekdays.length > 0) {
+      if (!isDate(startDate) || !isTime(time)) return { message: "Chọn ngày bắt đầu và giờ học để tạo lịch." };
+      planned = generateSessions({ startDate, weekdays, time, minutes: int(f, "minutes") ?? 90, count });
+    }
+  }
+
+  // Khoá học trùng tên một mẫu khoá thì gắn mẫu đó (giáo án, trang công khai).
+  let courseId = opt(f, "course_id");
+  if (!courseId && program) {
+    const { data: courses } = await db.from("courses").select("id, title").eq("coach_id", coachId);
+    courseId = ((courses ?? []) as { id: string; title: string }[]).find((c) => c.title.trim().toLowerCase() === program.toLowerCase())?.id ?? null;
+  }
+  const fmt = FORMATS.find((x) => x.value === format);
   const { data: cls, error } = await db
     .from("classes")
     .insert({
@@ -58,13 +90,14 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       course_id: courseId,
       venue_id: opt(f, "venue_id"),
       schedule_text: opt(f, "schedule_text", 120),
-      start_date: isDate(startDate) ? startDate : null,
-      max_students: int(f, "max_students"),
+      start_date: planned[0] ? planned[0].starts_at.slice(0, 10) : null,
+      max_students: int(f, "max_students") ?? fmt?.max ?? null,
       price: int(f, "price"),
       is_recruiting: f.get("is_recruiting") === "on",
       main_coach_id: opt(f, "main_coach_id"),
       assistant_id: opt(f, "assistant_id"),
       center_pays_court: f.get("center_pays_court") === "on",
+      ...(coded ? { program, format, code_no: codeNo } : {}),
     })
     .select("id")
     .single();
@@ -73,13 +106,13 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
     return { message: "Chưa tạo được lớp, bạn thử lại nhé." };
   }
 
-  if (wantsSchedule) {
+  if (planned.length) {
     let curriculum: { title: string; content: string }[] = [];
     if (courseId) {
       const { data: course } = await db.from("courses").select("curriculum").eq("id", courseId).maybeSingle();
       curriculum = (course?.curriculum as typeof curriculum) ?? [];
     }
-    const rows = generateSessions({ startDate, weekdays, time, minutes, count }).map((s, i) => ({
+    const rows = planned.map((s, i) => ({
       ...s,
       coach_id: coachId,
       class_id: cls.id,

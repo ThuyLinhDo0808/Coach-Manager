@@ -5,10 +5,25 @@ import { Avatar } from "@/components/avatar";
 import { RailToggle } from "@/components/rail-toggle";
 import { Icon, Tile, type IconName } from "@/components/icon";
 import type { Session } from "@/lib/auth";
+import { ChatPulse } from "@/components/chat-client";
+import { staffPulse } from "@/app/quan-ly/_actions/chat";
 import { roleLabel, zoneOf } from "@/lib/permissions";
 import { dayLabel, vnDate } from "@/lib/time";
 
-export function AdminShell({ session, newLeads, today: todayCount, children }: { session: Session; newLeads: number; today?: { live: number; left: number }; children: React.ReactNode }) {
+export function AdminShell({
+  session,
+  newLeads,
+  today: todayCount,
+  chat,
+  children,
+}: {
+  session: Session;
+  newLeads: number;
+  today?: { live: number; left: number };
+  /** Tin nhắn chưa đọc + "dấu" hộp thư (layout tính bằng getStaffThreads). */
+  chat?: { unread: number; sig: string };
+  children: React.ReactNode;
+}) {
   const { coach } = session;
   const { perms, zone, base } = session;
   const zones: { value: string; label: string; href: string }[] = session.zones.map(zoneOf).map(({ value, label, href }) => ({ value, label, href }));
@@ -17,27 +32,40 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
   const who = session.memberName ?? session.email;
   const roles = session.roles.map(roleLabel).join(", ");
   const today = vnDate();
+  // Tin nhắn chưa đọc ở hộp thư của khu này (Hỗ trợ) — số đỏ trên menu; trang tự làm mới khi có tin mới.
+  const chatUnread = chat?.unread ?? 0;
+  const pulse = chat && perms.includes("tin-nhan") ? <ChatPulse initial={chat.sig} check={staffPulse} seconds={10} /> : null;
+  const chatLink = perms.includes("tin-nhan") ? (
+    <Link href={`${base}/tin-nhan`} className="iconbtn relative" title="Hỗ trợ" aria-label={`Hỗ trợ${chatUnread ? `, ${chatUnread} tin chưa đọc` : ""}`}>
+      <Icon name="chat" size={17} />
+      {chatUnread > 0 && <span className="bellcount">{chatUnread}</span>}
+    </Link>
+  ) : null;
   const mobileTop = (
     <div className="mtop">
       <Link href={base} className="logo">
         <LogoMark name={coach.display_name} url={coach.avatar_url} />
         {zoneOf(zone).label}
       </Link>
-      <Link href={`${base}/them`} aria-label="Tài khoản">
-        <Avatar name={who} size={34} soft />
-      </Link>
+      <span className="flex items-center gap-2">
+        {chatLink}
+        <Link href={`${base}/them`} aria-label="Tài khoản">
+          <Avatar name={who} size={34} soft />
+        </Link>
+      </span>
     </div>
   );
   // Khu Coach (mẫu Tutelo): thanh biểu tượng hẹp + khung trắng bo lớn; mục con hiện thành dải tab trên trang.
   if (zone === "coach") {
     return (
       <div className="app railed">
+        {pulse}
         <aside className="rail" aria-label="Menu coach">
           <RailToggle />
           <Link href={base} className="mb-4 !h-auto !w-auto !rounded-[12px] hover:!bg-transparent" title={coach.display_name}>
             <LogoMark name={coach.display_name} url={coach.avatar_url} />
           </Link>
-          <RailNav perms={perms} zone={zone} />
+          <RailNav perms={perms} zone={zone} chatUnread={chatUnread} />
         </aside>
         <div className="panel">
           {mobileTop}
@@ -50,6 +78,7 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
             </div>
             <div className="flex items-center gap-3">
               {zones.length > 1 && <ZoneSwitch zones={zones} zone={zone} compact />}
+              {chatLink}
               <Link href={`${base}/lich-day/cua-toi`} className="roundbtn" title="Lịch dạy của tôi" aria-label="Lịch dạy của tôi">
                 <Icon name="cal" size={19} />
               </Link>
@@ -64,13 +93,14 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
             {children}
           </main>
         </div>
-        <AdminTabs perms={perms} zone={zone} />
+        <AdminTabs perms={perms} zone={zone} chatUnread={chatUnread} />
       </div>
     );
   }
 
   return (
     <div className="app">
+      {pulse}
       <aside className="side">
         <Link href={base} className="club">
           <LogoMark name={coach.display_name} url={coach.avatar_url} />
@@ -86,7 +116,7 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
             <input name="q" placeholder="Tìm học viên…" aria-label="Tìm học viên" />
           </form>
         )}
-        <AdminMenu perms={perms} newLeads={newLeads} zone={zone} />
+        <AdminMenu perms={perms} newLeads={newLeads} zone={zone} chatUnread={chatUnread} />
         {todayCount && (
           <Link href={`${base}/lich-day${perms.includes("lich-trung-tam") ? "" : "/cua-toi"}`} className="livecard">
             <span className="flex items-center gap-2">
@@ -118,6 +148,7 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
                 <Icon name="users" size={17} />
               </Link>
             )}
+            {chatLink}
             {perms.includes("tuyen-sinh") && (
               <Link href={`${base}/nhu-cau`} className="iconbtn relative" title={`${newLeads} nhu cầu mới`} aria-label={`${newLeads} nhu cầu mới`}>
                 <Icon name="bell" size={17} />
@@ -140,7 +171,7 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
           {children}
         </main>
       </div>
-      <AdminTabs perms={perms} zone={zone} />
+      <AdminTabs perms={perms} zone={zone} chatUnread={chatUnread} />
     </div>
   );
 }

@@ -9,11 +9,17 @@ import { serverClient } from "@/lib/supabase/server";
  * Trả số học viên được cập nhật, hoặc null khi chưa nối được (không chặn việc đang làm).
  */
 export async function syncDuprFromNexusZone(): Promise<number | null> {
+  const r = await syncDuprDetailed();
+  return "updated" in r ? r.updated : null;
+}
+
+/** Như trên nhưng trả lý do khi không nối được, để trang DUPR nói rõ cần sửa gì. */
+export async function syncDuprDetailed(): Promise<{ updated: number } | { error: string }> {
   try {
     const db = await serverClient();
     const { data } = await db.auth.getSession();
     const token = data.session?.access_token;
-    if (!token) return null;
+    if (!token) return { error: "Phiên đăng nhập đã hết, bạn đăng nhập lại rồi thử lại." };
     const res = await fetch(`${NEXUSZONE_API_URL}/api/public/auth/academy-dupr`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -21,10 +27,20 @@ export async function syncDuprFromNexusZone(): Promise<number | null> {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { updated?: number };
-    return Number(body.updated) || 0;
+    const body = (await res.json().catch(() => null)) as { updated?: number; error?: string; code?: string } | null;
+    if (!res.ok) {
+      const why =
+        res.status === 404
+          ? "máy chủ NexusZone chưa có chức năng này (cần deploy bản backend mới trên Render)"
+          : body?.code === "academy_off"
+            ? "máy chủ NexusZone chưa có COACH_WEB_SUPABASE_URL / COACH_WEB_SERVICE_KEY"
+            : body?.code === "academy_unavailable"
+              ? "máy chủ NexusZone gọi database Academy bị lỗi — thường do chưa chạy migration 20261211000000_dupr_id.sql trên Supabase Academy"
+              : body?.error || `máy chủ trả mã ${res.status}`;
+      return { error: `Chưa lấy được điểm: ${why}.` };
+    }
+    return { updated: Number(body?.updated) || 0 };
   } catch {
-    return null;
+    return { error: "Chưa kết nối được api.nexuszone.vn (máy chủ không trả lời), bạn thử lại sau ít phút." };
   }
 }

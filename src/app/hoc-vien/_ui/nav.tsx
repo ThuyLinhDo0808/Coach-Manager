@@ -36,7 +36,7 @@ export function RailLinks({ unread }: { unread: number }) {
         >
           <Icon name={p.icon} size={20} />
           <span className="rl">{p.label}</span>
-          {p.href === "/hoc-vien/tin-nhan" && unread > 0 && <span className="dot" aria-hidden />}
+          {p.href === "/hoc-vien/tin-nhan" && unread > 0 && <span className="bellcount" aria-label={`${unread} tin nhắn chưa đọc`}>{unread}</span>}
         </Link>
       ))}
     </>

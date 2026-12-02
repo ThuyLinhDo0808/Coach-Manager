@@ -75,7 +75,7 @@ export function MessageScroller({ count, children }: { count: number; children: 
  * Tin nhắn gần như tức thời: cứ 3 giây hỏi máy chủ "dấu" hộp thư (mốc tin cuối + số chưa đọc); khác lần trước thì tải lại
  * dữ liệu trang (không cần F5). Chỉ chạy khi tab đang mở.
  */
-export function ChatPulse({ initial, check }: { initial: string; check: () => Promise<string> }) {
+export function ChatPulse({ initial, check, seconds = 3 }: { initial: string; check: () => Promise<string>; seconds?: number }) {
   const router = useRouter();
   const last = useRef(initial);
   useEffect(() => {
@@ -97,9 +97,9 @@ export function ChatPulse({ initial, check }: { initial: string; check: () => Pr
       } finally {
         busy = false;
       }
-    }, 3000);
+    }, seconds * 1000);
     return () => window.clearInterval(id);
-  }, [check, router]);
+  }, [check, router, seconds]);
   return null;
 }
 

@@ -5,7 +5,7 @@ import { SessionCard, sessionState } from "@/components/session-card";
 import { CalendarLegend, sessionEvent, WeekCalendar, type CalEvent } from "@/components/week-calendar";
 import { can, requirePerm } from "@/lib/auth";
 import { monthRange } from "@/lib/money";
-import { CLASS_KINDS, type SessionRow } from "@/lib/teaching";
+import { CLASS_KINDS, formatLabel, type SessionRow } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, dayLabel, dmy, isDate, nowMs, vnDate, vnIso, vnTime, WEEKDAY_SHORT, weekdayOf, weekStart } from "@/lib/time";
 
@@ -61,7 +61,7 @@ export default async function LichDayPage({
   const titleOf = (s: SessionRow) =>
     s.kind === "hoc-thu" ? `Học thử${s.title ? ` · ${s.title}` : ""}` : `${classOf(s.class_id)?.title ?? s.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`;
   const formatOf = (s: SessionRow) =>
-    s.kind === "hoc-thu" ? "Học thử" : s.kind === "bu" ? "Học bù" : (CLASS_KINDS.find((k) => k.value === classOf(s.class_id)?.kind)?.label ?? "Buổi học");
+    s.kind === "hoc-thu" ? "Học thử" : s.kind === "bu" ? "Học bù" : (formatLabel(classOf(s.class_id)?.format) ?? CLASS_KINDS.find((k) => k.value === classOf(s.class_id)?.kind)?.label ?? "Buổi học");
   const stateOf = (s: SessionRow) => sessionState(s, now, Boolean(classOf(s.class_id)?.is_recruiting), today);
   const q = (sp.q ?? "").trim().toLowerCase();
   const shown = sessionsAll.filter(

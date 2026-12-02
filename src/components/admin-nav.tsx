@@ -24,7 +24,7 @@ function Soon({ label }: { label: string }) {
 }
 
 /** Menu trái: nhóm theo 3 nhãn; bấm nhóm để mở mục con; nhóm chứa trang đang mở tự mở sẵn. */
-export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: number; zone: Zone }) {
+export function AdminMenu({ perms, newLeads, zone, chatUnread = 0 }: { perms: Perm[]; newLeads: number; zone: Zone; chatUnread?: number }) {
   const { menu, active } = useMenu(perms, zone);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (g: MenuGroup) => open[g.key] ?? g.key === active?.group.key;
@@ -47,6 +47,11 @@ export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: 
                   <Link key={g.key} href={only.href} className={`mi ${here ? "on" : ""}`} aria-current={here ? "page" : undefined}>
                     <Tile icon={g.icon} color={g.color} />
                     <span className="flex-1">{g.label}</span>
+                    {g.key === "tin-nhan" && chatUnread > 0 && (
+                      <span className="badge" style={{ marginLeft: 0, background: "#e2483d" }} aria-label={`${chatUnread} tin nhắn chưa đọc`}>
+                        {chatUnread}
+                      </span>
+                    )}
                   </Link>
                 );
               return (
@@ -122,7 +127,7 @@ export function SubTabs({ perms, zone, always }: { perms: Perm[]; zone: Zone; al
 }
 
 /** Thanh tab đáy trên điện thoại: 4 nhóm hay dùng + "Thêm". */
-export function AdminTabs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+export function AdminTabs({ perms, zone, chatUnread = 0 }: { perms: Perm[]; zone: Zone; chatUnread?: number }) {
   const { pathname, menu, active } = useMenu(perms, zone);
   const pick = ["tong-quan", "tuyen-sinh", "lich", "hoc-vien", "lop", "tai-chinh"];
   const tabs = pick.map((k) => menu.find((g) => g.key === k)).filter((g): g is MenuGroup => Boolean(g)).slice(0, 4);
@@ -137,7 +142,10 @@ export function AdminTabs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
         </Link>
       ))}
       <Link href={more} className={moreOn ? "on" : ""}>
-        <Tile icon="more" color="slate" />
+        <span className="relative">
+          <Tile icon="more" color="slate" />
+          {chatUnread > 0 && <span className="absolute -top-1 -right-1.5 size-2.5 rounded-full bg-[#e2483d]" aria-label={`${chatUnread} tin nhắn chưa đọc`} />}
+        </span>
         Thêm
       </Link>
     </nav>
@@ -182,7 +190,7 @@ export function Crumbs({ perms, zone, home }: { perms: Perm[]; zone: Zone; home?
 }
 
 /** Thanh biểu tượng hẹp của khu Coach (mẫu Tutelo): mỗi nhóm một nút tròn, nhóm đang mở nền navy. */
-export function RailNav({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+export function RailNav({ perms, zone, chatUnread = 0 }: { perms: Perm[]; zone: Zone; chatUnread?: number }) {
   const { pathname, menu, active } = useMenu(perms, zone);
   const more = `/${zone}/them`;
   return (
@@ -191,6 +199,11 @@ export function RailNav({ perms, zone }: { perms: Perm[]; zone: Zone }) {
         <Link key={g.key} href={groupHref(g)} className={g.key === active?.group.key ? "on" : ""} title={g.label} aria-label={g.label}>
           <Tile icon={g.icon} color={g.color} />
           <span className="rl">{g.label}</span>
+          {g.key === "tin-nhan" && chatUnread > 0 && (
+            <span className="bellcount" aria-label={`${chatUnread} tin nhắn chưa đọc`}>
+              {chatUnread}
+            </span>
+          )}
         </Link>
       ))}
       <Link href={more} className={`mt-auto ${pathname.startsWith(more) ? "on" : ""}`} title="Tài khoản & đăng xuất" aria-label="Tài khoản & đăng xuất">

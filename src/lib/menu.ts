@@ -95,6 +95,7 @@ export const MENU: MenuGroup[] = [
       { label: "Tuyển sinh", href: `${Q}/thong-ke/tuyen-sinh`, perm: "thong-ke" },
       { label: "Học viên", href: `${Q}/thong-ke/hoc-vien`, perm: "thong-ke" },
       { label: "Hiệu suất coach", href: `${Q}/thong-ke/hieu-suat-coach`, perm: "thong-ke" },
+      { label: "Bảng xếp hạng", href: `${Q}/thong-ke/xep-hang`, perm: "thong-ke" },
     ],
   },
   {
