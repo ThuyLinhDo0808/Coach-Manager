@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { AppearancePanel } from "@/components/appearance";
+import { ActionForm, Submit } from "@/components/action-form";
+import { serverClient } from "@/lib/supabase/server";
+import { saveMyBirthDate } from "../_actions/me";
 import { Icon, Tile } from "@/components/icon";
 import { requireSession } from "@/lib/auth";
 import { menuFor, menuOf, sectionsOf } from "@/lib/menu";
@@ -15,6 +18,9 @@ export default async function ThemPage() {
   const otherZones = session.zones
     .filter((z) => z !== session.zone)
     .map(zoneOf);
+  // cột birth_date có từ 20261214000000_coach_ratings.sql
+  const me = await (await serverClient()).from("coach_members").select("birth_date").eq("coach_id", session.coach.id).eq("user_id", session.userId).maybeSingle();
+  const birth = me.error ? null : ((me.data as { birth_date: string | null } | null)?.birth_date ?? null);
   return (
     <>
       <PageHead
@@ -110,7 +116,20 @@ export default async function ThemPage() {
               </form>
             </div>
           </div>
-          <div className="card" id="giao-dien">
+          {!me.error && (
+          <div className="card">
+            <h2 className="h2">Ngày sinh</h2>
+            <ActionForm action={saveMyBirthDate} className="flex flex-wrap items-end gap-3">
+              <div className="field">
+                <label htmlFor="my_birth">Ngày sinh của bạn</label>
+                <input id="my_birth" name="birth_date" type="date" className="input" defaultValue={birth ?? ""} />
+              </div>
+              <Submit className="btn primary">Lưu</Submit>
+            </ActionForm>
+            <p className="sub mt-2">Hiện ở thẻ Sinh nhật trên trang Tổng quan để cả đội cùng chúc.</p>
+          </div>
+        )}
+        <div className="card" id="giao-dien">
             <h2 className="h2">Giao diện</h2>
             <AppearancePanel />
           </div>

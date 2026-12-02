@@ -55,7 +55,7 @@
   --color-seg: #eceff3;
   --color-track: #e6e9ee;
   --color-chip: #e8edf6;
-  --color-side: #e9eef6;
+  --color-side: #dbe3ef;
   --color-frame: #e9ecf1;
   --color-panel: #fbfbfc;
   --color-gpanel: #f1f2f5;
@@ -272,13 +272,13 @@ body {
   .club .logo-img, .rail .logo-img { width: 36px; height: 36px; border-radius: 11px; object-fit: cover; }
   .club small { color: var(--color-faint); display: block; font-size: 12px; }
   .side .seg { width: 100%; margin-bottom: 8px; }
-  .mi { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 12px; font-weight: 500; color: var(--color-muted); margin-bottom: 2px; transition: background 0.15s, color 0.15s; }
+  .mi { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 12px; font-weight: 500; color: var(--color-ink); margin-bottom: 2px; transition: background 0.15s, color 0.15s; }
   .mi:hover { background: color-mix(in oklab, var(--color-card) 55%, transparent); color: var(--color-ink); }
   .mi.on { background: var(--color-card); color: var(--color-ink); font-weight: 600; box-shadow: 0 0 0 1px var(--color-line), 0 1px 2px rgba(16, 24, 40, 0.06); }
   .mi.here { color: var(--color-ink); font-weight: 600; }
   .side .tile, .mtabs .tile, .rail .tile { background: transparent !important; color: inherit; width: 20px; height: 20px; }
   .side .tile svg { width: 18px; height: 18px; }
-  .mi .tile { color: var(--color-faint); }
+  .mi .tile { color: var(--color-ink); }
   .mi.on .tile, .mi.here .tile { color: var(--color-navy); }
   .msub { margin: 2px 0 6px 21px; padding-left: 12px; border-left: 1px solid var(--color-line); }
   .side .seg { background: color-mix(in oklab, var(--color-card) 55%, transparent); }
@@ -293,7 +293,7 @@ body {
   .bellcount { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 999px; background: #e2483d; color: var(--color-on); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; box-shadow: 0 0 0 2px var(--color-page); }
   .msub .mi { padding: 7px 10px; font-size: 13.5px; }
   .mi .badge { margin-left: auto; background: var(--color-navy); color: var(--color-on); font-size: 11px; font-weight: 600; border-radius: 999px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
-  .mgroup { font-size: 11px; font-weight: 600; color: var(--color-faint); text-transform: uppercase; letter-spacing: 0.08em; padding: 16px 12px 6px; }
+  .mgroup { font-size: 11px; font-weight: 600; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.08em; padding: 16px 12px 6px; }
   /* thẻ người dùng cuối menu */
   .me { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; background: var(--color-card); box-shadow: 0 0 0 1px var(--color-line); margin-top: 8px; }
   .me b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
@@ -587,4 +587,39 @@ body {
   .app, .app.railed { display: block; background: #fff; }
   .panel { margin: 0; box-shadow: none; background: #fff; }
   .cert { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------- Tổng quan Quản lý (02/12/2026): thẻ lịch dạy kiểu NexusZone Play (khối ngày màu bên trái) ---------- */
+@layer components {
+  .evt { display: grid; grid-template-columns: 76px minmax(0, 1fr); border-radius: 16px; overflow: hidden; background: var(--color-card); box-shadow: var(--ring); transition: box-shadow 0.15s, transform 0.15s; }
+  .evt:hover { box-shadow: 0 0 0 1px var(--color-navy), 0 10px 24px -18px rgba(16, 24, 40, 0.5); }
+  .evt .day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; background: var(--color-navy); color: var(--color-on); padding: 10px 4px; text-align: center; }
+  .evt .day b { font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .evt .day small { font-size: 11.5px; opacity: 0.8; }
+  .evt.is-live .day { background: #1f7a4a; }
+  .evt.is-open .day { background: color-mix(in oklab, var(--color-navy), white 22%); }
+  .evt .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 12px 14px; min-width: 0; }
+  .evt .body > * { min-width: 0; }
+  @media (max-width: 767px) { .evt { grid-template-columns: 62px minmax(0, 1fr); } .evt .body { padding: 10px 12px; } }
+  .evt .state { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--color-muted); }
+  .evt .state::before { content: ""; width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+  .evt .state.is-live { color: #1f7a4a; }
+  .evt .state.is-open { color: #b26b00; }
+  .evt .state.is-soon { color: #2563eb; }
+  :root[data-theme="dark"] .evt .state.is-live { color: #6fd193; }
+  :root[data-theme="dark"] .evt .state.is-soon { color: #7aa7ff; }
+  .evt .meter { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+  .evt .meter .bar { flex: 1; height: 5px; border-radius: 999px; background: var(--color-track); overflow: hidden; }
+  .evt .meter .bar i { display: block; height: 100%; border-radius: 999px; background: var(--color-navy); }
+  .evt.is-live .meter .bar i { background: #1f7a4a; }
+  .evt .meter small { font-size: 12px; color: var(--color-faint); }
+}
+
+@layer components {
+  /* chấm sao buổi học (khu học viên, Lịch học › Lịch sử) */
+  .stars { display: inline-flex; gap: 1px; }
+  .stars button { width: 26px; height: 26px; border: 0; background: transparent; cursor: pointer; font-size: 18px; line-height: 1; color: var(--color-track); }
+  .stars button.on { color: #f5a524; }
+  .stars:hover button { color: #f5a524; }
+  .stars button:hover ~ button { color: var(--color-track); }
 }
