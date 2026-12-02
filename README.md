@@ -10,6 +10,10 @@ cp .env.example .env.local   # điền URL + publishable key của Supabase; đ�
 npm run dev
 ```
 
+## Deploy (Vercel)
+
+Chỉ nhánh `main` được deploy (02/12/2026): `vercel.json` đặt *Ignored Build Step* = `scripts/vercel-ignore.sh`, bản xem thử của PR / nhánh khác bị bỏ qua vì gói miễn phí của team chỉ có 10 GB lưu bản deploy (dùng chung với play.nexuszone.vn). GitHub Actions vẫn kiểm tra mọi PR (lint, typecheck, test, build).
+
 ## Lệnh
 
 | Lệnh | Việc |
