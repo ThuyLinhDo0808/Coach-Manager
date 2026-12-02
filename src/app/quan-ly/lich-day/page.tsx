@@ -173,7 +173,7 @@ export default async function LichDayPage({
         <Link href={`${Z}/lich-day/diem-danh`} className="kpi card">
           <div className="l">Chưa điểm danh</div>
           <div className="v num">{toMark.length}</div>
-          <div className="s">buổi đã qua chưa chốt</div>
+          <div className="s">buổi đã hết giờ nhưng chưa điểm danh</div>
         </Link>
       </div>
 

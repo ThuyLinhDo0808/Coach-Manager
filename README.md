@@ -179,7 +179,7 @@ Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh t
 - **Lớp & khoá học › Lớp** chỉ để quản lý và thống kê: bảng theo coach (lớp đang dạy, buổi đã dạy / tổng, học viên đang học, tỉ lệ có mặt), lọc theo coach, thẻ từng lớp có số buổi, sĩ số, tỉ lệ có mặt. Link cũ `/quan-ly/khoa-hoc?them=1` chuyển sang Tạo lịch dạy.
 
 ### Danh sách học viên (02/12/2026)
-Cột: học viên · năm sinh · giới tính · SĐT · khu vực (của học viên; chưa có thì lấy từ nhu cầu ban đầu) · lớp đang học · coach phụ trách (coach chính của lớp) · **đã học** (buổi đã dùng / số buổi của gói, ví dụ 3/10) · **trình độ** (coach chấm đầu khoá → cuối khoá, thang 1.0–5.5, kèm mức tăng) · học gần nhất. Coach chấm trình độ ở trang học viên › Khoá học › *Chấm trình độ đầu / cuối khoá*.
+Cột: học viên · năm sinh · giới tính · SĐT · khu vực (của học viên; chưa có thì lấy từ nhu cầu ban đầu) · lớp đang học · coach phụ trách (coach chính của lớp) · **đã học** (buổi đã dùng / số buổi của gói, ví dụ 3/10) · **trình độ** (coach chấm đầu khoá → cuối khoá, thang 1.0–5.5, kèm mức tăng) · học gần nhất. Coach chấm trình độ ở trang học viên › Khoá học › *Chấm trình độ đầu / cuối khoá*. Mỗi dòng có **Sửa** (mở form thông tin học viên) và **Xoá** (hỏi lại trước khi xoá; xoá luôn gói, điểm danh, nhận xét — tiền đã thu vẫn giữ trong Sổ thu chi). Chi tiết nhu cầu (Tuyển sinh) có **Sửa thông tin** và **Xoá nhu cầu**.
 
 ## Menu khu quản lý
 

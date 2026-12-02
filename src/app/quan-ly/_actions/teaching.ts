@@ -584,3 +584,18 @@ export async function setEnrollmentLevel(_p: FormState, f: FormData): Promise<Fo
   revalidateZones();
   return { ok: true, message: "Đã lưu trình độ." };
 }
+
+/**
+ * Xoá học viên (quản lý). Xoá luôn gói / điểm danh / nhận xét / học bù của học viên; tiền đã thu vẫn nằm trong Sổ thu chi
+ * (không gắn tên nữa) và phần đã chia giữ nguyên.
+ */
+export async function deleteStudent(f: FormData) {
+  const { coachId, db } = await ctx("hoc-vien-sua");
+  const { error } = await db.from("students").delete().eq("id", str(f, "id")).eq("coach_id", coachId);
+  if (error) {
+    console.error("deleteStudent", error);
+    throw new Error("Chưa xoá được học viên.");
+  }
+  refresh();
+  redirect(`${await zoneBase()}/hoc-vien`);
+}

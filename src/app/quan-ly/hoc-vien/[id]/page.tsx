@@ -7,7 +7,8 @@ import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
 import { Icon } from "@/components/icon";
-import { graduate, setEnrollmentLevel, updateStudent } from "@/app/quan-ly/_actions/teaching";
+import { deleteStudent, graduate, setEnrollmentLevel, updateStudent } from "@/app/quan-ly/_actions/teaching";
+import { ConfirmSubmit } from "@/components/confirm-submit";
 import { requirePerm } from "@/lib/auth";
 import { GENDERS, genderLabel } from "@/lib/labels";
 import { attendanceOf, LEVELS, levelText, sessionsLeft, skillProgress, STUDENT_STATUSES } from "@/lib/teaching";
@@ -232,7 +233,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
           <NzLinkCard studentId={st.id} linkedAt={st.nz_linked_at ?? null} dupr={st.nz_dupr ?? null} duprAt={st.nz_dupr_at ?? null} canEdit={canEdit} />
 
           {canEdit && (
-          <section className="card">
+          <section className="card" id="sua">
             <details open={Boolean(sp.sua)}>
               <summary className="h2 mb-0 cursor-pointer">Thông tin học viên <span className="text-[13px] font-medium text-navy">Sửa</span></summary>
               <ActionForm action={updateStudent} className="mt-3 grid gap-3">
@@ -269,6 +270,13 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
               </ActionForm>
             </details>
             {st.lead_id && session.perms.includes("tuyen-sinh") && <Link href={`${Z}/nhu-cau?id=${st.lead_id}#chi-tiet`} className="mt-3 inline-block text-[13px] font-semibold text-navy">Xem nhu cầu ban đầu ›</Link>}
+            <form action={deleteStudent} className="divide-row mt-3 pt-3">
+              <input type="hidden" name="id" value={id} />
+              <ConfirmSubmit message={`Xoá học viên ${st.full_name}? Gói học, điểm danh, nhận xét của học viên này bị xoá, không khôi phục được (tiền đã thu vẫn giữ trong Sổ thu chi).`}>
+                Xoá học viên
+              </ConfirmSubmit>
+              <p className="sub mt-1.5">Học viên chỉ tạm nghỉ thì đổi trạng thái thành “Đã nghỉ” thay vì xoá.</p>
+            </form>
           </section>
           )}
         </div>
