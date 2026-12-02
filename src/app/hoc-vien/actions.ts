@@ -166,3 +166,11 @@ export async function rateSession(f: FormData) {
   if (error) console.error("rate_session", error.message);
   revalidatePath("/hoc-vien", "layout");
 }
+
+/** "Dấu" hộp thư của học viên (mốc tin cuối + chưa đọc) — trang Tin nhắn hỏi 3 giây/lần để hiện tin mới ngay. */
+export async function studentPulse(): Promise<string> {
+  const db = await serverClient();
+  const { data, error } = await db.rpc("my_threads");
+  if (error) return "";
+  return ((data ?? []) as { id: string; last_at: string; unread: number }[]).map((t) => `${t.id}:${t.last_at}:${t.unread}`).join("|");
+}

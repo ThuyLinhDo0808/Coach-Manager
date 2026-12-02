@@ -623,3 +623,15 @@ body {
   .stars:hover button { color: #f5a524; }
   .stars button:hover ~ button { color: var(--color-track); }
 }
+
+@layer components {
+  /* Hỗ trợ: tab Mới / Đã xử lý (thả cuộc trò chuyện vào tab để chuyển), gợi ý phím ở ô soạn */
+  .chattabs { display: flex; width: 100%; }
+  .chattabs > * { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .chattabs > * .num { font-size: 12px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--color-track); display: inline-flex; align-items: center; justify-content: center; }
+  .chattabs > .on .num { background: var(--color-navy); color: var(--color-on); }
+  .chattabs > .drop { outline: 2px dashed var(--color-navy); outline-offset: -2px; background: color-mix(in oklab, var(--color-navy) 10%, transparent); }
+  .chatitem.draggable { cursor: grab; }
+  .chatitem.draggable:active { cursor: grabbing; }
+  .composer .hint { grid-column: 1 / -1; font-size: 11.5px; color: var(--color-faint); margin-top: -4px; }
+}

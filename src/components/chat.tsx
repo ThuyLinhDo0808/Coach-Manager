@@ -1,8 +1,7 @@
 // Giao diện tin nhắn dùng chung khu học viên và khu Coach / Quản lý (mẫu Tutelo "Messages").
 import Link from "next/link";
-import { ActionForm, Submit } from "@/components/action-form";
 import { Avatar } from "@/components/avatar";
-import { AutoRefresh } from "@/components/auto-refresh";
+import { ChatComposer, MessageScroller } from "@/components/chat-client";
 import { dmy, vnDate, vnTime } from "@/lib/time";
 
 type State = { ok?: boolean; message: string } | null;
@@ -36,7 +35,7 @@ export function ThreadList({ items, active, empty }: { items: ThreadItem[]; acti
   );
 }
 
-/** Khung trò chuyện: đầu (người đang nói chuyện), bong bóng tin nhắn, ô soạn. Tự làm mới 10 giây/lần. */
+/** Khung trò chuyện: đầu (người đang nói chuyện + nút phụ), bong bóng tin nhắn (tự cuộn xuống tin mới), ô soạn (Enter gửi). */
 export function Conversation({
   threadId,
   head,
@@ -44,6 +43,7 @@ export function Conversation({
   send,
   placeholder = "Nhập tin nhắn…",
   back,
+  actions,
 }: {
   threadId: string;
   head: React.ReactNode;
@@ -51,11 +51,11 @@ export function Conversation({
   send: (p: State, f: FormData) => Promise<State>;
   placeholder?: string;
   back?: string;
+  actions?: React.ReactNode;
 }) {
   const today = vnDate();
   return (
     <section className="chatbox">
-      <AutoRefresh seconds={10} />
       <header>
         {back && (
           <Link href={back} className="btn sm only-m" aria-label="Quay lại danh sách">
@@ -63,8 +63,9 @@ export function Conversation({
           </Link>
         )}
         {head}
+        {actions && <span className="ml-auto flex flex-none items-center gap-2">{actions}</span>}
       </header>
-      <div className="msgs" aria-live="polite">
+      <MessageScroller count={messages.length}>
         {messages.length === 0 && <p className="sub m-auto text-center">Chưa có tin nhắn. Gửi lời chào để bắt đầu nhé.</p>}
         {messages.map((m, i) => {
           const day = vnDate(m.created_at);
@@ -80,14 +81,8 @@ export function Conversation({
             </div>
           );
         })}
-      </div>
-      <ActionForm action={send} className="composer">
-        <input type="hidden" name="thread" value={threadId} />
-        <textarea name="body" required maxLength={2000} rows={1} placeholder={placeholder} aria-label="Nội dung tin nhắn" className="input" />
-        <Submit className="btn primary" pendingText="Đang gửi…">
-          Gửi
-        </Submit>
-      </ActionForm>
+      </MessageScroller>
+      <ChatComposer threadId={threadId} send={send} placeholder={placeholder} />
     </section>
   );
 }

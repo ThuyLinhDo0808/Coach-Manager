@@ -15,6 +15,8 @@ export type StaffThread = {
   to: ChatFace;
   last: { body: string; from_student: boolean; created_at: string } | null;
   unread: number;
+  /** Đã xử lý (20261215000000_chat_done.sql; chưa chạy thì luôn false). */
+  done?: boolean;
 };
 
 /** Hộp thư của khu đang mở; bỏ cuộc trò chuyện học viên mới mở mà chưa gửi tin nào. */
@@ -33,3 +35,6 @@ export async function getStaffThread(id: string): Promise<ChatDetail | null> {
   if (error) return null;
   return data as ChatDetail;
 }
+
+/** "Dấu" hộp thư (đổi khi có tin mới / đọc / chuyển trạng thái) để trang tự làm mới. */
+export const threadsSig = (rows: StaffThread[]) => rows.map((t) => `${t.id}:${t.last_at}:${t.unread}:${t.done ? 1 : 0}`).join("|");

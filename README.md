@@ -61,7 +61,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 29. `supabase/migrations/20261212000000_portal_chat.sql` — khu học viên v2: tin nhắn học viên ↔ trung tâm / coach (`chat_threads`, `chat_messages`, `start_thread`, `send_message`, `my_threads`, `thread_messages`, `staff_threads`), gửi yêu cầu đặt lịch (`request_booking` → nhu cầu nguồn *Khu học viên* + tin nhắn), tiến trình (`my_progress`), giờ rảnh gắn coach (`free_slots.staff_user_id`), học viên tự tắt email nhắc lịch (`students.remind_email`, `set_my_reminder`). Kiểm tra: `supabase/tests/portal_chat_test.sql`.
 30. `supabase/migrations/20261213000000_chat_private.sql` — tách hộp thư: tin học viên gửi trung tâm chỉ sale + quản lý đào tạo đọc; tin gửi riêng coach chỉ coach đó đọc (`chat_staff_can`).
 31. `supabase/migrations/20261214000000_coach_ratings.sql` — học viên chấm 1–5 sao buổi đã học (`coach_ratings`, `rate_session`, `my_ratings`; quản lý đào tạo, cổ đông và coach được chấm xem), ngày sinh đội ngũ tự điền (`coach_members.birth_date`, `set_my_birth_date`). Kiểm tra: `supabase/tests/coach_ratings_test.sql`.
-32. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+32. `supabase/migrations/20261215000000_chat_done.sql` — Hỗ trợ chia tab *Mới* / *Đã xử lý* (`chat_threads.staff_done_at`, `set_thread_done`, `staff_threads` trả thêm `done`; học viên nhắn mới thì tự quay lại *Mới*).
+33. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -155,13 +156,13 @@ Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh t
 - **Khoá học** `/hoc-vien/khoa-hoc`: *Khoá của tôi* (đang học / hoàn thành / giờ đã học / buổi còn lại, từng buổi có điểm danh), *Tìm khoá học* (tìm, xem lớp đang tuyển, **Đặt chỗ**), *Chứng nhận* (khoá tốt nghiệp → trang in / lưu PDF), *Video*.
 - **Giảng viên** `/hoc-vien/giang-vien`: tìm, sắp xếp (DUPR / kinh nghiệm / tên), **Đã lưu** (lưu trên trình duyệt). Hồ sơ `/hoc-vien/giang-vien/<mã>`: giới thiệu, điểm mạnh, kinh nghiệm, giờ rảnh gần nhất + form **Đặt lịch**, **Nhắn tin**.
 - **Đặt lịch = gửi yêu cầu**: chọn khung giờ (hoặc lớp), ngày muốn bắt đầu, ghi chú (SĐT nếu trung tâm chưa có) → tạo nhu cầu ở Tuyển sinh (nguồn *Khu học viên*) và một tin nhắn cho coach / trung tâm; sale gọi xác nhận học phí rồi xếp lớp như thường. Không tự tạo buổi, không trừ gói. Tối đa 5 yêu cầu / ngày.
-- **Tin nhắn** `/hoc-vien/tin-nhan`: trò chuyện với trung tâm (sale + quản lý đào tạo trả lời) hoặc riêng từng coach; tự làm mới 10 giây/lần; chưa đọc hiện chấm đỏ và số trên chuông. Giới hạn 20 tin / phút.
+- **Tin nhắn** `/hoc-vien/tin-nhan`: trò chuyện với trung tâm (sale + quản lý đào tạo trả lời) hoặc riêng từng coach; tin mới tự hiện (hỏi máy chủ 3 giây/lần); Enter gửi, Shift + Enter xuống dòng; chưa đọc hiện chấm đỏ và số trên chuông. Giới hạn 20 tin / phút.
 - **Lịch học** `/hoc-vien/lich`: *Tuần này* (lịch 7 cột, chuyển tuần), *Sắp diễn ra* (báo nghỉ / đi học lại), *Lịch sử* (điểm danh).
 - **Tiến trình** `/hoc-vien/tien-trinh`: giờ đã học, chuỗi tuần, trung bình / tuần, DUPR; biểu đồ 12 tuần; mục tiêu buổi / tuần (tự đặt, lưu trên trình duyệt); kỹ năng; nhận xét của coach.
 - **Cài đặt** `/hoc-vien/cai-dat`: *Hồ sơ* (sửa trên NexusZone Play), *Thông báo* (bật / tắt email nhắc lịch), *Giao diện*, *Dữ liệu* (tải JSON ở `/hoc-vien/du-lieu`).
 - **Trợ giúp** `/hoc-vien/tro-giup`: hướng dẫn nhanh, câu hỏi thường gặp, form hỏi trung tâm (thành tin nhắn).
 
-**Đội ngũ trả lời**: mục **Tin nhắn** trên menu — **hai hộp thư tách riêng**: khu Quản lý (`/quan-ly/tin-nhan`) chỉ có tin học viên gửi *trung tâm* (sale + quản lý đào tạo trả lời); khu Coach (`/coach/tin-nhan`) chỉ có tin học viên gửi riêng coach đó — quản lý đào tạo cũng không đọc được (database chặn, `20261213000000_chat_private.sql`). Quyền `tin-nhan`. **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
+**Đội ngũ trả lời**: mục **Hỗ trợ** (nhóm *Trung tâm* trên menu khu Quản lý) — tab **Mới** / **Đã xử lý** (bấm ✓ *Đã xong* hoặc kéo thả cuộc trò chuyện sang tab kia; học viên nhắn mới thì tự quay lại *Mới*); Enter gửi, Shift + Enter xuống dòng; tin mới tự hiện (trang hỏi máy chủ 3 giây/lần, không cần F5) — **hai hộp thư tách riêng**: khu Quản lý (`/quan-ly/tin-nhan`) chỉ có tin học viên gửi *trung tâm* (sale + quản lý đào tạo trả lời); khu Coach (`/coach/tin-nhan`) chỉ có tin học viên gửi riêng coach đó — quản lý đào tạo cũng không đọc được (database chặn, `20261213000000_chat_private.sql`). Quyền `tin-nhan`. **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
 
 **Giao diện tuỳ chỉnh** (cả ba khu; khu Coach / Quản lý ở trang *Thêm*, học viên ở Cài đặt › Giao diện): Sáng / Tối / Theo máy, 5 màu chủ đạo hoặc màu riêng, nền ngả theo màu, bo góc (tròn / vừa / vuông), mật độ (thoáng / gọn), giảm chuyển động. Lưu trên trình duyệt (`localStorage` khoá `nz-giao-dien`), áp trước khi vẽ trang bằng thuộc tính `data-*` trên `<html>` (`src/lib/appearance.ts`, biến màu trong `src/app/globals.css`). Mặc định vẫn là bản sáng navy.
 
