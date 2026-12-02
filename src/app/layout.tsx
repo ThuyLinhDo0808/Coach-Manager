@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 import { getCoach } from "@/lib/data";
 import "./globals.css";
@@ -20,11 +21,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className="h-full antialiased" suppressHydrationWarning>
-      <head>
+      <body className="flex min-h-full flex-col">
         {/* áp giao diện người dùng đã chọn trước khi vẽ (không nháy) */}
-        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
-      </head>
-      <body className="flex min-h-full flex-col">{children}</body>
+        <Script id="giao-dien" strategy="beforeInteractive">
+          {APPEARANCE_SCRIPT}
+        </Script>
+        {children}
+      </body>
     </html>
   );
 }

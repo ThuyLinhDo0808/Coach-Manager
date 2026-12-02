@@ -159,7 +159,7 @@ Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh t
 - **Cài đặt** `/hoc-vien/cai-dat`: *Hồ sơ* (sửa trên NexusZone Play), *Thông báo* (bật / tắt email nhắc lịch), *Giao diện*, *Dữ liệu* (tải JSON ở `/hoc-vien/du-lieu`).
 - **Trợ giúp** `/hoc-vien/tro-giup`: hướng dẫn nhanh, câu hỏi thường gặp, form hỏi trung tâm (thành tin nhắn).
 
-**Đội ngũ trả lời**: Tổng quan › **Tin nhắn học viên** (`/quan-ly/tin-nhan`, `/coach/tin-nhan`, quyền `tin-nhan`: quản lý đào tạo thấy hết, sale thấy cuộc với trung tâm, coach thấy học viên nhắn riêng mình). **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
+**Đội ngũ trả lời**: mục **Tin nhắn** trên menu (`/quan-ly/tin-nhan`, `/coach/tin-nhan`, quyền `tin-nhan`: quản lý đào tạo thấy hết, sale thấy cuộc với trung tâm, coach thấy học viên nhắn riêng mình). **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
 
 **Giao diện tuỳ chỉnh** (cả ba khu; khu Coach / Quản lý ở trang *Thêm*, học viên ở Cài đặt › Giao diện): Sáng / Tối / Theo máy, 5 màu chủ đạo hoặc màu riêng, nền ngả theo màu, bo góc (tròn / vừa / vuông), mật độ (thoáng / gọn), giảm chuyển động. Lưu trên trình duyệt (`localStorage` khoá `nz-giao-dien`), áp trước khi vẽ trang bằng thuộc tính `data-*` trên `<html>` (`src/lib/appearance.ts`, biến màu trong `src/app/globals.css`). Mặc định vẫn là bản sáng navy.
 
