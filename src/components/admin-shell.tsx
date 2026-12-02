@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LogoMark } from "@/components/public-shell";
 import { AdminMenu, AdminTabs, Crumbs, PanelTitle, RailNav, SubTabs, ZoneSwitch } from "@/components/admin-nav";
 import { Avatar } from "@/components/avatar";
+import { RailToggle } from "@/components/rail-toggle";
 import { Icon, Tile, type IconName } from "@/components/icon";
 import type { Session } from "@/lib/auth";
 import { roleLabel, zoneOf } from "@/lib/permissions";
@@ -32,6 +33,7 @@ export function AdminShell({ session, newLeads, today: todayCount, children }: {
     return (
       <div className="app railed">
         <aside className="rail" aria-label="Menu coach">
+          <RailToggle />
           <Link href={base} className="mb-4 !h-auto !w-auto !rounded-[12px] hover:!bg-transparent" title={coach.display_name}>
             <LogoMark name={coach.display_name} url={coach.avatar_url} />
           </Link>

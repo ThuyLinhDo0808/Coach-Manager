@@ -433,7 +433,20 @@ body {
   .gpanel .h2 { font-size: 22px; margin-bottom: 10px; }
   .ricon { width: 46px; height: 46px; border-radius: 999px; background: var(--color-navy); color: var(--color-on); display: inline-flex; align-items: center; justify-content: center; flex: none; }
   .mtop, .mtabs { display: none; }
+  /* nút ☰ mở rộng thanh biểu tượng thành menu có chữ (data-rail="mo" trên <html>) */
+  .railbtn { width: 48px; height: 48px; flex: none; border-radius: 999px; border: 0; background: transparent; color: var(--color-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .railbtn:hover { background: color-mix(in oklab, var(--color-card) 70%, transparent); }
+  .rail .rl { display: none; }
+  .app.railed { transition: grid-template-columns 0.2s ease; }
 
+  @media (min-width: 768px) {
+    :root[data-rail="mo"] .app.railed { grid-template-columns: 236px minmax(0, 1fr); }
+    :root[data-rail="mo"] .rail { align-items: stretch; padding: 22px 16px; gap: 4px; }
+    :root[data-rail="mo"] .rail > a:not(:first-of-type), :root[data-rail="mo"] .rail nav a { width: auto; justify-content: flex-start; gap: 12px; padding: 0 16px; font-weight: 500; font-size: 14.5px; }
+    :root[data-rail="mo"] .rail .rl { display: inline; white-space: nowrap; }
+    :root[data-rail="mo"] .rail a .dot { position: static; margin-left: auto; box-shadow: none; }
+    :root[data-rail="mo"] .rail > a:first-of-type { align-self: flex-start; margin-left: 6px; }
+  }
   @media (max-width: 767px) {
     .card { padding: 16px; border-radius: 18px; }
     .pub-top { padding: 0 16px; height: 56px; }

@@ -181,10 +181,12 @@ export function RailNav({ perms, zone }: { perms: Perm[]; zone: Zone }) {
       {menu.map((g) => (
         <Link key={g.key} href={groupHref(g)} className={g.key === active?.group.key ? "on" : ""} title={g.label} aria-label={g.label}>
           <Tile icon={g.icon} color={g.color} />
+          <span className="rl">{g.label}</span>
         </Link>
       ))}
       <Link href={more} className={`mt-auto ${pathname.startsWith(more) ? "on" : ""}`} title="Tài khoản & đăng xuất" aria-label="Tài khoản & đăng xuất">
         <Tile icon="out" color="slate" />
+        <span className="rl">Tài khoản</span>
       </Link>
     </>
   );
