@@ -3,7 +3,8 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { createStudent } from "@/app/quan-ly/_actions/teaching";
+import { createStudent, deleteStudent } from "@/app/quan-ly/_actions/teaching";
+import { ConfirmSubmit } from "@/components/confirm-submit";
 import { requirePerm } from "@/lib/auth";
 import { GENDERS, genderLabel } from "@/lib/labels";
 import { serverClient } from "@/lib/supabase/server";
@@ -139,6 +140,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                 <th className="text-right!">Đã học</th>
                 <th>Trình độ</th>
                 <th>Học gần nhất</th>
+                {canEdit && <th className="sticky right-0 shadow-[-1px_0_0_var(--color-line)]" />}
               </tr>
             </thead>
             <tbody>
@@ -164,6 +166,21 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                     {r.gain != null && r.gain !== 0 && <span className={`pill ${r.gain > 0 ? "good" : "n"} ml-1.5`}>{r.gain > 0 ? "+" : ""}{r.gain.toFixed(1)}</span>}
                   </td>
                   <td className="num text-muted">{r.last}</td>
+                  {canEdit && (
+                    <td className="sticky right-0 bg-card shadow-[-1px_0_0_var(--color-line)]">
+                      <div className="flex justify-end gap-1.5">
+                        <Link href={`${Z}/hoc-vien/${r.st.id}?sua=1#sua`} className="btn sm">
+                          Sửa
+                        </Link>
+                        <form action={deleteStudent}>
+                          <input type="hidden" name="id" value={r.st.id} />
+                          <ConfirmSubmit message={`Xoá học viên ${r.st.full_name}? Gói học, điểm danh, nhận xét của học viên này bị xoá, không khôi phục được (tiền đã thu vẫn giữ trong Sổ thu chi).`}>
+                            Xoá
+                          </ConfirmSubmit>
+                        </form>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

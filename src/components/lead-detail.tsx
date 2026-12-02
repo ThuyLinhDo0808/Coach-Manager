@@ -4,7 +4,9 @@ import { LostReasonForm } from "@/components/lead-status";
 import { availabilityText, forWhomLabel, genderLabel } from "@/lib/labels";
 import { ageText, isOverdue, maskPhone } from "@/lib/leads";
 import { LEAD_ORIGINS, LEAD_STATUSES, ROLE_LABEL, type Lead, type LeadNote, type Member } from "@/lib/types";
-import { addLeadNote, assignLead, changeStatus, confirmPlacement } from "@/app/quan-ly/nhu-cau/actions";
+import { addLeadNote, assignLead, changeStatus, confirmPlacement, deleteLead, updateLead } from "@/app/quan-ly/nhu-cau/actions";
+import { ConfirmSubmit } from "@/components/confirm-submit";
+import { GENDERS } from "@/lib/labels";
 import { CloserSelect } from "@/components/closer-select";
 import { addSession, closeLead } from "@/app/quan-ly/_actions/teaching";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -67,6 +69,56 @@ export function LeadDetail({ lead, notes, members, courseTitle, closeHref, class
             <Icon name="chat" size={16} /> Zalo
           </a>
         </div>
+        <details className="mt-3">
+          <summary className="cursor-pointer text-[13px] font-semibold text-navy">Sửa thông tin</summary>
+          <ActionForm action={updateLead} className="mt-2 grid gap-2.5">
+            <input type="hidden" name="id" value={lead.id} />
+            <div className="field">
+              <label htmlFor={`le_name_${lead.id}`}>Họ tên</label>
+              <input id={`le_name_${lead.id}`} name="full_name" className="input" required defaultValue={lead.full_name} />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="field">
+                <label htmlFor={`le_phone_${lead.id}`}>Số điện thoại</label>
+                <input id={`le_phone_${lead.id}`} name="phone" type="tel" className="input" required defaultValue={lead.phone} />
+              </div>
+              <div className="field">
+                <label htmlFor={`le_year_${lead.id}`}>Năm sinh</label>
+                <input id={`le_year_${lead.id}`} name="birth_year" inputMode="numeric" maxLength={4} className="input" defaultValue={lead.birth_year ?? ""} />
+              </div>
+              <div className="field">
+                <label htmlFor={`le_gender_${lead.id}`}>Giới tính</label>
+                <select id={`le_gender_${lead.id}`} name="gender" className="input" defaultValue={lead.gender ?? ""}>
+                  <option value="">Chưa rõ</option>
+                  {GENDERS.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor={`le_area_${lead.id}`}>Khu vực</label>
+                <input id={`le_area_${lead.id}`} name="area" className="input" maxLength={80} defaultValue={lead.area ?? ""} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor={`le_budget_${lead.id}`}>Ngân sách</label>
+              <input id={`le_budget_${lead.id}`} name="budget" className="input" maxLength={80} defaultValue={lead.budget ?? ""} />
+            </div>
+            <div className="field">
+              <label htmlFor={`le_note_${lead.id}`}>Ghi chú</label>
+              <textarea id={`le_note_${lead.id}`} name="note" className="input" maxLength={1000} defaultValue={lead.note ?? ""} />
+            </div>
+            <Submit className="btn sm navy w-fit">Lưu thông tin</Submit>
+          </ActionForm>
+          <form action={deleteLead} className="mt-3">
+            <input type="hidden" name="id" value={lead.id} />
+            <ConfirmSubmit message={`Xoá nhu cầu của ${lead.full_name}? Nhật ký và offer của nhu cầu này cũng bị xoá, không khôi phục được.`}>
+              <Icon name="x" size={14} /> Xoá nhu cầu
+            </ConfirmSubmit>
+          </form>
+        </details>
       </div>
 
       <div>

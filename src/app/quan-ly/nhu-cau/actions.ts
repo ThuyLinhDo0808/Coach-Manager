@@ -136,3 +136,54 @@ export async function confirmPlacement(form: FormData) {
   if (error) throw error;
   revalidateZones();
 }
+
+export type EditState = { ok?: boolean; message: string } | null;
+
+/** Sửa thông tin nhu cầu (tên, SĐT, giới tính, năm sinh, khu vực, ngân sách, ghi chú). */
+export async function updateLead(_p: EditState, form: FormData): Promise<EditState> {
+  const session = await requirePerm("tuyen-sinh");
+  const parsed = leadSchema.partial({ gender: true, birth_year: true }).safeParse({
+    full_name: form.get("full_name"),
+    phone: form.get("phone"),
+    gender: form.get("gender") || undefined,
+    birth_year: form.get("birth_year") || undefined,
+    course_id: null,
+    area: form.get("area") ?? "",
+    note: form.get("note") ?? "",
+  });
+  if (!parsed.success) return { message: Object.values(fieldErrors(parsed.error))[0] ?? "Một vài ô chưa đúng." };
+  const d = parsed.data;
+  const supabase = await serverClient();
+  const { error } = await supabase
+    .from("leads")
+    .update({
+      full_name: d.full_name,
+      phone: d.phone,
+      gender: d.gender ?? null,
+      birth_year: d.birth_year ?? null,
+      area: d.area || null,
+      budget: String(form.get("budget") ?? "").trim().slice(0, 80) || null,
+      note: d.note || null,
+    })
+    .eq("id", String(form.get("id")))
+    .eq("coach_id", session.coach.id);
+  if (error) {
+    console.error("updateLead", error);
+    return { message: "Chưa lưu được, bạn thử lại nhé." };
+  }
+  revalidateZones();
+  return { ok: true, message: "Đã lưu." };
+}
+
+/** Xoá nhu cầu (kèm nhật ký, offer). Học viên đã tạo từ nhu cầu này vẫn giữ. */
+export async function deleteLead(form: FormData) {
+  const session = await requirePerm("tuyen-sinh");
+  const supabase = await serverClient();
+  const { error } = await supabase.from("leads").delete().eq("id", String(form.get("id"))).eq("coach_id", session.coach.id);
+  if (error) {
+    console.error("deleteLead", error);
+    throw new Error("Chưa xoá được nhu cầu.");
+  }
+  revalidateZones();
+  redirect(PATH);
+}
