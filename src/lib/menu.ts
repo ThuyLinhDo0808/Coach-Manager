@@ -117,6 +117,7 @@ export const MENU: MenuGroup[] = [
     key: "cai-dat", label: "Cài đặt", icon: "gear", color: "slate", section: "trung-tam",
     children: [
       { label: "Hồ sơ trung tâm", href: `${Q}/cai-dat/ho-so`, perm: "cai-dat", also: new RegExp(`^${Q}/cai-dat/?$`) },
+      { label: "Giá dạy", href: `${Q}/cai-dat/gia-day`, perm: "cai-dat" },
       { label: "Quy định lớp học", href: `${Q}/cai-dat/quy-dinh`, perm: "cai-dat" },
       { label: "Tỉ lệ chia & cổ đông", href: `${Q}/cai-dat/ti-le`, perm: "ti-le" },
       { label: "Thanh toán", href: `${Q}/cai-dat/nhan-tien`, perm: "cai-dat" },

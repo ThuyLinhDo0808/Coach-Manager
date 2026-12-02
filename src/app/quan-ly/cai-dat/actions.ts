@@ -16,6 +16,8 @@ import {
   venueSchema,
 } from "@/lib/settings-schema";
 import type { FormState } from "@/lib/settings-types";
+import { readTeachPrices, teachPricesError } from "@/lib/teach-price";
+import { FORMATS, PROGRAMS } from "@/lib/teaching";
 import { uniqueSlug } from "@/lib/slug";
 import { serverClient } from "@/lib/supabase/server";
 
@@ -120,6 +122,18 @@ export async function saveRules(_prev: FormState, payload: unknown): Promise<For
   if (!parsed.success) return invalid(parsed.error);
   if (!(await saveSettings(session.coach.id, { rules: parsed.data }))) return failed("saveRules", null);
   revalidatePath(BASE, "layout");
+  return SAVED;
+}
+
+// ---------------------------------------------------------------- giá dạy
+export async function saveTeachPrices(_prev: FormState, payload: unknown): Promise<FormState> {
+  const session = await requireOwner();
+  const list = readTeachPrices(payload).filter((p) => (PROGRAMS as readonly string[]).includes(p.program) && FORMATS.some((f) => f.value === p.format));
+  if (!Array.isArray(payload) || list.length !== payload.length) return { ok: false, message: "Một vài dòng chưa đúng, bạn xem lại nhé." };
+  const err = teachPricesError(list);
+  if (err) return { ok: false, message: err };
+  if (!(await saveSettings(session.coach.id, { teach_prices: list.slice(0, 300) }))) return failed("saveTeachPrices", null);
+  revalidatePath("/", "layout");
   return SAVED;
 }
 
