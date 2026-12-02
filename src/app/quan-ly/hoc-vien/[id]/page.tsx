@@ -7,10 +7,10 @@ import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
 import { Icon } from "@/components/icon";
-import { graduate, updateStudent } from "@/app/quan-ly/_actions/teaching";
+import { graduate, setEnrollmentLevel, updateStudent } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { GENDERS, genderLabel } from "@/lib/labels";
-import { attendanceOf, sessionsLeft, skillProgress, STUDENT_STATUSES } from "@/lib/teaching";
+import { attendanceOf, LEVELS, levelText, sessionsLeft, skillProgress, STUDENT_STATUSES } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, dmy, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
 
@@ -67,7 +67,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
     venueOptions = venues.map((v) => ({ id: v.id, label: v.name }));
   }
   const refund = current && canEdit ? (((await t.db.rpc("refund_quote", { p_enrollment: current.id })).data as RefundQuote[] | null)?.[0] ?? null) : null;
-  const sub = [genderLabel(st.gender), st.birth_date ? `sinh ${dmy(st.birth_date, true)}${age != null ? ` (${age} tuổi)` : ""}` : age != null ? `${age} tuổi` : null, st.lead_id ? `từ form nhu cầu ${dmy(vnDate(st.created_at), true)}` : `thêm ngày ${dmy(vnDate(st.created_at), true)}`].filter(Boolean).join(" · ");
+  const sub = [genderLabel(st.gender), st.area, st.birth_date ? `sinh ${dmy(st.birth_date, true)}${age != null ? ` (${age} tuổi)` : ""}` : age != null ? `${age} tuổi` : null, st.lead_id ? `từ form nhu cầu ${dmy(vnDate(st.created_at), true)}` : `thêm ngày ${dmy(vnDate(st.created_at), true)}`].filter(Boolean).join(" · ");
 
   return (
     <>
@@ -183,16 +183,43 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
               const ids = new Set(sessions.filter((s) => s.class_id === e.class_id).map((s) => s.id));
               const done = attendance.filter((a) => ids.has(a.session_id) && a.status === "co-mat").length;
               return (
-                <div key={e.id} className={`flex items-center gap-2 py-[9px] ${i ? "divide-row" : ""}`}>
+                <div key={e.id} className={`py-[9px] ${i ? "divide-row" : ""}`}>
+                <div className="flex items-center gap-2">
                   <Link href={`${Z}/khoa-hoc/${e.class_id}`} className="min-w-0 flex-1">
                     <b className="block truncate">{classOf(e.class_id)?.title ?? "Lớp đã xoá"}</b>
-                    <div className="text-[13px] text-faint">{done}{e.sessions_total ? `/${e.sessions_total}` : ""} buổi</div>
+                    <div className="text-[13px] text-faint">
+                      {done}
+                      {e.sessions_total ? `/${e.sessions_total}` : ""} buổi
+                      {levelText(e.level_start, e.level_end) ? ` · trình độ ${levelText(e.level_start, e.level_end)}` : ""}
+                    </div>
                   </Link>
                   {e.status === "tot-nghiep" ? (
                     <Link href={`${Z}/hoc-vien/${id}?chung_nhan=${e.id}#chung-nhan`} className="pill good">Tốt nghiệp{e.final_dupr != null ? ` · DUPR ${e.final_dupr}` : ""}</Link>
                   ) : (
                     <span className={`pill ${e.status === "dang-hoc" ? "warn" : "n"}`}>{e.status === "dang-hoc" ? "Đang học" : "Đã nghỉ"}</span>
                   )}
+                </div>
+                <details className="mt-1.5">
+                  <summary className="cursor-pointer text-[13px] font-semibold text-navy">Chấm trình độ đầu / cuối khoá</summary>
+                  <ActionForm action={setEnrollmentLevel} className="mt-2 grid grid-cols-2 items-end gap-2">
+                    <input type="hidden" name="enrollment_id" value={e.id} />
+                    <div className="field">
+                      <label htmlFor={`ls_${e.id}`}>Đầu khoá</label>
+                      <select id={`ls_${e.id}`} name="level_start" className="input" defaultValue={e.level_start != null ? String(Number(e.level_start)) : ""}>
+                        <option value="">Chưa chấm</option>
+                        {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`le_${e.id}`}>Cuối khoá</label>
+                      <select id={`le_${e.id}`} name="level_end" className="input" defaultValue={e.level_end != null ? String(Number(e.level_end)) : ""}>
+                        <option value="">Chưa chấm</option>
+                        {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                      </select>
+                    </div>
+                    <Submit className="btn sm primary w-fit">Lưu trình độ</Submit>
+                  </ActionForm>
+                </details>
                 </div>
               );
             })}
@@ -213,6 +240,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                 <div className="field"><label htmlFor="e_name">Họ tên</label><input id="e_name" name="full_name" required className="input" defaultValue={st.full_name} /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="field"><label htmlFor="e_phone">Số điện thoại</label><input id="e_phone" name="phone" type="tel" className="input" defaultValue={st.phone ?? ""} /></div>
+                  <div className="field"><label htmlFor="e_area">Khu vực sinh sống</label><input id="e_area" name="area" className="input" maxLength={80} defaultValue={st.area ?? ""} placeholder="Ví dụ Cầu Giấy, Hà Nội" /></div>
                   <div className="field"><label htmlFor="e_birth">Ngày sinh</label><input id="e_birth" name="birth_date" type="date" className="input" defaultValue={st.birth_date ?? ""} /></div>
                   <div className="field">
                     <label htmlFor="e_gender">Giới tính</label>

@@ -5,10 +5,11 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { createStudent } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
-import { GENDERS } from "@/lib/labels";
-import { attendanceOf, sessionsLeft, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
+import { GENDERS, genderLabel } from "@/lib/labels";
+import { serverClient } from "@/lib/supabase/server";
+import { attendanceOf, levelText, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
-import { teachingFor } from "@/lib/teaching-data";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dmy, vnDate } from "@/lib/time";
 
@@ -25,7 +26,14 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
   const tab = (STUDENT_STATUSES.some((s) => s.value === sp.tt) ? sp.tt : "dang-hoc") as StudentStatus;
   const q = (sp.q ?? "").trim().toLowerCase();
   const list = students.filter((s) => s.status === tab && (!q || s.full_name.toLowerCase().includes(q) || (s.phone ?? "").includes(q)));
-  const year = Number(vnDate().slice(0, 4));
+  const people = peopleOf(members);
+  // Khu vực: của học viên; chưa có thì lấy từ nhu cầu ban đầu (chỉ người xem được Tuyển sinh).
+  const leadIds = list.map((s) => s.lead_id).filter((x): x is string => Boolean(x) && session.perms.includes("tuyen-sinh"));
+  const leadArea = new Map<string, string>();
+  if (leadIds.length) {
+    const { data } = await (await serverClient()).from("leads").select("id, area").in("id", leadIds);
+    for (const l of (data ?? []) as { id: string; area: string | null }[]) if (l.area) leadArea.set(l.id, l.area);
+  }
 
   const classOfSession = new Map(sessions.map((s) => [s.id, s.class_id]));
   const rows = list.map((st) => {
@@ -33,16 +41,23 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
     const current = mine.find((e) => e.status === "dang-hoc");
     const att = attendance.filter((a) => a.student_id === st.id);
     const attended = att.filter((a) => a.status === "co-mat");
-    const left = current ? sessionsLeft(current.sessions_total, attendanceOf(current, att, (sid) => classOfSession.get(sid))) : null;
+    // buổi đã dùng = có mặt + vắng (như sessionsLeft)
+    const usedNow = current ? attendanceOf(current, att, (sid) => classOfSession.get(sid)).filter((a) => a.status === "co-mat" || a.status === "vang").length : null;
     const lastId = attended.map((a) => sessions.find((s) => s.id === a.session_id)?.starts_at).filter(Boolean).sort().pop();
+    const latest = current ?? [...mine].sort((a, b) => ((a.created_at ?? "") < (b.created_at ?? "") ? 1 : -1))[0];
+    const cls = classes.find((c) => c.id === current?.class_id);
+    const left = current?.sessions_total != null && usedNow != null ? current.sessions_total - usedNow : null;
     return {
       st,
-      className: classes.find((c) => c.id === current?.class_id)?.title ?? (mine.length ? "—" : "Chưa vào lớp"),
-      done: attended.length,
+      className: cls?.title ?? (mine.length ? "—" : "Chưa vào lớp"),
+      coach: people.find((p) => p.id === cls?.main_coach_id)?.name ?? null,
+      progress: current ? (current.sessions_total != null ? `${usedNow}/${current.sessions_total}` : `${usedNow} buổi`) : `${attended.length} buổi`,
       left,
       last: lastId ? dmy(vnDate(lastId)) : "—",
-      age: st.birth_year ? year - st.birth_year : null,
-      dupr: st.dupr_start != null || st.dupr_current != null ? `${st.dupr_start ?? "?"} → ${st.dupr_current ?? "?"}` : "—",
+      born: st.birth_year ?? (st.birth_date ? Number(st.birth_date.slice(0, 4)) : null),
+      area: st.area ?? (st.lead_id ? (leadArea.get(st.lead_id) ?? null) : null),
+      level: levelText(latest?.level_start, latest?.level_end),
+      gain: latest?.level_start != null && latest?.level_end != null ? Number(latest.level_end) - Number(latest.level_start) : null,
     };
   });
 
@@ -70,6 +85,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                 {GENDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
+            <div className="field"><label htmlFor="n_area">Khu vực sinh sống</label><input id="n_area" name="area" className="input" maxLength={80} placeholder="Ví dụ Cầu Giấy, Hà Nội" /></div>
             <div className="field"><label htmlFor="n_dupr_id">DUPR ID (nếu có)</label><input id="n_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" /></div>
             <div className="field"><label htmlFor="n_dupr">DUPR đầu vào</label><input id="n_dupr" name="dupr" inputMode="decimal" className="input" placeholder="Có DUPR ID thì để trống" /></div>
             <div className="field">
@@ -109,9 +125,21 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
         <div className="card text-muted">Chưa có học viên nào ở mục này. Học viên được tạo khi bạn chốt một nhu cầu, hoặc thêm tay.</div>
       ) : (
         <div className="card">
-          <table className="tbl hide-m">
+          <div className="hide-m overflow-x-auto">
+          <table className="tbl [&_td]:whitespace-nowrap">
             <thead>
-              <tr><th>Học viên</th><th>Tuổi</th><th>Lớp đang học</th><th className="text-right!">Đã học</th><th className="text-right!">Còn lại</th><th>DUPR</th><th>Học gần nhất</th></tr>
+              <tr>
+                <th>Học viên</th>
+                <th>Năm sinh</th>
+                <th>Giới tính</th>
+                <th>SĐT</th>
+                <th>Khu vực</th>
+                <th>Lớp đang học</th>
+                <th>Coach phụ trách</th>
+                <th className="text-right!">Đã học</th>
+                <th>Trình độ</th>
+                <th>Học gần nhất</th>
+              </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
@@ -119,19 +147,28 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                   <td>
                     <Link href={`${Z}/hoc-vien/${r.st.id}`} className="flex items-center gap-2.5">
                       <Avatar name={r.st.full_name} size={32} soft />
-                      <b>{r.st.full_name}</b>
+                      <b className="whitespace-nowrap">{r.st.full_name}</b>
                     </Link>
                   </td>
-                  <td className="num text-muted">{r.age ?? "—"}</td>
+                  <td className="num text-muted">{r.born ?? "—"}</td>
+                  <td className="text-muted">{r.st.gender ? genderLabel(r.st.gender) : "—"}</td>
+                  <td className="num text-muted">{r.st.phone ?? "—"}</td>
+                  <td className="text-muted">{r.area ?? "—"}</td>
                   <td className="text-muted">{r.className}</td>
-                  <td className="num text-right">{r.done}</td>
-                  <td className="num text-right font-bold" style={r.left != null && r.left <= 2 ? { color: "var(--color-warn)" } : undefined}>{r.left ?? "—"}</td>
-                  <td className="num text-muted">{r.dupr}</td>
+                  <td className="text-muted">{r.coach ?? "—"}</td>
+                  <td className="num text-right font-semibold" style={r.left != null && r.left <= 2 ? { color: "var(--color-warn)" } : undefined}>
+                    {r.progress}
+                  </td>
+                  <td className="num">
+                    {r.level ?? <span className="text-faint">—</span>}
+                    {r.gain != null && r.gain !== 0 && <span className={`pill ${r.gain > 0 ? "good" : "n"} ml-1.5`}>{r.gain > 0 ? "+" : ""}{r.gain.toFixed(1)}</span>}
+                  </td>
                   <td className="num text-muted">{r.last}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
           <div className="only-m">
             {rows.map((r, i) => (
               <Link key={r.st.id} href={`${Z}/hoc-vien/${r.st.id}`} className={`flex items-center gap-2.5 py-[11px] ${i ? "divide-row" : ""}`}>
@@ -139,9 +176,9 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <b className="truncate">{r.st.full_name}</b>
-                    {r.left != null && <span className={`pill ${r.left <= 2 ? "warn" : "n"}`}>Còn {r.left} buổi</span>}
+                    <span className={`pill ${r.left != null && r.left <= 2 ? "warn" : "n"}`}>Đã học {r.progress}</span>
                   </div>
-                  <div className="truncate text-[13px] text-faint">{[r.className, `đã học ${r.done} buổi`, r.dupr !== "—" ? `DUPR ${r.dupr}` : null].filter(Boolean).join(" · ")}</div>
+                  <div className="truncate text-[13px] text-faint">{[r.born, r.st.gender ? genderLabel(r.st.gender) : null, r.area, r.className, r.coach ? `Coach ${r.coach}` : null, r.level ? `Trình độ ${r.level}` : null].filter(Boolean).join(" · ")}</div>
                 </div>
               </Link>
             ))}

@@ -62,7 +62,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 30. `supabase/migrations/20261213000000_chat_private.sql` — tách hộp thư: tin học viên gửi trung tâm chỉ sale + quản lý đào tạo đọc; tin gửi riêng coach chỉ coach đó đọc (`chat_staff_can`).
 31. `supabase/migrations/20261214000000_coach_ratings.sql` — học viên chấm 1–5 sao buổi đã học (`coach_ratings`, `rate_session`, `my_ratings`; quản lý đào tạo, cổ đông và coach được chấm xem), ngày sinh đội ngũ tự điền (`coach_members.birth_date`, `set_my_birth_date`). Kiểm tra: `supabase/tests/coach_ratings_test.sql`.
 32. `supabase/migrations/20261215000000_chat_done.sql` — Hỗ trợ chia tab *Mới* / *Đã xử lý* (`chat_threads.staff_done_at`, `set_thread_done`, `staff_threads` trả thêm `done`; học viên nhắn mới thì tự quay lại *Mới*).
-33. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+33. `supabase/migrations/20261216000000_student_level.sql` — khu vực sinh sống của học viên (`students.area`), trình độ coach chấm đầu / cuối khoá (`enrollments.level_start`, `level_end`, thang 1.0–5.5; `set_enrollment_level` cho coach dạy lớp hoặc quản lý đào tạo). Kiểm tra: `supabase/tests/student_level_test.sql`.
+34. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -176,6 +177,9 @@ Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh t
 - **Lịch › Lịch dạy** `/quan-ly/lich-day`: toàn bộ buổi dạy của mọi coach, trình bày như *Lịch chơi* của NexusZone Play — số liệu (buổi tháng này, 7 ngày tới, đang diễn ra, chưa điểm danh), xem **Danh sách** (nhóm Đang diễn ra / Sắp diễn ra / Đã xong), **Ngày**, **Tuần** (lịch giờ + giờ rảnh), **Tháng**; lọc coach, trạng thái, tìm theo lớp / sân / coach. Lịch rảnh 1-1, Điểm danh, Lịch của tôi và trang từng buổi vẫn mở được từ đây (không còn là mục menu riêng).
 - **Lịch › Tạo lịch dạy** `/quan-ly/lich-day/tao`: mở lớp (mẫu khoá, coach, sân, lịch học) — các buổi tự vào Lịch dạy. Nút **Tạo lịch dạy** ở thanh trên cùng.
 - **Lớp & khoá học › Lớp** chỉ để quản lý và thống kê: bảng theo coach (lớp đang dạy, buổi đã dạy / tổng, học viên đang học, tỉ lệ có mặt), lọc theo coach, thẻ từng lớp có số buổi, sĩ số, tỉ lệ có mặt. Link cũ `/quan-ly/khoa-hoc?them=1` chuyển sang Tạo lịch dạy.
+
+### Danh sách học viên (02/12/2026)
+Cột: học viên · năm sinh · giới tính · SĐT · khu vực (của học viên; chưa có thì lấy từ nhu cầu ban đầu) · lớp đang học · coach phụ trách (coach chính của lớp) · **đã học** (buổi đã dùng / số buổi của gói, ví dụ 3/10) · **trình độ** (coach chấm đầu khoá → cuối khoá, thang 1.0–5.5, kèm mức tăng) · học gần nhất. Coach chấm trình độ ở trang học viên › Khoá học › *Chấm trình độ đầu / cuối khoá*.
 
 ## Menu khu quản lý
 
