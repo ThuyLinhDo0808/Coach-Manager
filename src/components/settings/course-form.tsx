@@ -3,17 +3,16 @@
 import { useState } from "react";
 import { deleteCourse, saveCourse } from "@/app/quan-ly/cai-dat/actions";
 import { ConfirmButton, SaveBar, SaveError, useSave } from "@/components/form-kit";
-import { Field, LinesEditor, moveItem, RowTools, SegPick, Switch, UnitInput } from "@/components/ui-kit";
+import { Field, LinesEditor, SegPick, Switch, UnitInput } from "@/components/ui-kit";
 import type { CourseAdmin } from "@/lib/settings-types";
 import { slugify } from "@/lib/slug";
 import { COURSE_KINDS } from "@/lib/types";
 
-type Tab = "thong-tin" | "giao-an" | "cam-ket" | "ket-qua";
+// Giáo án sửa ở mục riêng Lớp & khoá học › Giáo án (02/12/2026); form này vẫn gửi kèm giáo án đang có để không mất.
+type Tab = "thong-tin" | "cam-ket" | "ket-qua";
 const INFO_FIELDS = ["title", "kind", "cover_url", "summary", "audience", "goal", "session_count", "minutes_per_session", "max_students", "schedule_text", "venue_id", "price_full", "price_single", "price_note", "sort"];
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 
-/** Các buổi tên "Buổi 3" tự đánh số lại theo vị trí sau khi thêm / xoá / đổi chỗ; tên tự đặt thì giữ nguyên. */
-const renumber = (list: { title: string; content: string }[]) => list.map((s, i) => (/^(Buổi \d+)?$/.test(s.title.trim()) ? { ...s, title: `Buổi ${i + 1}` } : s));
 
 export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin | null; venues: { id: string; name: string }[]; nextSort: number }) {
   const [tab, setTab] = useState<Tab>("thong-tin");
@@ -47,11 +46,9 @@ export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin |
     value: v[k] as string,
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(k, e.target.value as V[typeof k]),
   });
-  const setLesson = (i: number, patch: Partial<V["curriculum"][number]>) => set("curriculum", v.curriculum.map((s, j) => (j === i ? { ...s, ...patch } : s)));
   const infoError = INFO_FIELDS.some((k) => save.err(k));
   const tabs: { value: Tab; label: string }[] = [
     { value: "thong-tin", label: "Thông tin" },
-    { value: "giao-an", label: `Giáo án ${v.curriculum.length} buổi` },
     { value: "cam-ket", label: "Cam kết" },
     { value: "ket-qua", label: "Kết quả" },
   ];
@@ -60,14 +57,14 @@ export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin |
     <div className="card min-w-0">
       <form onSubmit={save.onSubmit} noValidate>
         <h2 className="h2">
-          <span className="min-w-0 truncate">{v.title || "Mẫu khoá mới"}</span>
+          <span className="min-w-0 truncate">{v.title || "Khoá học mới"}</span>
           <span className="flex flex-none items-center gap-2">
             <Switch checked={v.is_public} onChange={(b) => set("is_public", b)} label="Công khai" />
             <span className="text-[13px] font-medium">{v.is_public ? "Công khai" : "Nháp"}</span>
           </span>
         </h2>
         <div className="mb-3.5">
-          <SegPick label="Phần của mẫu khoá" options={tabs} value={tab} onChange={setTab} />
+          <SegPick label="Phần của khoá học" options={tabs} value={tab} onChange={setTab} />
         </div>
         <div className="grid gap-3">
           <SaveError save={save} />
@@ -139,28 +136,6 @@ export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin |
           </div>
         )}
 
-        {tab === "giao-an" && (
-          <div>
-            {v.curriculum.length === 0 && <div className="pb-2 text-[13px] text-faint">Chưa có buổi nào trong giáo án.</div>}
-            {v.curriculum.map((s, i) => (
-              <div key={i} className="divide-row flex items-start gap-1 py-2.5">
-                <div className="grid min-w-0 flex-1 gap-2 md:grid-cols-[92px_minmax(0,1fr)]">
-                  <input className="input font-bold" style={{ height: 40, paddingInline: 10 }} value={s.title} maxLength={60} aria-label={`Tên buổi ${i + 1}`} onChange={(e) => setLesson(i, { title: e.target.value })} />
-                  <input className="input" style={{ height: 40 }} value={s.content} maxLength={500} placeholder="Nội dung buổi học" aria-label={`Nội dung buổi ${i + 1}`} onChange={(e) => setLesson(i, { content: e.target.value })} />
-                </div>
-                <RowTools index={i} count={v.curriculum.length} onMove={(a, d) => set("curriculum", renumber(moveItem(v.curriculum, a, d)))} onRemove={() => set("curriculum", renumber(v.curriculum.filter((_, j) => j !== i)))} />
-              </div>
-            ))}
-            {v.curriculum.length < 60 && (
-              <button type="button" className="divide-row block w-full py-2.5 text-left text-[13px] font-semibold" onClick={() => set("curriculum", [...v.curriculum, { title: `Buổi ${v.curriculum.length + 1}`, content: "" }])}>
-                + Thêm buổi
-              </button>
-            )}
-            {save.err("curriculum") && <div className="err">{save.err("curriculum")}</div>}
-            <div className="soft mt-1.5 text-[13px] text-muted">Giáo án hiện ở trang khoá học công khai. Sửa mẫu không đổi các lớp đã mở trước đó.</div>
-          </div>
-        )}
-
         {tab === "cam-ket" && (
           <div className="field">
             <span className="label">Cam kết với học viên</span>
@@ -178,14 +153,14 @@ export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin |
         )}
 
         <div className="mt-4">
-          <SaveBar save={save} label={course ? "Lưu mẫu khoá" : "Tạo mẫu khoá"} />
+          <SaveBar save={save} label={course ? "Lưu khoá học" : "Tạo khoá học"} />
         </div>
       </form>
       {course && (
         <form action={deleteCourse} className="divide-row mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-3.5">
           <input type="hidden" name="id" value={course.id} />
-          <span className="min-w-0 text-[13px] text-faint">Xoá mẫu: lớp, nhu cầu, video đang gắn khoá này sẽ để trống phần khoá.</span>
-          <ConfirmButton message={`Xoá mẫu "${course.title}"? Việc này không hoàn tác được.`}>Xoá mẫu</ConfirmButton>
+          <span className="min-w-0 text-[13px] text-faint">Xoá khoá học: lớp, nhu cầu, video đang gắn khoá này sẽ để trống phần khoá.</span>
+          <ConfirmButton message={`Xoá khoá học "${course.title}"? Việc này không hoàn tác được.`}>Xoá khoá học</ConfirmButton>
         </form>
       )}
     </div>

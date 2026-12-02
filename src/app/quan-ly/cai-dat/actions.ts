@@ -17,6 +17,7 @@ import {
 } from "@/lib/settings-schema";
 import type { FormState } from "@/lib/settings-types";
 import { readTeachPrices, teachPricesError } from "@/lib/teach-price";
+import { readClassFormats } from "@/lib/class-formats";
 import { FORMATS, PROGRAMS } from "@/lib/teaching";
 import { uniqueSlug } from "@/lib/slug";
 import { serverClient } from "@/lib/supabase/server";
@@ -104,6 +105,58 @@ export async function saveCourse(_prev: FormState, payload: unknown): Promise<Fo
   if (error) return failed("saveCourse", error);
   refresh();
   redirect(`${BASE}/mau-khoa?id=${data.id}`);
+}
+
+/** Tạo các khoá học chuẩn của trung tâm còn thiếu (Cơ bản, Sửa lỗi, … Lớp Kids) — dạng nháp, sửa thông tin sau. */
+export async function seedPrograms() {
+  const session = await requireOwner();
+  const supabase = await serverClient();
+  const { data: rows, error } = await supabase.from("courses").select("title, slug, sort").eq("coach_id", session.coach.id);
+  if (error) throw error;
+  const have = new Set(rows.map((r) => r.title.trim().toLowerCase()));
+  const slugs = rows.map((r) => r.slug);
+  let sort = rows.reduce((m, r) => Math.max(m, r.sort ?? 0), -1) + 1;
+  const kind: Record<string, string> = {
+    "Cơ bản": "co-ban",
+    "Sửa lỗi": "sua-loi",
+    "Nâng cao": "nang-cao",
+    "Lớp học ghép": "nhom",
+    "Lớp luyện cú quả": "luyen-cu",
+    "Lớp luyện đánh giải": "nang-cao",
+    "Lớp Kids": "kid",
+  };
+  const add = PROGRAMS.filter((p) => !have.has(p.toLowerCase())).map((title) => {
+    const slug = uniqueSlug(title, slugs, 80, "khoa-hoc");
+    slugs.push(slug);
+    return { coach_id: session.coach.id, title, slug, kind: kind[title] ?? "co-ban", is_public: false, sort: sort++ };
+  });
+  if (add.length) {
+    const { error: e2 } = await supabase.from("courses").insert(add);
+    if (e2) throw e2;
+  }
+  refresh();
+  redirect(`${BASE}/mau-khoa`);
+}
+
+/** Giáo án của một khoá học (Lớp & khoá học › Giáo án). */
+export async function saveCurriculum(_prev: FormState, payload: unknown): Promise<FormState> {
+  const session = await requireOwner();
+  const parsed = courseSchema.pick({ id: true, curriculum: true }).safeParse(payload);
+  if (!parsed.success || !parsed.data.id) return parsed.success ? { ok: false, message: "Chọn khoá học." } : invalid(parsed.error);
+  const supabase = await serverClient();
+  const { data, error } = await supabase.from("courses").update({ curriculum: parsed.data.curriculum }).eq("id", parsed.data.id).eq("coach_id", session.coach.id).select("id");
+  if (error || !data.length) return failed("saveCurriculum", error);
+  refresh();
+  return SAVED;
+}
+
+/** Thông tin từng hình thức lớp 1:1 … 1:4 (Lớp & khoá học › Lớp), lưu ở coaches.settings.class_formats. */
+export async function saveClassFormats(_prev: FormState, payload: unknown): Promise<FormState> {
+  const session = await requireOwner();
+  const formats = readClassFormats(payload);
+  if (!(await saveSettings(session.coach.id, { class_formats: formats }))) return failed("saveClassFormats", null);
+  revalidatePath("/", "layout");
+  return SAVED;
 }
 
 export async function deleteCourse(form: FormData) {

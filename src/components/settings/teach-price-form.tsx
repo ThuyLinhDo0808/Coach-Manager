@@ -6,7 +6,7 @@ import { SaveAct, SaveError, useSave } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
 import { Hint, SettingsShell } from "@/components/settings/shell";
 import { DURATIONS, durationLabel, type TeachPrice } from "@/lib/teach-price";
-import { FORMATS, PROGRAMS } from "@/lib/teaching";
+import { FORMATS, GHEP_PROGRAM, PROGRAMS } from "@/lib/teaching";
 
 type Row = { program: string; format: string; minutes: number; price: string; court_included: boolean };
 const money = (s: string) => (s ? new Intl.NumberFormat("vi-VN").format(Number(s)) : "");
@@ -52,7 +52,10 @@ export function TeachPriceForm({ prices }: { prices: TeachPrice[] }) {
                   {rows.map((r, i) => (
                     <tr key={i}>
                       <td>
-                        <select className="input !h-9 !w-auto" value={r.program} onChange={(e) => patch(i, { program: e.target.value })} aria-label={`Khoá học dòng ${i + 1}`}>
+                        <select
+                          className="input !h-9 !w-auto"
+                          value={r.program}
+                          onChange={(e) => patch(i, { program: e.target.value, court_included: e.target.value === GHEP_PROGRAM ? true : r.court_included })} aria-label={`Khoá học dòng ${i + 1}`}>
                           {PROGRAMS.map((p) => (
                             <option key={p}>{p}</option>
                           ))}
@@ -62,7 +65,7 @@ export function TeachPriceForm({ prices }: { prices: TeachPrice[] }) {
                         <select
                           className="input !h-9 !w-auto"
                           value={r.format}
-                          onChange={(e) => patch(i, { format: e.target.value, court_included: e.target.value === "ghep" ? true : r.court_included })}
+                          onChange={(e) => patch(i, { format: e.target.value })}
                           aria-label={`Hình thức dòng ${i + 1}`}
                         >
                           {FORMATS.map((f) => (
@@ -112,7 +115,7 @@ export function TeachPriceForm({ prices }: { prices: TeachPrice[] }) {
             </div>
           )}
           <Hint>
-            Tạo lịch dạy tự điền học phí theo bảng này khi chọn khoá học, hình thức học và thời lượng. “Đã gồm tiền sân” (mặc định với lớp ghép): học viên
+            Tạo lịch dạy tự điền học phí theo bảng này khi chọn khoá học, hình thức học và thời lượng. “Đã gồm tiền sân” (mặc định với Lớp học ghép): học viên
             không phải trả thêm tiền sân, trung tâm trả sân.
           </Hint>
         </div>

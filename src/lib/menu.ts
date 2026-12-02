@@ -61,8 +61,9 @@ export const MENU: MenuGroup[] = [
     key: "lop", label: "Lớp & khoá học", short: "Lớp", icon: "book", color: "indigo", section: "hang-ngay",
     children: [
       { label: "Lớp", href: `${Q}/khoa-hoc`, perm: "lop", also: new RegExp(`^${Q}/khoa-hoc/${UUID}`) },
-      { label: "Gói buổi", href: `${Q}/cai-dat/mau-khoa`, perm: "goi-buoi" },
-      { label: "Giáo án", href: `${Q}/noi-dung`, perm: "giao-an" },
+      { label: "Khoá học", href: `${Q}/cai-dat/mau-khoa`, perm: "goi-buoi" },
+      { label: "Giáo án", href: `${Q}/giao-an`, perm: "giao-an" },
+      { label: "Thư viện giảng dạy", href: `${Q}/noi-dung`, perm: "giao-an" },
     ],
   },
   {

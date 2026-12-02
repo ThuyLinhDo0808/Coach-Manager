@@ -28,7 +28,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { day: "2
 export type ContentData = { groups: VideoGroupAdmin[]; videos: VideoAdmin[]; posts: PostAdmin[]; reviews: ReviewAdmin[]; courses: CourseOption[] };
 export type ContentParams = { tab?: string; v?: string; them?: string; id?: string; moi?: string };
 
-/** Giáo án (Video, Bài viết) ở mục Lớp & khoá học; Đánh giá ở mục Học viên. */
+/** Thư viện giảng dạy (Video giảng dạy, Bài viết) ở mục Lớp & khoá học; Đánh giá ở mục Học viên. */
 export function ContentView({ data, params, only }: { data: ContentData; params: ContentParams; only?: "danh-gia" }) {
   if (only === "danh-gia") {
     const shown = data.reviews.filter((r) => r.is_public).length;
@@ -60,7 +60,7 @@ export function ContentView({ data, params, only }: { data: ContentData; params:
 
   return (
     <>
-      <PageHead icon="video" color="orange" title="Giáo án" sub={sub}>
+      <PageHead icon="video" color="orange" title="Thư viện giảng dạy" sub={sub}>
         {act}
       </PageHead>
       <div className="mb-4">

@@ -75,7 +75,7 @@ export type CourseAdmin = Course & { is_public: boolean; sort: number };
 export const SETTINGS_MENU = [
   { slug: "ho-so", label: "Hồ sơ trung tâm", icon: "star", color: "blue", desc: "Tên, logo, giới thiệu trung tâm và liên hệ hiện trên trang công khai" },
   { slug: "san", label: "Sân dạy", icon: "map", color: "teal", desc: "Nơi dạy, địa chỉ và bảng giá thuê theo khung giờ" },
-  { slug: "mau-khoa", label: "Gói buổi", icon: "book", color: "indigo", desc: "Các gói học viên chọn khi đăng ký: số buổi, học phí, giáo trình" },
+  { slug: "mau-khoa", label: "Khoá học", icon: "book", color: "indigo", desc: "Thông tin các khoá học của trung tâm: mô tả, đối tượng, mục tiêu, số buổi, cam kết, kết quả" },
   { slug: "gia-day", label: "Giá dạy", icon: "wallet", color: "cyan", desc: "Học phí mỗi buổi theo khoá học, hình thức học và thời lượng — Tạo lịch dạy tự tính học phí theo bảng này" },
   { slug: "quy-dinh", label: "Quy định lớp học", icon: "file", color: "amber", desc: "Báo nghỉ, trừ buổi, học bù, hoàn phí và học thử — áp dụng cho mọi lớp" },
   { slug: "ti-le", label: "Tỉ lệ chia & cổ đông", icon: "chart", color: "emerald", desc: "Cách chia học phí mỗi buổi đã dạy; chỉ quản lý đào tạo sửa" },

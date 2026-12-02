@@ -15,17 +15,18 @@ export const CLASS_KINDS = [
 /** Loại lịch khi tạo mới (02/12/2026: bỏ "Kèm 1-1" — học 1 kèm 1 chọn ở Hình thức học). */
 export const NEW_CLASS_KINDS = CLASS_KINDS.filter((k) => k.value !== "kem-1-1");
 
-/** Khoá học (chương trình) của trung tâm — dùng để ghép mã lớp. */
-export const PROGRAMS = ["Cơ bản", "Sửa lỗi", "Nâng cao", "Luyện cú quả", "Luyện đánh giải", "Lớp Kids"] as const;
-/** Hình thức học: số học viên / 1 coach; "ghep" = lớp ghép (nhiều học viên). */
+/** Khoá học (chương trình) của trung tâm — dùng để ghép mã lớp; cài đặt ở Lớp & khoá học › Khoá học (02/12/2026). */
+export const PROGRAMS = ["Cơ bản", "Sửa lỗi", "Nâng cao", "Lớp học ghép", "Lớp luyện cú quả", "Lớp luyện đánh giải", "Lớp Kids"] as const;
+/** Khoá học đã gồm tiền sân trong học phí (trung tâm trả sân). */
+export const GHEP_PROGRAM = "Lớp học ghép";
+/** Hình thức lớp: số học viên / 1 coach; cài đặt ở Lớp & khoá học › Lớp. ("ghep" cũ chỉ còn để đọc lớp đã tạo.) */
 export const FORMATS = [
   { value: "1:1", label: "1:1", max: 1 },
   { value: "1:2", label: "1:2", max: 2 },
   { value: "1:3", label: "1:3", max: 3 },
   { value: "1:4", label: "1:4", max: 4 },
-  { value: "ghep", label: "Lớp ghép", max: null },
 ] as const;
-export const formatLabel = (v: string | null | undefined) => FORMATS.find((f) => f.value === v)?.label ?? null;
+export const formatLabel = (v: string | null | undefined) => FORMATS.find((f) => f.value === v)?.label ?? (v === "ghep" ? "Lớp ghép" : null);
 /** Mã lớp: "Cơ bản_1:1_K01". */
 export function classCode(program: string, format: string, no: number): string {
   return `${program}_${formatLabel(format) ?? format}_K${String(no).padStart(2, "0")}`;
@@ -124,7 +125,7 @@ export type Enrollment = {
   id: string;
   class_id: string;
   student_id: string;
-  status: "dang-hoc" | "tot-nghiep" | "nghi";
+  status: "dang-hoc" | "tot-nghiep" | "bao-luu" | "nghi";
   sessions_total: number | null;
   price: number | null;
   /** Học viên trả theo buổi: phí mỗi buổi (đem chia mỗi buổi thay cho giá gói ÷ số buổi). */

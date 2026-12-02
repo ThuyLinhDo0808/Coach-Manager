@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createClass } from "@/app/quan-ly/_actions/teaching";
 import { courtShare, DURATIONS, durationLabel, findTeachPrice, tuition, type Offer, type TeachPrice } from "@/lib/teach-price";
-import { classCode, FORMATS, NEW_CLASS_KINDS, PROGRAMS } from "@/lib/teaching";
+import { classCode, FORMATS, GHEP_PROGRAM, NEW_CLASS_KINDS, PROGRAMS } from "@/lib/teaching";
 import type { PriceRule } from "@/lib/venue-price";
 import { addDays, dmy, vnDate, WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOf } from "@/lib/time";
 
@@ -116,7 +116,7 @@ export function ClassForm({
 
   const table = findTeachPrice(prices, program, format, minutes);
   const perSession = ownPrice != null ? ownPrice : table ? String(table.price) : "";
-  const courtIncluded = format === "ghep" || table?.court_included === true;
+  const courtIncluded = program === GHEP_PROGRAM || table?.court_included === true;
   const paid = kind === "buoi-le" ? Math.max(1, Number(target) || 1) : Number(target) || 0;
   const pct = pctMode === "10" ? 10 : Number(pctOther.replace(",", ".")) || 0;
   const offer: Offer =
@@ -425,7 +425,7 @@ export function ClassForm({
               Bao gồm tiền sân
               <span className="block font-normal text-faint">
                 {courtIncluded
-                  ? "Giá dạy của lớp này đã gồm tiền sân (cài ở Giá dạy) — trung tâm trả sân."
+                  ? "Học phí lớp học ghép / giá dạy này đã gồm tiền sân — trung tâm trả sân."
                   : !venueId
                     ? "Chọn sân để tính tiền sân."
                     : court == null

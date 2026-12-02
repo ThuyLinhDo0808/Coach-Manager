@@ -522,6 +522,16 @@ export async function updateEnrollment(f: FormData) {
   refresh();
 }
 
+/** Đổi trạng thái gói (Gói đã mua): Đang học · Bảo lưu · Đã nghỉ (tốt nghiệp đi qua nút Tốt nghiệp khoá). */
+export async function setEnrollmentStatus(f: FormData) {
+  const { coachId, db } = await ctx("hoc-vien-sua");
+  const status = str(f, "status");
+  if (!["dang-hoc", "bao-luu", "nghi"].includes(status)) return;
+  const { error } = await db.from("enrollments").update({ status }).eq("id", str(f, "id")).eq("coach_id", coachId);
+  if (error) throw error;
+  refresh();
+}
+
 export async function unenroll(f: FormData) {
   const { coachId, db } = await ctx("lop-sua");
   const { error } = await db.from("enrollments").update({ status: "nghi" }).eq("id", str(f, "id")).eq("coach_id", coachId);

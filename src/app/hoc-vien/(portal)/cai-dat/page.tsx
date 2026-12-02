@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { NEXUSZONE_WEB_URL } from "@/lib/env";
 import { getProgress } from "@/lib/student";
 import { dmy, vnDate } from "@/lib/time";
-import { setReminder, studentSignOut } from "../../actions";
+import { setReminder, studentSignOut, studentSyncDupr } from "../../actions";
 import { portalContext } from "../../_ui/context";
 
 export const metadata = { title: "Cài đặt" };
@@ -63,6 +63,19 @@ export default async function StudentSettings({ searchParams }: { searchParams: 
                   <b className="text-right font-medium">{v}</b>
                 </div>
               ))}
+            </section>
+            <section className="rounded-[20px] bg-[var(--color-soft)] p-5">
+              <b className="font-semibold">Điểm DUPR</b>
+              <p className="sub mt-1">
+                Điểm lấy theo DUPR ID trong hồ sơ NexusZone Play của bạn. Chưa có ID: mở NexusZone Play → Hồ sơ → điền DUPR ID, rồi bấm nút dưới.
+              </p>
+              <ActionForm action={studentSyncDupr} className="mt-3 grid gap-2">
+                <div>
+                  <Submit className="btn primary" pendingText="Đang lấy điểm…">
+                    Lấy điểm DUPR từ NexusZone
+                  </Submit>
+                </div>
+              </ActionForm>
             </section>
             <section className="rounded-[20px] bg-[var(--color-soft)] p-5">
               <b className="font-semibold">Đổi tên, ảnh, số điện thoại hay DUPR ID?</b>
