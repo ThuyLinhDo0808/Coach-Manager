@@ -40,6 +40,15 @@ export function AdminMenu({ perms, newLeads, zone }: { perms: Perm[]; newLeads: 
             {groups.map((g) => {
               const expanded = isOpen(g);
               const here = g.key === active?.group.key;
+              // nhóm chỉ có một trang (ví dụ Tin nhắn): mục to bấm thẳng vào trang, không có mục con
+              const only = g.children.length === 1 ? g.children[0] : null;
+              if (only?.href)
+                return (
+                  <Link key={g.key} href={only.href} className={`mi ${here ? "on" : ""}`} aria-current={here ? "page" : undefined}>
+                    <Tile icon={g.icon} color={g.color} />
+                    <span className="flex-1">{g.label}</span>
+                  </Link>
+                );
               return (
                 <div key={g.key}>
                   <button
@@ -181,10 +190,12 @@ export function RailNav({ perms, zone }: { perms: Perm[]; zone: Zone }) {
       {menu.map((g) => (
         <Link key={g.key} href={groupHref(g)} className={g.key === active?.group.key ? "on" : ""} title={g.label} aria-label={g.label}>
           <Tile icon={g.icon} color={g.color} />
+          <span className="rl">{g.label}</span>
         </Link>
       ))}
       <Link href={more} className={`mt-auto ${pathname.startsWith(more) ? "on" : ""}`} title="Tài khoản & đăng xuất" aria-label="Tài khoản & đăng xuất">
         <Tile icon="out" color="slate" />
+        <span className="rl">Tài khoản</span>
       </Link>
     </>
   );

@@ -6,7 +6,7 @@ import { staffSend } from "@/app/quan-ly/_actions/chat";
 import { requirePerm } from "@/lib/auth";
 import { getStaffThread, getStaffThreads } from "@/lib/chat-data";
 
-export const metadata = { title: "Tin nhắn học viên" };
+export const metadata = { title: "Tin nhắn" };
 
 /**
  * Tin nhắn học viên (khu Quản lý và khu Coach): học viên nhắn trung tâm (sale, quản lý đào tạo trả lời) hoặc nhắn riêng
@@ -24,7 +24,7 @@ export default async function StaffMessages({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHead icon="chat" color="pink" title="Tin nhắn học viên" sub={`${threads.length} cuộc trò chuyện${unread ? ` · ${unread} tin chưa đọc` : ""}`} />
+      <PageHead icon="chat" color="pink" title="Tin nhắn" sub={`${threads.length} cuộc trò chuyện${unread ? ` · ${unread} tin chưa đọc` : ""}`} />
       <div className={`chatwrap ${active ? "open" : ""}`}>
         <aside className="chatlist">
           <ThreadList

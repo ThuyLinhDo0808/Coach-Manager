@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { LogoMark } from "@/components/public-shell";
+import { RailToggle } from "@/components/rail-toggle";
 import { getThreads } from "@/lib/student";
 import { dayLabel, vnDate } from "@/lib/time";
 import { studentSignOut } from "../actions";
@@ -32,7 +33,7 @@ export default async function PortalLayout({ children }: { children: React.React
   return (
     <div className="app railed">
       <aside className="rail" aria-label="Khu học viên">
-        <PageMenu />
+        <RailToggle />
         <Link href="/hoc-vien" className="mb-3 !h-auto !w-auto !rounded-[12px] hover:!bg-transparent" title={brand}>
           <LogoMark name={brand} url={coach?.avatar_url} />
         </Link>

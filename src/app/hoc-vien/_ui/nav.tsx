@@ -35,6 +35,7 @@ export function RailLinks({ unread }: { unread: number }) {
           aria-current={p.href === active.href ? "page" : undefined}
         >
           <Icon name={p.icon} size={20} />
+          <span className="rl">{p.label}</span>
           {p.href === "/hoc-vien/tin-nhan" && unread > 0 && <span className="dot" aria-hidden />}
         </Link>
       ))}

@@ -44,6 +44,6 @@ describe("menu", () => {
     expect(zonesFor(["chu", "coach"]).map((z) => z.value)).toEqual(["quan-ly", "coach"]);
     expect(rolesInZone(["chu", "coach"], "coach")).toEqual(["coach"]);
     const salePerms = permsFor(rolesInZone(["sale", "coach"], "quan-ly"));
-    expect(menuFor((p) => salePerms.includes(p)).map((g) => g.key)).toEqual(["tong-quan", "tuyen-sinh", "tai-chinh"]);
+    expect(menuFor((p) => salePerms.includes(p)).map((g) => g.key)).toEqual(["tong-quan", "tin-nhan", "tuyen-sinh", "tai-chinh"]);
   });
 });

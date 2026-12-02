@@ -148,7 +148,7 @@ Một web, một database, ba khu — đăng nhập xong tự vào đúng khu th
 
 ### Khu học viên v2 (mẫu Tutelo) — các trang
 
-Thanh biểu tượng hẹp bên trái + nút ☰ liệt kê trang theo tên; điện thoại: thanh đáy (Tổng quan, Khoá học, Tin nhắn, Lịch học, Thêm).
+Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh thành menu có chữ (bấm lại thì thu gọn, nhớ trên trình duyệt — khu Coach cũng vậy); điện thoại: thanh đáy (Tổng quan, Khoá học, Tin nhắn, Lịch học, Thêm).
 - **Tổng quan** `/hoc-vien`: chọn coach (⋯: Xem hồ sơ, Đặt lịch, Nhắn tin), lịch rảnh gần nhất của coach dạng thẻ ngày, cột phải: gói của tôi, vòng tiến độ, chuỗi tuần học, buổi tới. Đường dẫn cũ `/hoc-vien?tab=…` tự chuyển sang trang mới.
 - **Khoá học** `/hoc-vien/khoa-hoc`: *Khoá của tôi* (đang học / hoàn thành / giờ đã học / buổi còn lại, từng buổi có điểm danh), *Tìm khoá học* (tìm, xem lớp đang tuyển, **Đặt chỗ**), *Chứng nhận* (khoá tốt nghiệp → trang in / lưu PDF), *Video*.
 - **Giảng viên** `/hoc-vien/giang-vien`: tìm, sắp xếp (DUPR / kinh nghiệm / tên), **Đã lưu** (lưu trên trình duyệt). Hồ sơ `/hoc-vien/giang-vien/<mã>`: giới thiệu, điểm mạnh, kinh nghiệm, giờ rảnh gần nhất + form **Đặt lịch**, **Nhắn tin**.
@@ -159,7 +159,7 @@ Thanh biểu tượng hẹp bên trái + nút ☰ liệt kê trang theo tên; đ
 - **Cài đặt** `/hoc-vien/cai-dat`: *Hồ sơ* (sửa trên NexusZone Play), *Thông báo* (bật / tắt email nhắc lịch), *Giao diện*, *Dữ liệu* (tải JSON ở `/hoc-vien/du-lieu`).
 - **Trợ giúp** `/hoc-vien/tro-giup`: hướng dẫn nhanh, câu hỏi thường gặp, form hỏi trung tâm (thành tin nhắn).
 
-**Đội ngũ trả lời**: Tổng quan › **Tin nhắn học viên** (`/quan-ly/tin-nhan`, `/coach/tin-nhan`, quyền `tin-nhan`: quản lý đào tạo thấy hết, sale thấy cuộc với trung tâm, coach thấy học viên nhắn riêng mình). **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
+**Đội ngũ trả lời**: mục **Tin nhắn** trên menu (`/quan-ly/tin-nhan`, `/coach/tin-nhan`, quyền `tin-nhan`: quản lý đào tạo thấy hết, sale thấy cuộc với trung tâm, coach thấy học viên nhắn riêng mình). **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
 
 **Giao diện tuỳ chỉnh** (cả ba khu; khu Coach / Quản lý ở trang *Thêm*, học viên ở Cài đặt › Giao diện): Sáng / Tối / Theo máy, 5 màu chủ đạo hoặc màu riêng, nền ngả theo màu, bo góc (tròn / vừa / vuông), mật độ (thoáng / gọn), giảm chuyển động. Lưu trên trình duyệt (`localStorage` khoá `nz-giao-dien`), áp trước khi vẽ trang bằng thuộc tính `data-*` trên `<html>` (`src/lib/appearance.ts`, biến màu trong `src/app/globals.css`). Mặc định vẫn là bản sáng navy.
 
