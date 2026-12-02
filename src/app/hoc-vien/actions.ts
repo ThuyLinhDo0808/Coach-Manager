@@ -1,6 +1,6 @@
 "use server";
 
-import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
+import { syncDuprDetailed, syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { portalError } from "@/lib/portal";
@@ -51,6 +51,20 @@ export async function redeemLink(_p: State, f: FormData): Promise<State> {
   await syncDuprFromNexusZone(); // DUPR ID + điểm trong hồ sơ NexusZone về hồ sơ vừa gắn
   revalidatePath("/hoc-vien", "layout");
   redirect("/hoc-vien?da-gan=1");
+}
+
+/** Học viên tự lấy DUPR ID + điểm DUPR trong hồ sơ NexusZone Play về trung tâm. */
+export async function studentSyncDupr(): Promise<State> {
+  await requireStudent();
+  const r = await syncDuprDetailed();
+  if ("error" in r) return { message: r.error };
+  revalidatePath("/hoc-vien", "layout");
+  return {
+    ok: true,
+    message: r.updated
+      ? "Đã lấy điểm DUPR mới nhất."
+      : "Chưa có điểm mới. Kiểm tra hồ sơ NexusZone Play đã có DUPR ID (mở app DUPR → chia sẻ → Copy DUPR ID) và điểm đôi chưa.",
+  };
 }
 
 export async function studentSignOut() {

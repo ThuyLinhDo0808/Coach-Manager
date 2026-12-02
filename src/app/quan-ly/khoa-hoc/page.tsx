@@ -5,7 +5,10 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
-import { CLASS_STATUSES, type ClassStatus } from "@/lib/teaching";
+import { ClassFormatsForm } from "@/components/class-formats-form";
+import { readClassFormats } from "@/lib/class-formats";
+import { readTeachPrices } from "@/lib/teach-price";
+import { CLASS_STATUSES, FORMATS, type ClassStatus } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 
 export const metadata = { title: "Lớp" };
@@ -22,6 +25,23 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
   const t = await teachingFor(session);
   const [classes, venues, courses, enrollments, members, attendance] = await Promise.all([t.classes(), t.venues(), t.courses(), t.enrollments(), t.members(), t.attendanceAll()]);
   const people = peopleOf(members);
+  const settings = (session.coach.settings ?? {}) as { class_formats?: unknown; teach_prices?: unknown };
+  const prices = readTeachPrices(settings.teach_prices);
+  const k = (n: number) => `${new Intl.NumberFormat("vi-VN").format(Math.round(n / 1000))}k`;
+  const formatStats = Object.fromEntries(
+    FORMATS.map((f) => {
+      const ps = prices.filter((p) => p.format === f.value).map((p) => p.price);
+      const lo = Math.min(...ps);
+      const hi = Math.max(...ps);
+      return [
+        f.value,
+        {
+          open: classes.filter((c) => c.format === f.value && (c.status === "dang-dien-ra" || c.status === "sap-dien-ra")).length,
+          price: ps.length ? (lo === hi ? k(lo) : `${k(lo)}–${k(hi)}`) : null,
+        },
+      ];
+    }),
+  );
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
   const coaches = withRole(people, "coach", "chu").filter((p) => classes.some((c) => c.main_coach_id === p.id));
   const byCoach = sp.coach ? classes.filter((c) => c.main_coach_id === sp.coach) : classes;
@@ -64,7 +84,8 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHead icon="book" color="indigo" title="Lớp" sub={`${count("dang-dien-ra")} lớp đang diễn ra · ${count("sap-dien-ra")} sắp diễn ra · tạo lớp mới ở Lịch › Tạo lịch dạy`} />
+      <PageHead icon="book" color="indigo" title="Lớp" sub={`Hình thức lớp 1:1 – 1:4 · ${count("dang-dien-ra")} lớp đang diễn ra · ${count("sap-dien-ra")} sắp diễn ra`} />
+      <ClassFormatsForm formats={readClassFormats(settings.class_formats)} stats={formatStats} canEdit={session.perms.includes("goi-buoi")} />
 
       {coachRows.length > 0 && (
         <section className="card mb-5 !p-0">

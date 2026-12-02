@@ -22,7 +22,7 @@ const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Các quỹ, báo cáo lãi / lỗ (xem)", perms: ["quy-xem", "bao-cao"] },
   { label: "Thu nhập / tiền của tôi", perms: ["thu-nhap"] },
   { label: "Phần của tôi (cổ đông)", perms: ["phan-cua-toi"] },
-  { label: "Gói buổi, giáo án, đánh giá, thống kê, đội ngũ", perms: ["goi-buoi", "giao-an", "thong-ke", "doi-ngu"] },
+  { label: "Khoá học, giáo án, thư viện, đánh giá, thống kê, đội ngũ", perms: ["goi-buoi", "giao-an", "thong-ke", "doi-ngu"] },
   { label: "Cài đặt, tỉ lệ chia & cổ đông, chốt tháng", perms: ["cai-dat", "ti-le"] },
 ];
 

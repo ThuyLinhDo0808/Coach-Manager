@@ -25,7 +25,7 @@ export const MAX_PINNED_REVIEWS = 3;
 export type CourseOption = { id: string; title: string };
 
 export const CONTENT_TABS = [
-  { value: "video", label: "Video" },
+  { value: "video", label: "Video giảng dạy" },
   { value: "bai-viet", label: "Bài viết" },
   { value: "danh-gia", label: "Đánh giá" },
 ] as const;

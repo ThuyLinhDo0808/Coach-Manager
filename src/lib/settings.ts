@@ -88,6 +88,8 @@ export type CoachSettings = {
   lead_assign: LeadAssignSettings;
   /** Giá dạy (src/lib/teach-price.ts); đọc qua readTeachPrices(). */
   teach_prices?: unknown;
+  /** Thông tin hình thức lớp 1:1 … 1:4 (src/lib/class-formats.ts). */
+  class_formats?: unknown;
 };
 
 export const DEFAULT_SETTINGS: CoachSettings = {
