@@ -47,7 +47,7 @@ export function CoursesView({
             const price = c.price_full ?? c.price_single;
             const line = [kindLabel(c.kind), c.session_count ? `${c.session_count} buổi` : null, price != null ? formatVnd(price)!.replace("đ", " đ") : null].filter(Boolean).join(" · ");
             return (
-              <Link key={c.id} href={`${BASE}?id=${c.id}`} scroll={false} className={`flex items-center gap-2.5 rounded-[14px] px-2.5 py-[11px] ${shown?.id === c.id ? "md:bg-[#ececf0]" : "hover:bg-page"}`}>
+              <Link key={c.id} href={`${BASE}?id=${c.id}`} scroll={false} className={`flex items-center gap-2.5 rounded-[14px] px-2.5 py-[11px] ${shown?.id === c.id ? "md:bg-[var(--color-soft)]" : "hover:bg-page"}`}>
                 <div className="min-w-0 flex-1">
                   <b className="block truncate">{c.title}</b>
                   <div className="truncate text-[13px] text-faint">{line}</div>

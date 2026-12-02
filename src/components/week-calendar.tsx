@@ -18,7 +18,7 @@ const STYLE: Record<CalEvent["kind"], React.CSSProperties> = {
   c: { background: "#e8edf7", color: "var(--color-ink)" },
   t: { background: "#ecfccb", border: "1.5px solid var(--color-lime2)", color: "var(--color-ink)" },
   f: { background: "#f2fbe6", border: "1.5px dashed #84cc16", color: "#3f6212" },
-  x: { background: "#f0f0f3", color: "var(--color-faint)", textDecoration: "line-through" },
+  x: { background: "var(--color-soft)", color: "var(--color-faint)", textDecoration: "line-through" },
   b: { background: "#ececf0", color: "var(--color-faint)" },
 };
 const H0 = 6;
@@ -74,7 +74,7 @@ export function WeekCalendar({ weekStartDate, events, today, selectedDay, dayHre
           {days.map((d, i) => (
             <div
               key={d}
-              className="relative border-l border-[#f0f0f3]"
+              className="relative border-l border-line"
               style={{ background: `repeating-linear-gradient(to bottom, transparent 0, transparent ${RH - 1}px, #f3f3f6 ${RH - 1}px, #f3f3f6 ${RH}px)` }}
             >
               {events.filter((e) => e.day === i && e.end > H0 && e.start < H1).map((e) => <Block key={e.kind + e.id} e={e} />)}
@@ -88,7 +88,7 @@ export function WeekCalendar({ weekStartDate, events, today, selectedDay, dayHre
           {days.map((d, i) => {
             const on = i === selectedDay;
             return (
-              <Link key={d} href={dayHref(i)} scroll={false} className={`min-w-11 flex-1 rounded-[14px] py-2 text-center ${on ? "bg-navy text-white" : "bg-white"}`}>
+              <Link key={d} href={dayHref(i)} scroll={false} className={`min-w-11 flex-1 rounded-[14px] py-2 text-center ${on ? "bg-navy text-white" : "bg-card"}`}>
                 <div className={`text-xs font-semibold ${on ? "" : "text-faint"}`}>{WEEKDAY_SHORT[i]}</div>
                 <div className="text-[17px] font-extrabold">{d.slice(8)}</div>
                 <div className="mt-[3px] flex h-[5px] justify-center gap-[3px]">

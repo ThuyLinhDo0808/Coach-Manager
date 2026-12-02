@@ -18,7 +18,7 @@ export async function reportAbsence(_p: State, f: FormData): Promise<State> {
   const db = await serverClient();
   const { error } = await db.rpc("report_absence", { p_session: session, p_note: note || null });
   if (error) return { message: portalError(error.message) };
-  revalidatePath("/hoc-vien");
+  revalidatePath("/hoc-vien", "layout");
   revalidateZones();
   const c = (await getPortal()).find((x) => x.sessions.some((s) => s.id === session));
   const late = c?.sessions.find((s) => s.id === session)?.late;
@@ -35,7 +35,7 @@ export async function cancelAbsence(f: FormData) {
   const db = await serverClient();
   const { error } = await db.rpc("cancel_absence", { p_session: String(f.get("session_id") ?? "") });
   if (error) console.error("cancel_absence", error);
-  revalidatePath("/hoc-vien");
+  revalidatePath("/hoc-vien", "layout");
   revalidateZones();
 }
 
@@ -49,7 +49,7 @@ export async function redeemLink(_p: State, f: FormData): Promise<State> {
   const { error } = await db.rpc("redeem_my_link", { p_code: code });
   if (error) return { message: portalError(error.message) };
   await syncDuprFromNexusZone(); // DUPR ID + điểm trong hồ sơ NexusZone về hồ sơ vừa gắn
-  revalidatePath("/hoc-vien");
+  revalidatePath("/hoc-vien", "layout");
   redirect("/hoc-vien?da-gan=1");
 }
 
@@ -71,7 +71,89 @@ export async function studentCheckin(_p: State, f: FormData): Promise<State> {
     if (m.includes("session_not_found")) return { message: "Buổi này không có trong lịch học của bạn." };
     return { message: portalError(m) };
   }
-  revalidatePath("/hoc-vien");
+  revalidatePath("/hoc-vien", "layout");
   revalidateZones();
   return { ok: true, message: data === "already" ? "Bạn đã được điểm danh có mặt buổi này rồi." : "Đã điểm danh có mặt. Chúc buổi học vui!" };
+}
+
+// ------------------------------------------------------------------ tin nhắn, đặt lịch (20261212000000_portal_chat.sql)
+const chatError = (m: string) =>
+  m.includes("not_student")
+    ? "Tài khoản chưa gắn hồ sơ học viên của trung tâm."
+    : m.includes("rate_limited")
+      ? "Bạn gửi hơi nhanh, đợi một chút rồi gửi lại nhé."
+      : m.includes("phone_required")
+        ? "Bạn điền số điện thoại (10 số) để trung tâm gọi xác nhận nhé."
+        : m.includes("slot_not_found") || m.includes("class_not_found")
+          ? "Khung giờ / lớp này không còn nhận đặt nữa, bạn chọn cái khác nhé."
+          : m.includes("empty_message")
+            ? "Bạn chưa nhập nội dung."
+            : "Chưa gửi được, bạn thử lại sau nhé.";
+
+/** Mở cuộc trò chuyện với một coach (staff trống = trung tâm) rồi sang trang Tin nhắn. */
+export async function startChat(f: FormData) {
+  await requireStudent();
+  const db = await serverClient();
+  const staff = String(f.get("staff") ?? "") || null;
+  const { data, error } = await db.rpc("start_thread", { p_coach: String(f.get("coach_id") ?? ""), p_staff: staff });
+  if (error) {
+    console.error("start_thread", error.message);
+    redirect("/hoc-vien/tin-nhan?loi=1");
+  }
+  redirect(`/hoc-vien/tin-nhan?t=${data}`);
+}
+
+/** Gửi tin nhắn trong một cuộc trò chuyện. */
+export async function sendChat(_p: State, f: FormData): Promise<State> {
+  await requireStudent();
+  const db = await serverClient();
+  const { error } = await db.rpc("send_message", { p_thread: String(f.get("thread") ?? ""), p_body: String(f.get("body") ?? "") });
+  if (error) return { message: chatError(error.message) };
+  revalidatePath("/hoc-vien", "layout");
+  return { ok: true, message: "" };
+}
+
+/** Gửi yêu cầu đặt lịch: thành nhu cầu ở Tuyển sinh + tin nhắn cho coach; sale gọi xác nhận. */
+export async function bookLesson(_p: State, f: FormData): Promise<State> {
+  await requireStudent();
+  const db = await serverClient();
+  const s = (k: string) => String(f.get(k) ?? "").trim() || null;
+  const { error } = await db.rpc("request_booking", {
+    p_coach: s("coach_id"),
+    p_staff: s("staff"),
+    p_slot: s("slot"),
+    p_class: s("class_id"),
+    p_date: s("date"),
+    p_note: s("note"),
+    p_phone: s("phone"),
+  });
+  if (error) return { message: chatError(error.message) };
+  revalidatePath("/hoc-vien", "layout");
+  return { ok: true, message: "Đã gửi yêu cầu đặt lịch. Trung tâm sẽ gọi xác nhận và xếp lịch cho bạn; bạn theo dõi ở Tin nhắn." };
+}
+
+/** Bật / tắt email nhắc lịch học ngày mai. */
+export async function setReminder(_p: State, f: FormData): Promise<State> {
+  await requireStudent();
+  const db = await serverClient();
+  const on = f.get("on") === "1";
+  const { error } = await db.rpc("set_my_reminder", { p_coach: String(f.get("coach_id") ?? ""), p_on: on });
+  if (error) return { message: chatError(error.message) };
+  revalidatePath("/hoc-vien", "layout");
+  return { ok: true, message: on ? "Đã bật email nhắc lịch." : "Đã tắt email nhắc lịch." };
+}
+
+/** Gửi câu hỏi từ trang Trợ giúp: thành tin nhắn cho trung tâm. */
+export async function askCenter(_p: State, f: FormData): Promise<State> {
+  await requireStudent();
+  const db = await serverClient();
+  const topic = String(f.get("topic") ?? "").trim();
+  const body = String(f.get("body") ?? "").trim();
+  if (!body) return { message: "Bạn chưa nhập nội dung." };
+  const { data: thread, error } = await db.rpc("start_thread", { p_coach: String(f.get("coach_id") ?? ""), p_staff: null });
+  if (error) return { message: chatError(error.message) };
+  const { error: e2 } = await db.rpc("send_message", { p_thread: thread, p_body: topic ? `[${topic}] ${body}` : body });
+  if (e2) return { message: chatError(e2.message) };
+  revalidatePath("/hoc-vien", "layout");
+  return { ok: true, message: "Đã gửi. Trung tâm sẽ trả lời ở mục Tin nhắn." };
 }

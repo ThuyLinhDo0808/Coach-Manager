@@ -37,6 +37,7 @@ export const MENU: MenuGroup[] = [
     children: [
       { label: "Hôm nay", href: Q, perm: "tong-quan" },
       { label: "Cần xử lý", href: `${Q}/can-xu-ly`, perm: "can-xu-ly" },
+      { label: "Tin nhắn học viên", href: `${Q}/tin-nhan`, perm: "tin-nhan" },
     ],
   },
   {
@@ -135,7 +136,10 @@ export const COACH_SECTIONS = [
 export const COACH_MENU: MenuGroup[] = [
   {
     key: "tong-quan", label: "Tổng quan", icon: "home", color: "blue", section: "hang-ngay",
-    children: [{ label: "Hôm nay", href: C, perm: "tong-quan" }],
+    children: [
+      { label: "Hôm nay", href: C, perm: "tong-quan" },
+      { label: "Tin nhắn học viên", href: `${C}/tin-nhan`, perm: "tin-nhan" },
+    ],
   },
   {
     key: "lich", label: "Lịch dạy", short: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",

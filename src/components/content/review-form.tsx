@@ -20,7 +20,7 @@ export function ReviewForm({ courses }: { courses: CourseOption[] }) {
         <span className="label">Số sao</span>
         <div className="flex gap-1" role="radiogroup" aria-label="Số sao">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" role="radio" aria-checked={v.rating === n} aria-label={`${n} sao`} className={`rounded-full p-1.5 ${n <= v.rating ? "text-amber-500" : "text-[#d2d2d7]"}`} onClick={() => setV({ ...v, rating: n })}>
+            <button key={n} type="button" role="radio" aria-checked={v.rating === n} aria-label={`${n} sao`} className={`rounded-full p-1.5 ${n <= v.rating ? "text-amber-500" : "text-[var(--color-track)]"}`} onClick={() => setV({ ...v, rating: n })}>
               <Icon name="star" size={26} filled />
             </button>
           ))}

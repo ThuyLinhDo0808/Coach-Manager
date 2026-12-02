@@ -19,6 +19,7 @@ export const roleLabel = (r: Role) => ROLES.find((x) => x.value === (r === "quan
 export type Perm =
   | "tong-quan"
   | "can-xu-ly"
+  | "tin-nhan"
   | "lich-cua-toi"
   | "lich-trung-tam"
   | "diem-danh"
@@ -46,7 +47,7 @@ export type Perm =
   | "ti-le";
 
 export const ALL_PERMS: Perm[] = [
-  "tong-quan", "can-xu-ly", "lich-cua-toi", "lich-trung-tam", "diem-danh", "hoc-vien", "hoc-vien-sua", "danh-gia",
+  "tong-quan", "can-xu-ly", "tin-nhan", "lich-cua-toi", "lich-trung-tam", "diem-danh", "hoc-vien", "hoc-vien-sua", "danh-gia",
   "lop", "lop-sua", "goi-buoi", "giao-an", "tuyen-sinh", "xac-nhan-xep-lop", "xac-nhan-tien", "tai-chinh", "tro-giang-bang", "quy-xem",
   "bao-cao", "thu-nhap", "phan-cua-toi", "thong-ke", "doi-ngu", "phan-cong", "bang-cong", "cai-dat", "ti-le",
 ];
@@ -56,9 +57,9 @@ const BY_ROLE: Record<Role, Perm[]> = {
   // Mã cũ (trước khi gộp): như vai trò quản lý toàn quyền.
   "quan-ly": ALL_PERMS,
   "co-dong": ["tong-quan", "bao-cao", "quy-xem", "phan-cua-toi"],
-  coach: ["tong-quan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "thu-nhap", "tro-giang-bang"],
+  coach: ["tong-quan", "tin-nhan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "thu-nhap", "tro-giang-bang"],
   // Sale xác nhận đã nhận tiền (đối chiếu ảnh chuyển khoản / sao kê / SePay) rồi học viên được tạo tự động.
-  sale: ["tong-quan", "tuyen-sinh", "xac-nhan-tien", "thu-nhap"],
+  sale: ["tong-quan", "tin-nhan", "tuyen-sinh", "xac-nhan-tien", "thu-nhap"],
   "tro-giang": ["tong-quan", "lich-cua-toi", "diem-danh", "thu-nhap"],
 };
 

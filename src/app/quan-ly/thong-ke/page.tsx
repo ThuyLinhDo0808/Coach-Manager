@@ -55,7 +55,7 @@ export default async function ThongKePage({ searchParams }: { searchParams: Prom
             <span className="flex gap-2.5 text-xs font-medium">
               <span className="flex items-center gap-[5px]"><i className="size-2.5 rounded-[3px] bg-lime" />Đã dạy</span>
               <span className="flex items-center gap-[5px]"><i className="size-2.5 rounded-[3px] bg-navy" />Thu</span>
-              <span className="flex items-center gap-[5px]"><i className="size-2.5 rounded-[3px] bg-[#c7cbd6]" />Chi</span>
+              <span className="flex items-center gap-[5px]"><i className="size-2.5 rounded-[3px] bg-[var(--color-track)]" />Chi</span>
             </span>
           </h2>
           <div className="flex h-[200px] items-end gap-2.5 border-b border-line px-1" role="img" aria-label={`Theo tháng: ${months.map((m, i) => `${mLabel(m)} đã dạy ${trieu(reports[i].revenue)}, thu ${trieu(series[i].thu)}, chi ${trieu(series[i].chi)}`).join("; ")}`}>
@@ -64,7 +64,7 @@ export default async function ThongKePage({ searchParams }: { searchParams: Prom
                 <div className="flex w-full items-end justify-center gap-[2px]" style={{ height: 190 }}>
                   <div className="w-[30%] rounded-t-[4px] bg-lime" style={{ height: `${(reports[i].revenue / max) * 100}%` }} />
                   <div className="w-[30%] rounded-t-[4px] bg-navy" style={{ height: `${(series[i].thu / max) * 100}%` }} />
-                  <div className="w-[30%] rounded-t-[4px] bg-[#c7cbd6]" style={{ height: `${(series[i].chi / max) * 100}%` }} />
+                  <div className="w-[30%] rounded-t-[4px] bg-[var(--color-track)]" style={{ height: `${(series[i].chi / max) * 100}%` }} />
                 </div>
               </div>
             ))}

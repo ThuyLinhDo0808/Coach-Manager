@@ -221,10 +221,10 @@ export default async function TongQuanPage() {
             <div className="mt-4 grid grid-cols-2 gap-2.5 md:grid-cols-4">
               {(
                 [
-                  ["Đã dạy", sum("taught"), "#0b1f3f"],
+                  ["Đã dạy", sum("taught"), "var(--color-navy)"],
                   ["Sắp tới", sum("planned"), "#8ea3c4"],
                   ["Học thử", sum("trial"), "#a3dc2c"],
-                  ["Đã huỷ", sum("cancelled"), "#d5dae3"],
+                  ["Đã huỷ", sum("cancelled"), "var(--color-track)"],
                 ] as const
               ).map(([label, n, color]) => (
                 <div key={label} className="legend" style={{ borderLeftColor: color }}>
@@ -330,7 +330,7 @@ export default async function TongQuanPage() {
           {courts.length === 0 && <p className="sub">Chưa khai báo sân nào.</p>}
           {courts.map(({ v, cur, nextAt }) => (
             <div key={v.id} className="flex items-center gap-3 py-2.5">
-              <i className={`size-2.5 flex-none rounded-full ${cur ? "bg-[#2f9e5b] shadow-[0_0_0_4px_rgba(47,158,91,0.15)]" : "bg-[#c9d1dd]"}`} />
+              <i className={`size-2.5 flex-none rounded-full ${cur ? "bg-[#2f9e5b] shadow-[0_0_0_4px_rgba(47,158,91,0.15)]" : "bg-[var(--color-track)]"}`} />
               <span className="min-w-0 flex-1">
                 <b className="block truncate font-medium">{v.name}</b>
                 <span className="sub block truncate">

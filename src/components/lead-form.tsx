@@ -326,7 +326,7 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: 
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 flex justify-between gap-2 bg-white px-4 pt-2.5 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-line)] md:static md:mt-4 md:bg-transparent md:p-0 md:shadow-none">
+      <div className="fixed inset-x-0 bottom-0 z-10 flex justify-between gap-2 bg-card px-4 pt-2.5 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-line)] md:static md:mt-4 md:bg-transparent md:p-0 md:shadow-none">
         <button type="button" className="btn ghost h-[52px] md:h-10" disabled={step === 0 || pending} onClick={() => { setErrors({}); setMessage(""); setStep(step - 1); }}>
           Quay lại
         </button>

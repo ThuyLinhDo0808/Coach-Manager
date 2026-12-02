@@ -209,12 +209,12 @@ export function RichEditor({ value, onChange, maxLength, label }: { value: strin
         <div className="overflow-hidden rounded-xl border border-line focus-within:border-ink/30">
           <div className="flex flex-wrap items-center gap-1 border-b border-line bg-page px-2 py-1.5">
             {TOOLS.map((t) => (
-              <button key={t.key} type="button" title={t.title} aria-label={t.title} onClick={() => tool(t)} className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm hover:bg-white ${t.cls}`}>
+              <button key={t.key} type="button" title={t.title} aria-label={t.title} onClick={() => tool(t)} className={`grid h-8 min-w-8 place-items-center rounded-lg px-2 text-sm hover:bg-card ${t.cls}`}>
                 {t.label}
               </button>
             ))}
             <span className="mx-1 h-5 w-px bg-line" />
-            <button type="button" title="Chèn ảnh vào bài" onClick={() => file.current?.click()} disabled={up.busy} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold hover:bg-white">
+            <button type="button" title="Chèn ảnh vào bài" onClick={() => file.current?.click()} disabled={up.busy} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold hover:bg-card">
               <Icon name="plus" size={15} /> {up.busy ? "Đang tải…" : "Ảnh"}
             </button>
           </div>

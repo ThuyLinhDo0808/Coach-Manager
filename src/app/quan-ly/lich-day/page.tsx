@@ -67,9 +67,9 @@ export default async function LichDayPage({ searchParams }: { searchParams: Prom
 
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex gap-2">
-          <Link href={href({ tuan: addDays(ws, -7), ngay: undefined })} className="btn sm ghost bg-white" aria-label="Tuần trước">‹</Link>
-          <Link href={href({ tuan: weekStart(today), ngay: undefined })} className="btn sm ghost bg-white">Hôm nay</Link>
-          <Link href={href({ tuan: addDays(ws, 7), ngay: undefined })} className="btn sm ghost bg-white" aria-label="Tuần sau">›</Link>
+          <Link href={href({ tuan: addDays(ws, -7), ngay: undefined })} className="btn sm ghost bg-card" aria-label="Tuần trước">‹</Link>
+          <Link href={href({ tuan: weekStart(today), ngay: undefined })} className="btn sm ghost bg-card">Hôm nay</Link>
+          <Link href={href({ tuan: addDays(ws, 7), ngay: undefined })} className="btn sm ghost bg-card" aria-label="Tuần sau">›</Link>
         </div>
         {coaches.length > 1 && (
           <div className="flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none]">

@@ -80,8 +80,8 @@ export function NotifyForm({ notify }: { notify: NotifySettings }) {
               <div className="mt-2.5 flex">
                 <input type="time" className={timeInput} value={v.digest.at} disabled={!v.digest.on} onChange={(e) => digest({ at: e.target.value })} aria-label="Giờ gửi tóm tắt" />
               </div>
-              <div className="mt-3 rounded-[18px] bg-[#e8eef9] p-3">
-                <div className="rounded-[16px_16px_16px_4px] bg-white px-3.5 py-2.5 text-[13px] leading-normal">
+              <div className="mt-3 rounded-[18px] bg-[var(--color-soft)] p-3">
+                <div className="rounded-[16px_16px_16px_4px] bg-card px-3.5 py-2.5 text-[13px] leading-normal">
                   <span className="text-faint">Ví dụ: </span>Hôm nay: <b>3 buổi</b> (07:00, 17:30, 19:00) · <b>2 nhu cầu</b> chờ gọi · <b>1 ảnh</b> chuyển khoản chờ xác nhận.
                 </div>
               </div>

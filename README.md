@@ -58,6 +58,7 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 26. `supabase/migrations/20261209000000_nexuszone_staff.sql` — tài khoản đội ngũ do Admin NexusZone quản lý (hàm `nz_staff_*`), gộp vai trò `quan-ly` vào `chu`, Sale xác nhận tiền.
 27. `supabase/migrations/20261210000000_admin_only_settings.sql` — cài đặt chỉ Admin sửa (tên, logo, tài khoản nhận tiền, email thông báo, tỉ lệ chia; hàm `nz_center_*`, `nz_split_rule_*`).
 28. `supabase/migrations/20261211000000_dupr_id.sql` — DUPR ID của học viên / nhu cầu, file thành viên club DUPR (`dupr_roster`, `import_dupr_roster`), điểm DUPR từ NexusZone (`nz_dupr_apply`, `nz_dupr_ids`, `nz_set_dupr_id`).
+29. `supabase/migrations/20261212000000_portal_chat.sql` — khu học viên v2: tin nhắn học viên ↔ trung tâm / coach (`chat_threads`, `chat_messages`, `start_thread`, `send_message`, `my_threads`, `thread_messages`, `staff_threads`), gửi yêu cầu đặt lịch (`request_booking` → nhu cầu nguồn *Khu học viên* + tin nhắn), tiến trình (`my_progress`), giờ rảnh gắn coach (`free_slots.staff_user_id`), học viên tự tắt email nhắc lịch (`students.remind_email`, `set_my_reminder`). Kiểm tra: `supabase/tests/portal_chat_test.sql`.
 29. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
@@ -144,6 +145,23 @@ Một web, một database, ba khu — đăng nhập xong tự vào đúng khu th
 - **Báo nghỉ**: trước hạn ở Quy định lớp học (*báo nghỉ trước … giờ*), quá hạn thì nhắn coach. Coach thấy "Tự báo nghỉ: lý do" ở trang buổi học; học viên huỷ được trước giờ học.
 - Biến môi trường (tuỳ chọn): `NEXUSZONE_WEB_URL` (mặc định `https://play.nexuszone.vn`, link *Quên mật khẩu* / *Tạo tài khoản*), `NEXUSZONE_API_URL` (mặc định `https://api.nexuszone.vn`), `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (mã site Cloudflare Turnstile của NexusZone — bắt buộc khi máy chủ NexusZone bật captcha; thêm tên miền `coach.nexuszone.vn` vào widget Turnstile trên Cloudflare). Bên NexusZone cần `COACH_WEB_SITE_URL` (hoặc `ACADEMY_LOGIN_ORIGINS`) trỏ đúng địa chỉ web này.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/student_portal_test.sql`.
+
+### Khu học viên v2 (mẫu Tutelo) — các trang
+
+Thanh biểu tượng hẹp bên trái + nút ☰ liệt kê trang theo tên; điện thoại: thanh đáy (Tổng quan, Khoá học, Tin nhắn, Lịch học, Thêm).
+- **Tổng quan** `/hoc-vien`: chọn coach (⋯: Xem hồ sơ, Đặt lịch, Nhắn tin), lịch rảnh gần nhất của coach dạng thẻ ngày, cột phải: gói của tôi, vòng tiến độ, chuỗi tuần học, buổi tới. Đường dẫn cũ `/hoc-vien?tab=…` tự chuyển sang trang mới.
+- **Khoá học** `/hoc-vien/khoa-hoc`: *Khoá của tôi* (đang học / hoàn thành / giờ đã học / buổi còn lại, từng buổi có điểm danh), *Tìm khoá học* (tìm, xem lớp đang tuyển, **Đặt chỗ**), *Chứng nhận* (khoá tốt nghiệp → trang in / lưu PDF), *Video*.
+- **Giảng viên** `/hoc-vien/giang-vien`: tìm, sắp xếp (DUPR / kinh nghiệm / tên), **Đã lưu** (lưu trên trình duyệt). Hồ sơ `/hoc-vien/giang-vien/<mã>`: giới thiệu, điểm mạnh, kinh nghiệm, giờ rảnh gần nhất + form **Đặt lịch**, **Nhắn tin**.
+- **Đặt lịch = gửi yêu cầu**: chọn khung giờ (hoặc lớp), ngày muốn bắt đầu, ghi chú (SĐT nếu trung tâm chưa có) → tạo nhu cầu ở Tuyển sinh (nguồn *Khu học viên*) và một tin nhắn cho coach / trung tâm; sale gọi xác nhận học phí rồi xếp lớp như thường. Không tự tạo buổi, không trừ gói. Tối đa 5 yêu cầu / ngày.
+- **Tin nhắn** `/hoc-vien/tin-nhan`: trò chuyện với trung tâm (sale + quản lý đào tạo trả lời) hoặc riêng từng coach; tự làm mới 10 giây/lần; chưa đọc hiện chấm đỏ và số trên chuông. Giới hạn 20 tin / phút.
+- **Lịch học** `/hoc-vien/lich`: *Tuần này* (lịch 7 cột, chuyển tuần), *Sắp diễn ra* (báo nghỉ / đi học lại), *Lịch sử* (điểm danh).
+- **Tiến trình** `/hoc-vien/tien-trinh`: giờ đã học, chuỗi tuần, trung bình / tuần, DUPR; biểu đồ 12 tuần; mục tiêu buổi / tuần (tự đặt, lưu trên trình duyệt); kỹ năng; nhận xét của coach.
+- **Cài đặt** `/hoc-vien/cai-dat`: *Hồ sơ* (sửa trên NexusZone Play), *Thông báo* (bật / tắt email nhắc lịch), *Giao diện*, *Dữ liệu* (tải JSON ở `/hoc-vien/du-lieu`).
+- **Trợ giúp** `/hoc-vien/tro-giup`: hướng dẫn nhanh, câu hỏi thường gặp, form hỏi trung tâm (thành tin nhắn).
+
+**Đội ngũ trả lời**: Tổng quan › **Tin nhắn học viên** (`/quan-ly/tin-nhan`, `/coach/tin-nhan`, quyền `tin-nhan`: quản lý đào tạo thấy hết, sale thấy cuộc với trung tâm, coach thấy học viên nhắn riêng mình). **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
+
+**Giao diện tuỳ chỉnh** (cả ba khu; khu Coach / Quản lý ở trang *Thêm*, học viên ở Cài đặt › Giao diện): Sáng / Tối / Theo máy, 5 màu chủ đạo hoặc màu riêng, nền ngả theo màu, bo góc (tròn / vừa / vuông), mật độ (thoáng / gọn), giảm chuyển động. Lưu trên trình duyệt (`localStorage` khoá `nz-giao-dien`), áp trước khi vẽ trang bằng thuộc tính `data-*` trên `<html>` (`src/lib/appearance.ts`, biến màu trong `src/app/globals.css`). Mặc định vẫn là bản sáng navy.
 
 ## Menu khu quản lý
 

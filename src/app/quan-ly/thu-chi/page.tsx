@@ -78,9 +78,9 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
           <Link href="/quan-ly/cai-dat/nhan-tien">Thanh toán</Link>
         </div>
         <div className="flex items-center gap-2">
-          <Link href={href({ thang: prev })} className="btn sm ghost bg-white" aria-label="Tháng trước">‹</Link>
+          <Link href={href({ thang: prev })} className="btn sm ghost bg-card" aria-label="Tháng trước">‹</Link>
           <b>Tháng {mm}/{y}</b>
-          <Link href={href({ thang: shiftMonth(month, 1) })} className="btn sm ghost bg-white" aria-label="Tháng sau">›</Link>
+          <Link href={href({ thang: shiftMonth(month, 1) })} className="btn sm ghost bg-card" aria-label="Tháng sau">›</Link>
         </div>
       </div>
 

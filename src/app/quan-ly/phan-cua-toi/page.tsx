@@ -34,7 +34,7 @@ export default async function PhanCuaToiPage({ searchParams }: { searchParams: P
         <RangeSeg path="/quan-ly/phan-cua-toi" n={n} />
       </PageHead>
       {!myShare && (
-        <div className="card mb-4" style={{ background: "#fffbeb" }}>
+        <div className="card mb-4" style={{ background: "var(--color-warnbg)" }}>
           Tài khoản của bạn chưa được gắn với một cổ đông trong tỉ lệ đang áp dụng, nên chưa có số ở đây. Quản lý đào tạo gắn ở Cài đặt › Tỉ lệ chia &amp; cổ đông.
         </div>
       )}

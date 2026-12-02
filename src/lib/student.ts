@@ -81,3 +81,67 @@ export async function getPortal(): Promise<PortalCenter[]> {
   }
   return (data ?? []) as PortalCenter[];
 }
+
+// ------------------------------------------------------------------ khu học viên kiểu Tutelo (20261212000000_portal_chat.sql)
+export type ChatFace = { name: string; avatar: string | null; title: string; slug: string | null };
+export type ChatThread = {
+  id: string;
+  coach_id: string;
+  staff_user_id: string | null;
+  last_at: string;
+  staff: ChatFace;
+  last: { body: string; from_student: boolean; created_at: string } | null;
+  unread: number;
+};
+export type ChatMessage = { id: string; body: string; from_student: boolean; created_at: string; author: string | null };
+export type ChatDetail = {
+  id: string;
+  coach_id: string;
+  staff_user_id: string | null;
+  staff: ChatFace;
+  student: { id: string; name: string };
+  messages: ChatMessage[];
+};
+export type Certificate = {
+  enrollment_id: string;
+  class_title: string;
+  graduated_at: string | null;
+  final_dupr: number | null;
+  final_note: string | null;
+  sessions_total: number | null;
+};
+export type Progress = {
+  coach_id: string;
+  total_sessions: number;
+  total_minutes: number;
+  weeks: { week: string; sessions: number; minutes: number }[];
+  remind_email?: boolean;
+  certificates: Certificate[];
+};
+
+/** Cuộc trò chuyện của học viên (chưa chạy migration thì rỗng). */
+export const getThreads = cache(async (): Promise<ChatThread[]> => {
+  const { data, error } = await (await serverClient()).rpc("my_threads");
+  if (error) {
+    console.error("my_threads", error.message);
+    return [];
+  }
+  return (data ?? []) as ChatThread[];
+});
+
+/** Tin nhắn một cuộc trò chuyện (đánh dấu đã đọc). */
+export async function getThread(id: string): Promise<ChatDetail | null> {
+  const { data, error } = await (await serverClient()).rpc("thread_messages", { p_thread: id });
+  if (error) return null;
+  return data as ChatDetail;
+}
+
+/** Giờ đã học, 12 tuần gần nhất, chứng nhận — theo từng trung tâm đã gắn. */
+export const getProgress = cache(async (): Promise<Progress[]> => {
+  const { data, error } = await (await serverClient()).rpc("my_progress");
+  if (error) {
+    console.error("my_progress", error.message);
+    return [];
+  }
+  return (data ?? []) as Progress[];
+});
