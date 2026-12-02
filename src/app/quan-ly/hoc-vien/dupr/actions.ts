@@ -2,7 +2,7 @@
 
 import { requirePerm } from "@/lib/auth";
 import { parseRoster } from "@/lib/dupr";
-import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
+import { syncDuprDetailed } from "@/lib/nexuszone-dupr";
 import { revalidateZones } from "@/lib/revalidate";
 import { serverClient } from "@/lib/supabase/server";
 
@@ -41,8 +41,9 @@ export async function importDuprFile(_p: State, f: FormData): Promise<State> {
 /** Lấy điểm DUPR mới nhất NexusZone biết cho các DUPR ID của trung tâm. */
 export async function syncDuprNow(): Promise<State> {
   await requirePerm("hoc-vien-sua");
-  const n = await syncDuprFromNexusZone();
-  if (n == null) return { message: "Chưa kết nối được NexusZone, bạn thử lại sau ít phút." };
+  const r = await syncDuprDetailed();
+  if ("error" in r) return { message: r.error };
+  const n = r.updated;
   revalidateZones();
   return { ok: true, message: n ? `Đã cập nhật điểm cho ${n} học viên.` : "Chưa có điểm mới hơn cho học viên nào." };
 }
