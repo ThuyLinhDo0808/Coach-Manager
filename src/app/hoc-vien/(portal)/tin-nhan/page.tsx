@@ -75,7 +75,7 @@ export default async function StudentMessages({ searchParams }: { searchParams: 
               <Avatar name={active.staff_user_id ? active.staff.name : brand} url={active.staff.avatar} size={42} />
               <span className="min-w-0">
                 <b className="block truncate font-semibold">{active.staff_user_id ? active.staff.name : brand}</b>
-                <span className="sub block truncate">{active.staff_user_id ? active.staff.title : "Trung tâm — sale và quản lý đào tạo trả lời"}</span>
+                <span className="sub block truncate">{active.staff_user_id ? `${active.staff.title} · chỉ coach này đọc được` : "Trung tâm — sale và quản lý đào tạo trả lời"}</span>
               </span>
             </>
           }
