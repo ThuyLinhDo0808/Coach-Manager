@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
+import { CoachHome } from "./coach-home";
 import { Avatar } from "@/components/avatar";
 import { Icon, Tile } from "@/components/icon";
 import { markBirthdayGift } from "@/app/quan-ly/_actions/teaching";
@@ -24,6 +25,8 @@ function greeting(): string {
 
 export default async function TongQuanPage() {
   const session = await requireSession();
+  // Khu Coach có trang chủ riêng theo mẫu Tutelo.
+  if (session.zone === "coach") return <CoachHome session={session} />;
   const Z = session.base;
   const t = await teachingFor(session);
   const today = vnDate();

@@ -183,3 +183,9 @@ export function RailNav({ perms, zone }: { perms: Perm[]; zone: Zone }) {
     </>
   );
 }
+
+/** Tiêu đề lớn trên thanh trên của khung Tutelo (khu Coach): tên nhóm đang mở (tên trang nằm ở đầu nội dung). */
+export function PanelTitle({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+  const { active } = useMenu(perms, zone);
+  return <div className="ptitle truncate">{active ? active.group.label : "Tài khoản"}</div>;
+}

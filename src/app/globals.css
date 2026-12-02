@@ -270,8 +270,36 @@ body {
   .rail .tile svg { width: 20px; height: 20px; }
   .rail a .dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 999px; background: #e2483d; box-shadow: 0 0 0 2px #e9ecf1; }
   .panel { background: #fbfbfc; border-radius: 30px; margin: 18px 18px 18px 0; min-height: calc(100vh - 36px); min-width: 0; box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04); }
-  .panel .topbar { background: transparent; border-bottom: 0; backdrop-filter: none; position: static; height: 84px; padding: 0 36px; }
-  .panel .main { padding: 4px 36px 40px; }
+  .panel .topbar { background: transparent; border-bottom: 0; backdrop-filter: none; position: static; height: 100px; padding: 0 40px; }
+  .panel .main { padding: 0 40px 48px; }
+  /* trong khung Tutelo: nội dung đặt thẳng trên nền khung, không bọc thẻ viền; tiêu đề mục chữ to */
+  .ptitle { font-size: 30px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; white-space: nowrap; }
+  .searchpill { height: 46px; min-width: 240px; border-radius: 999px; background: #eff0f3; display: inline-flex; align-items: center; gap: 10px; padding: 0 18px; color: var(--color-faint); font-size: 14px; white-space: nowrap; }
+  .roundbtn { width: 44px; height: 44px; border-radius: 999px; background: var(--color-navy); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .panel .card { background: transparent; box-shadow: none; padding: 0; border-radius: 0; }
+  .panel .kpi.card { background: #fff; box-shadow: var(--ring); padding: 20px; border-radius: 20px; }
+  .panel .kpis > .kpi.card:first-child { background: var(--grad-navy); box-shadow: none; }
+  .panel .h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 16px; }
+  .panel .phead { margin-bottom: 20px; }
+  .panel .phead h1 { font-size: 22px; letter-spacing: -0.02em; }
+  .panel .phead p { font-size: 14px; margin-top: 2px; }
+  /* hàng danh sách (mẫu Tutelo "Find your teacher") */
+  .trow { display: grid; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 18px; transition: background 0.15s; }
+  .trow:hover, .trow.on { background: #f0f1f4; }
+  .trow b { font-weight: 600; }
+  .kebab { width: 32px; height: 32px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--color-ink); }
+  .kebab:hover { background: #e6e8ec; }
+  /* thẻ ngày (mẫu Tutelo "Schedule"): số ngày lớn + tháng / thứ; .on là buổi gần nhất */
+  .dcard { display: flex; align-items: center; gap: 16px; min-width: 170px; height: 66px; padding: 0 20px; border-radius: 18px; box-shadow: inset 0 0 0 1px #dcdfe5; background: #fff; }
+  .dcard b { font-size: 26px; font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .dcard small { display: block; font-size: 12px; color: var(--color-faint); line-height: 1.3; }
+  .dcard span { display: block; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+  .dcard.on { background: var(--color-navy); box-shadow: none; color: #fff; }
+  .dcard.on small { color: rgba(255, 255, 255, 0.7); }
+  /* cột phải xám (mẫu Tutelo "My Courses") */
+  .gpanel { background: #f1f2f5; border-radius: 26px; padding: 24px; display: grid; gap: 22px; align-content: start; }
+  .gpanel .h2 { font-size: 22px; margin-bottom: 10px; }
+  .ricon { width: 46px; height: 46px; border-radius: 999px; background: var(--color-navy); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
   .mtop, .mtabs { display: none; }
 
   @media (max-width: 767px) {
@@ -295,7 +323,7 @@ body {
     .app, .app.railed { grid-template-columns: minmax(0, 1fr); background: var(--color-page); }
     .side, .rail, .topbar { display: none; }
     .panel { margin: 0; border-radius: 0; min-height: 0; background: transparent; box-shadow: none; }
-    .panel .main, .main { padding: 16px 16px 104px; }
+    .main { padding: 16px 16px 110px; }
     .mtop { display: flex; height: 58px; background: #fff; color: var(--color-ink); align-items: center; justify-content: space-between; padding: 0 16px; position: sticky; top: 0; z-index: 6; box-shadow: 0 1px 0 var(--color-line); }
     .phead { margin-bottom: 16px; }
     .phead h1 { font-size: 26px; gap: 10px; }
@@ -309,11 +337,13 @@ body {
     .kpis > .kpi:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
     .hero { padding: 18px; border-radius: 18px; }
     .hero .big { font-size: 32px; }
-    .mtabs { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.97); backdrop-filter: blur(8px); box-shadow: 0 -1px 0 var(--color-line); padding: 6px 6px max(10px, env(safe-area-inset-bottom)); z-index: 5; }
-    .mtabs a { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 500; color: var(--color-faint); min-height: 52px; justify-content: center; }
-    .mtabs a .tile { width: 40px; height: 30px; border-radius: 999px; }
-    .mtabs a.on { color: var(--color-ink); }
-    .mtabs a.on .tile { background: var(--color-navy) !important; color: #fff; }
+    .mtabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); background: #fff; border-radius: 22px; box-shadow: 0 0 0 1px var(--color-line), 0 16px 32px -16px rgba(16, 24, 40, 0.35); padding: 6px; z-index: 5; }
+    .mtabs a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--color-muted); min-height: 54px; justify-content: center; border-radius: 16px; }
+    .mtabs a .tile { width: 22px; height: 22px; }
+    .mtabs a.on { background: var(--color-navy); color: #fff; }
+    .panel .main { padding: 8px 16px 110px; }
+    .dcard { min-width: 0; flex: 1; }
+    .gpanel { padding: 18px; border-radius: 22px; }
     .mtabs .tile svg { width: 19px; height: 19px; }
     .hide-m { display: none !important; }
   }

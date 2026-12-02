@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/public-shell";
-import { AdminMenu, AdminTabs, Crumbs, RailNav, SubTabs, ZoneSwitch } from "@/components/admin-nav";
+import { AdminMenu, AdminTabs, Crumbs, PanelTitle, RailNav, SubTabs, ZoneSwitch } from "@/components/admin-nav";
 import { Avatar } from "@/components/avatar";
 import { Icon, Tile, type IconName } from "@/components/icon";
 import type { Session } from "@/lib/auth";
@@ -54,12 +54,24 @@ export function AdminShell({ session, newLeads, children }: { session: Session; 
         </aside>
         <div className="panel">
           {mobileTop}
-          {topbar(
-            <div className="flex min-w-0 items-center gap-4">
-              <Crumbs perms={perms} zone={zone} />
+          <header className="topbar">
+            <div className="flex min-w-0 items-center gap-6">
+              <PanelTitle perms={perms} zone={zone} />
+              <span className="searchpill hide-m">
+                <Icon name="cal" size={17} /> {dayLabel(today)}/{today.slice(0, 4)}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
               {zones.length > 1 && <ZoneSwitch zones={zones} zone={zone} compact />}
-            </div>,
-          )}
+              <Link href={`${base}/lich-day/cua-toi`} className="roundbtn" title="Lịch dạy của tôi" aria-label="Lịch dạy của tôi">
+                <Icon name="cal" size={19} />
+              </Link>
+              <Link href={`${base}/them`} className="flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1" title="Tài khoản">
+                <Avatar name={who} size={42} soft />
+                <span className="hidden text-[15px] font-semibold lg:inline">{who}</span>
+              </Link>
+            </div>
+          </header>
           <main className="main">
             <SubTabs perms={perms} zone={zone} always />
             {children}
