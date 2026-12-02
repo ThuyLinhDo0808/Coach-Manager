@@ -145,3 +145,10 @@ export const getProgress = cache(async (): Promise<Progress[]> => {
   }
   return (data ?? []) as Progress[];
 });
+
+/** Sao học viên đã chấm cho từng buổi (chưa chạy migration 20261214000000 thì rỗng). */
+export const getMyRatings = cache(async (): Promise<Map<string, number>> => {
+  const { data, error } = await (await serverClient()).rpc("my_ratings");
+  if (error) return new Map();
+  return new Map(((data ?? []) as { session_id: string; stars: number }[]).map((r) => [r.session_id, r.stars]));
+});

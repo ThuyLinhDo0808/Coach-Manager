@@ -60,7 +60,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 28. `supabase/migrations/20261211000000_dupr_id.sql` — DUPR ID của học viên / nhu cầu, file thành viên club DUPR (`dupr_roster`, `import_dupr_roster`), điểm DUPR từ NexusZone (`nz_dupr_apply`, `nz_dupr_ids`, `nz_set_dupr_id`).
 29. `supabase/migrations/20261212000000_portal_chat.sql` — khu học viên v2: tin nhắn học viên ↔ trung tâm / coach (`chat_threads`, `chat_messages`, `start_thread`, `send_message`, `my_threads`, `thread_messages`, `staff_threads`), gửi yêu cầu đặt lịch (`request_booking` → nhu cầu nguồn *Khu học viên* + tin nhắn), tiến trình (`my_progress`), giờ rảnh gắn coach (`free_slots.staff_user_id`), học viên tự tắt email nhắc lịch (`students.remind_email`, `set_my_reminder`). Kiểm tra: `supabase/tests/portal_chat_test.sql`.
 30. `supabase/migrations/20261213000000_chat_private.sql` — tách hộp thư: tin học viên gửi trung tâm chỉ sale + quản lý đào tạo đọc; tin gửi riêng coach chỉ coach đó đọc (`chat_staff_can`).
-31. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+31. `supabase/migrations/20261214000000_coach_ratings.sql` — học viên chấm 1–5 sao buổi đã học (`coach_ratings`, `rate_session`, `my_ratings`; quản lý đào tạo, cổ đông và coach được chấm xem), ngày sinh đội ngũ tự điền (`coach_members.birth_date`, `set_my_birth_date`). Kiểm tra: `supabase/tests/coach_ratings_test.sql`.
+32. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -163,6 +164,12 @@ Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh t
 **Đội ngũ trả lời**: mục **Tin nhắn** trên menu — **hai hộp thư tách riêng**: khu Quản lý (`/quan-ly/tin-nhan`) chỉ có tin học viên gửi *trung tâm* (sale + quản lý đào tạo trả lời); khu Coach (`/coach/tin-nhan`) chỉ có tin học viên gửi riêng coach đó — quản lý đào tạo cũng không đọc được (database chặn, `20261213000000_chat_private.sql`). Quyền `tin-nhan`. **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
 
 **Giao diện tuỳ chỉnh** (cả ba khu; khu Coach / Quản lý ở trang *Thêm*, học viên ở Cài đặt › Giao diện): Sáng / Tối / Theo máy, 5 màu chủ đạo hoặc màu riêng, nền ngả theo màu, bo góc (tròn / vừa / vuông), mật độ (thoáng / gọn), giảm chuyển động. Lưu trên trình duyệt (`localStorage` khoá `nz-giao-dien`), áp trước khi vẽ trang bằng thuộc tính `data-*` trên `<html>` (`src/lib/appearance.ts`, biến màu trong `src/app/globals.css`). Mặc định vẫn là bản sáng navy.
+
+### Trang Tổng quan khu Quản lý (02/12/2026)
+- **Lịch dạy sắp tới** (đang diễn ra + 14 ngày tới, dạng thẻ như NexusZone Play): khối ngày màu bên trái, tên lớp / buổi, trạng thái (*Đang diễn ra* / *Đang nhận đăng ký* / *Sắp diễn ra*), giờ, sân, hình thức học (lớp cố định, kèm 1-1, buổi lẻ, học thử, học bù), HLV phụ trách, số học viên / sĩ số.
+- **Tài chính tháng này**: thu, chi (Sổ thu chi), số dư quỹ (Các quỹ; không có quyền xem quỹ thì là thu − chi của tháng).
+- **Nổi bật tháng này**: HLV dạy nhiều / ít buổi nhất, khoá được đăng ký nhiều / ít nhất (đăng ký mới trong tháng), HLV được yêu thích nhất (sao trung bình học viên chấm ở Lịch học › Lịch sử).
+- **Việc cần xử lý**, **Sinh nhật** 30 ngày tới (học viên + đội ngũ; đội ngũ tự điền ngày sinh ở trang *Thêm*), **Nhu cầu mới nhất**.
 
 ## Menu khu quản lý
 
