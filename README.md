@@ -102,6 +102,8 @@ Từ 30/11 mọi người đăng nhập bằng **tài khoản NexusZone** ở `/
 
 Giao diện (01/12/2026) bám mẫu chủ sản phẩm chọn: khu Quản lý theo Edgrove / Arpeo (menu trái sáng, thanh trên có đường dẫn + ngày, trang chủ là lời chào + câu tóm tắt, ô số liệu, lịch tuần + dòng thời gian hôm nay, việc cần xử lý có nút Mở); khu Coach và Học viên theo Tutelo (thanh biểu tượng hẹp + khung trắng bo lớn; học viên có cột phải: buổi tiếp theo, gói của tôi, vòng tiến độ gói). Chữ Be Vietnam Pro, navy là màu chủ đạo, xanh chanh làm điểm nhấn. Bố cục trang và tính năng giữ như cũ (đặc tả mục 4 và 5).
 
+Biểu tượng trên tab trình duyệt (02/12/2026) là logo NexusZone (`src/app/icon.svg`, ảnh cho màn hình chính iPhone `src/app/apple-icon.png`, cùng file với nexuszone.vn), thay cho logo mặc định của Next.js.
+
 | Đợt | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | Trang công khai (Giới thiệu, Khoá học, Video, Lịch & sân, Bài viết, Đánh giá — từ 30/11 chuyển sang academy.nexuszone.vn, chỉ giữ hồ sơ coach), form nhu cầu 3 bước, đăng nhập, Tổng quan, Nhu cầu & chốt khoá | Xong |
