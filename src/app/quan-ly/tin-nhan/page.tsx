@@ -15,12 +15,14 @@ export const metadata = { title: "Tin nhắn" };
 export default async function StaffMessages({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const session = await requirePerm("tin-nhan");
   const sp = await searchParams;
-  const threads = await getStaffThreads(session);
+  // cuộc trò chuyện học viên mới mở mà chưa gửi tin nào thì không hiện cho đội ngũ
+  const threads = (await getStaffThreads(session)).filter((t) => t.last);
   const pick = sp.t && threads.some((t) => t.id === sp.t) ? sp.t : null;
   const active = pick ? await getStaffThread(pick) : null;
   const base = `${session.base}/tin-nhan`;
   const unread = threads.reduce((n, t) => n + Number(t.unread || 0), 0);
-  const label = (t: { staff_user_id: string | null; to: { name: string } }) => (t.staff_user_id ? `Nhắn ${t.staff_user_id === session.userId ? "bạn" : t.to.name}` : "Nhắn trung tâm");
+  // học viên nhắn tới ai: trung tâm (sale + quản lý đào tạo trả lời), riêng bạn, hay riêng một coach khác
+  const to = (staffUserId: string | null, name: string) => (!staffUserId ? "Trung tâm" : staffUserId === session.userId ? "Bạn" : name);
 
   return (
     <>
@@ -35,8 +37,9 @@ export default async function StaffMessages({ searchParams }: { searchParams: Pr
               href: `${base}?t=${t.id}`,
               name: t.student.name,
               avatar: null,
-              sub: label(t),
-              last: t.last ? `${t.last.from_student ? "" : "Đã trả lời: "}${t.last.body}` : label(t),
+              tag: `→ ${to(t.staff_user_id, t.to.name)}`,
+              sub: "Học viên",
+              last: t.last ? `${t.last.from_student ? "" : "Đã trả lời: "}${t.last.body}` : null,
               at: t.last?.created_at ?? null,
               unread: t.id === active?.id ? 0 : Number(t.unread || 0),
             }))}
@@ -53,7 +56,7 @@ export default async function StaffMessages({ searchParams }: { searchParams: Pr
                 <Avatar name={active.student.name} size={42} soft />
                 <span className="min-w-0">
                   <b className="block truncate font-semibold">{active.student.name}</b>
-                  <span className="sub block truncate">{active.staff_user_id ? `Nhắn riêng ${active.staff_user_id === session.userId ? "bạn" : active.staff.name}` : "Nhắn trung tâm"}</span>
+                  <span className="sub block truncate">Học viên · nhắn tới {to(active.staff_user_id, active.staff.name).toLowerCase() === "bạn" ? "riêng bạn" : to(active.staff_user_id, active.staff.name)}</span>
                 </span>
               </>
             }
