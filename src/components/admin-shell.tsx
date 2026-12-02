@@ -7,7 +7,7 @@ import type { Session } from "@/lib/auth";
 import { roleLabel, zoneOf } from "@/lib/permissions";
 import { dayLabel, vnDate } from "@/lib/time";
 
-export function AdminShell({ session, newLeads, children }: { session: Session; newLeads: number; children: React.ReactNode }) {
+export function AdminShell({ session, newLeads, today: todayCount, children }: { session: Session; newLeads: number; today?: { live: number; left: number }; children: React.ReactNode }) {
   const { coach } = session;
   const { perms, zone, base } = session;
   const zones: { value: string; label: string; href: string }[] = session.zones.map(zoneOf).map(({ value, label, href }) => ({ value, label, href }));
@@ -27,21 +27,6 @@ export function AdminShell({ session, newLeads, children }: { session: Session; 
       </Link>
     </div>
   );
-  const topbar = (crumbs: React.ReactNode) => (
-    <header className="topbar">
-      {crumbs}
-      <div className="flex items-center gap-2.5">
-        <span className="datepill">
-          <Icon name="cal" size={16} /> {dayLabel(today)}/{today.slice(0, 4)}
-        </span>
-        <Link href={`${base}/them`} className="flex items-center gap-2.5 rounded-full py-1 pr-3 pl-1 hover:bg-white" title="Tài khoản">
-          <Avatar name={who} size={36} soft />
-          <span className="hidden text-[14px] font-medium lg:inline">{who}</span>
-        </Link>
-      </div>
-    </header>
-  );
-
   // Khu Coach (mẫu Tutelo): thanh biểu tượng hẹp + khung trắng bo lớn; mục con hiện thành dải tab trên trang.
   if (zone === "coach") {
     return (
@@ -93,7 +78,22 @@ export function AdminShell({ session, newLeads, children }: { session: Session; 
           </div>
         </Link>
         <ZoneSwitch zones={zones} zone={zone} />
+        {perms.includes("hoc-vien") && (
+          <form action={`${base}/hoc-vien`} className="sidesearch" role="search">
+            <Icon name="users" size={16} />
+            <input name="q" placeholder="Tìm học viên…" aria-label="Tìm học viên" />
+          </form>
+        )}
         <AdminMenu perms={perms} newLeads={newLeads} zone={zone} />
+        {todayCount && (
+          <Link href={`${base}/lich-day${perms.includes("lich-trung-tam") ? "" : "/cua-toi"}`} className="livecard">
+            <span className="flex items-center gap-2">
+              <i className={todayCount.live ? "on" : ""} />
+              <b>{todayCount.live}</b> buổi đang dạy
+            </span>
+            <small>{todayCount.left ? `Còn ${todayCount.left} buổi hôm nay` : "Hết buổi hôm nay"}</small>
+          </Link>
+        )}
         <Link href={`${base}/them`} className="me" title="Tài khoản & đăng xuất">
           <Avatar name={who} size={36} soft />
           <span className="min-w-0 flex-1">
@@ -105,7 +105,34 @@ export function AdminShell({ session, newLeads, children }: { session: Session; 
       </aside>
       <div className="min-w-0">
         {mobileTop}
-        {topbar(<Crumbs perms={perms} zone={zone} />)}
+        <header className="topbar">
+          <Crumbs perms={perms} zone={zone} home={coach.display_name} />
+          <div className="flex items-center gap-2.5">
+            <span className="datepill">
+              <Icon name="cal" size={16} /> {dayLabel(today)}/{today.slice(0, 4)}
+            </span>
+            {perms.includes("hoc-vien") && (
+              <Link href={`${base}/hoc-vien`} className="iconbtn" title="Tìm học viên" aria-label="Tìm học viên">
+                <Icon name="users" size={17} />
+              </Link>
+            )}
+            {perms.includes("tuyen-sinh") && (
+              <Link href={`${base}/nhu-cau`} className="iconbtn relative" title={`${newLeads} nhu cầu mới`} aria-label={`${newLeads} nhu cầu mới`}>
+                <Icon name="bell" size={17} />
+                {newLeads > 0 && <span className="bellcount">{newLeads}</span>}
+              </Link>
+            )}
+            {perms.includes("lop-sua") ? (
+              <Link href={`${base}/khoa-hoc?them=1`} className="btn primary">
+                <Icon name="plus" size={16} /> Tạo lịch học
+              </Link>
+            ) : perms.includes("tuyen-sinh") ? (
+              <Link href={`${base}/nhu-cau?them=1`} className="btn primary">
+                <Icon name="plus" size={16} /> Thêm nhu cầu
+              </Link>
+            ) : null}
+          </div>
+        </header>
         <main className="main">
           <SubTabs perms={perms} zone={zone} />
           {children}

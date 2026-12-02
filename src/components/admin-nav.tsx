@@ -150,11 +150,17 @@ export function ZoneSwitch({ zones, zone, compact }: { zones: { value: string; l
 }
 
 /** Đường dẫn trên thanh trên: nhóm / trang đang mở. */
-export function Crumbs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
+export function Crumbs({ perms, zone, home }: { perms: Perm[]; zone: Zone; home?: string }) {
   const { active } = useMenu(perms, zone);
   if (!active) return <div className="crumbs"><b>Tài khoản</b></div>;
   return (
     <div className="crumbs">
+      {home && (
+        <>
+          <span className="hide-m truncate">{home}</span>
+          <span aria-hidden>/</span>
+        </>
+      )}
       <span className="truncate">{active.group.label}</span>
       {active.child.label !== active.group.label && (
         <>
