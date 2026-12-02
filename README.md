@@ -172,6 +172,11 @@ Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh t
 - **Nổi bật tháng này**: HLV dạy nhiều / ít buổi nhất, khoá được đăng ký nhiều / ít nhất (đăng ký mới trong tháng), HLV được yêu thích nhất (sao trung bình học viên chấm ở Lịch học › Lịch sử).
 - **Việc cần xử lý**, **Sinh nhật** 30 ngày tới (học viên + đội ngũ; đội ngũ tự điền ngày sinh ở trang *Thêm*), **Nhu cầu mới nhất**.
 
+### Lịch và Lớp (02/12/2026)
+- **Lịch › Lịch dạy** `/quan-ly/lich-day`: toàn bộ buổi dạy của mọi coach, trình bày như *Lịch chơi* của NexusZone Play — số liệu (buổi tháng này, 7 ngày tới, đang diễn ra, chưa điểm danh), xem **Danh sách** (nhóm Đang diễn ra / Sắp diễn ra / Đã xong), **Ngày**, **Tuần** (lịch giờ + giờ rảnh), **Tháng**; lọc coach, trạng thái, tìm theo lớp / sân / coach. Lịch rảnh 1-1, Điểm danh, Lịch của tôi và trang từng buổi vẫn mở được từ đây (không còn là mục menu riêng).
+- **Lịch › Tạo lịch dạy** `/quan-ly/lich-day/tao`: mở lớp (mẫu khoá, coach, sân, lịch học) — các buổi tự vào Lịch dạy. Nút **Tạo lịch dạy** ở thanh trên cùng.
+- **Lớp & khoá học › Lớp** chỉ để quản lý và thống kê: bảng theo coach (lớp đang dạy, buổi đã dạy / tổng, học viên đang học, tỉ lệ có mặt), lọc theo coach, thẻ từng lớp có số buổi, sĩ số, tỉ lệ có mặt. Link cũ `/quan-ly/khoa-hoc?them=1` chuyển sang Tạo lịch dạy.
+
 ## Menu khu quản lý
 
 Menu trái chia 3 nhóm: **Hằng ngày** (Tổng quan, Lịch, Học viên, Lớp & khoá học), **Kinh doanh** (Tuyển sinh, Tài chính, Thống kê), **Trung tâm** (Đội ngũ, Cài đặt). Bấm một mục để mở các mục con; trên điện thoại, mục con là dải tab ngang đầu trang. Khai báo menu ở `src/lib/menu.ts`; mục con chưa có trang hiện "Sắp có".
