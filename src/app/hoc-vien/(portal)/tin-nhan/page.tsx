@@ -1,9 +1,10 @@
 import { Avatar } from "@/components/avatar";
 import { Conversation, ThreadList } from "@/components/chat";
+import { ChatPulse } from "@/components/chat-client";
 import { Icon } from "@/components/icon";
 import { getTeam } from "@/lib/data";
 import { getThread, getThreads } from "@/lib/student";
-import { sendChat, startChat } from "../../actions";
+import { sendChat, startChat, studentPulse } from "../../actions";
 import { portalContext } from "../../_ui/context";
 
 export const metadata = { title: "Tin nhắn" };
@@ -23,6 +24,7 @@ export default async function StudentMessages({ searchParams }: { searchParams: 
 
   return (
     <div className={`chatwrap ${active ? "open" : ""}`}>
+      <ChatPulse initial={threads.map((t) => `${t.id}:${t.last_at}:${t.unread}`).join("|")} check={studentPulse} />
       <aside className="chatlist">
         {sp.loi && (
           <p className="err mb-3" role="alert">

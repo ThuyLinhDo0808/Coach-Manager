@@ -1,15 +1,16 @@
 import { PageHead } from "@/components/admin-shell";
 import { Avatar } from "@/components/avatar";
-import { Conversation, ThreadList } from "@/components/chat";
+import { Conversation } from "@/components/chat";
+import { ChatPulse, StaffThreadTabs } from "@/components/chat-client";
 import { Icon } from "@/components/icon";
-import { staffSend } from "@/app/quan-ly/_actions/chat";
+import { markThreadDone, markThreadDoneForm, staffPulse, staffSend } from "@/app/quan-ly/_actions/chat";
 import { requirePerm } from "@/lib/auth";
-import { getStaffThread, getStaffThreads } from "@/lib/chat-data";
+import { getStaffThread, getStaffThreads, threadsSig } from "@/lib/chat-data";
 
-export const metadata = { title: "Tin nhắn" };
+export const metadata = { title: "Hỗ trợ" };
 
 /**
- * Tin nhắn (khu Quản lý và khu Coach) — hai hộp thư tách riêng, không trộn:
+ * Hỗ trợ — tin nhắn học viên (khu Quản lý và khu Coach), hai hộp thư tách riêng, không trộn; mỗi hộp chia tab Mới / Đã xử lý:
  * - khu Quản lý: tin học viên gửi TRUNG TÂM (sale + quản lý đào tạo trả lời);
  * - khu Coach: tin học viên gửi riêng coach đang đăng nhập (chỉ coach đó đọc).
  * Yêu cầu đặt lịch từ khu học viên còn tạo nhu cầu ở Tuyển sinh.
@@ -22,24 +23,26 @@ export default async function StaffMessages({ searchParams }: { searchParams: Pr
   const active = pick ? await getStaffThread(pick) : null;
   const base = `${session.base}/tin-nhan`;
   const unread = threads.reduce((n, t) => n + Number(t.unread || 0), 0);
+  const waiting = threads.filter((t) => !t.done).length;
+  const activeDone = threads.find((t) => t.id === active?.id)?.done ?? false;
 
   return (
     <>
-      <PageHead icon="chat" color="pink" title="Tin nhắn" sub={`${session.zone === "coach" ? "Học viên nhắn riêng bạn" : "Học viên nhắn trung tâm"} · ${threads.length} cuộc trò chuyện${unread ? ` · ${unread} tin chưa đọc` : ""}`} />
+      <PageHead icon="chat" color="pink" title="Hỗ trợ" sub={`${session.zone === "coach" ? "Học viên nhắn riêng bạn" : "Học viên nhắn trung tâm"} · ${waiting} cần xử lý${unread ? ` · ${unread} tin chưa đọc` : ""}`} />
+      <ChatPulse initial={threadsSig(threads)} check={staffPulse} />
       <div className={`chatwrap ${active ? "open" : ""}`}>
         <aside className="chatlist">
-          <ThreadList
+          <StaffThreadTabs
             active={active?.id}
-            empty={session.zone === "coach" ? "Chưa có học viên nào nhắn riêng bạn." : "Chưa có học viên nào nhắn trung tâm."}
+            setDone={markThreadDone}
             items={threads.map((t) => ({
               id: t.id,
               href: `${base}?t=${t.id}`,
               name: t.student.name,
-              avatar: null,
-              sub: "Học viên",
               last: t.last ? `${t.last.from_student ? "" : "Đã trả lời: "}${t.last.body}` : null,
               at: t.last?.created_at ?? null,
               unread: t.id === active?.id ? 0 : Number(t.unread || 0),
+              done: Boolean(t.done),
             }))}
           />
         </aside>
@@ -49,6 +52,13 @@ export default async function StaffMessages({ searchParams }: { searchParams: Pr
             back={base}
             send={staffSend}
             placeholder="Trả lời học viên…"
+            actions={
+              <form action={markThreadDoneForm}>
+                <input type="hidden" name="thread" value={active.id} />
+                <input type="hidden" name="done" value={activeDone ? "0" : "1"} />
+                <button className={`btn sm ${activeDone ? "" : "primary"}`}>{activeDone ? "↺ Chuyển lại Mới" : "✓ Đã xong"}</button>
+              </form>
+            }
             head={
               <>
                 <Avatar name={active.student.name} size={42} soft />

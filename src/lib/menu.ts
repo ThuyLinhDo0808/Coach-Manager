@@ -40,10 +40,6 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
-    key: "tin-nhan", label: "Tin nhắn", icon: "chat", color: "pink", section: "hang-ngay",
-    children: [{ label: "Tin nhắn", href: `${Q}/tin-nhan`, perm: "tin-nhan" }],
-  },
-  {
     key: "lich", label: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
     children: [
       { label: "Lịch của tôi", href: `${Q}/lich-day/cua-toi`, perm: "lich-cua-toi" },
@@ -103,6 +99,10 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
+    key: "tin-nhan", label: "Hỗ trợ", icon: "chat", color: "pink", section: "trung-tam",
+    children: [{ label: "Hỗ trợ", href: `${Q}/tin-nhan`, perm: "tin-nhan" }],
+  },
+  {
     key: "doi-ngu", label: "Đội ngũ", icon: "team", color: "teal", section: "trung-tam",
     children: [
       { label: "Coach", href: `${Q}/doi-ngu`, perm: "doi-ngu" },
@@ -142,8 +142,8 @@ export const COACH_MENU: MenuGroup[] = [
     children: [{ label: "Hôm nay", href: C, perm: "tong-quan" }],
   },
   {
-    key: "tin-nhan", label: "Tin nhắn", icon: "chat", color: "pink", section: "hang-ngay",
-    children: [{ label: "Tin nhắn", href: `${C}/tin-nhan`, perm: "tin-nhan" }],
+    key: "tin-nhan", label: "Hỗ trợ", icon: "chat", color: "pink", section: "hang-ngay",
+    children: [{ label: "Hỗ trợ", href: `${C}/tin-nhan`, perm: "tin-nhan" }],
   },
   {
     key: "lich", label: "Lịch dạy", short: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",

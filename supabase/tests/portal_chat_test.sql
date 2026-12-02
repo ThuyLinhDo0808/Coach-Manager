@@ -125,6 +125,22 @@ do $$ begin
   assert (public.my_progress() -> 0 ->> 'remind_email')::boolean = false, 'my_progress trả remind_email';
 end $$;
 
+-- 4b) Đánh dấu đã xử lý; học viên nhắn mới thì quay lại "Mới".
+set local request.jwt.claims = '{}';
+set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000001';
+do $$ begin
+  perform public.set_thread_done((select v from t_ids where k = 'center'), true);
+  assert (public.staff_threads('c0000000-0000-0000-0000-000000000001') -> 0 ->> 'done')::boolean, 'đã xử lý';
+end $$;
+set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000004';
+set local request.jwt.claims = '{"app_metadata": {"nz_user_id": "90000000-0000-0000-0000-000000000001"}}';
+do $$ begin perform public.send_message((select v from t_ids where k = 'center'), 'Em hỏi thêm ạ'); end $$;
+set local request.jwt.claims = '{}';
+set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000001';
+do $$ begin
+  assert not (public.staff_threads('c0000000-0000-0000-0000-000000000001') -> 0 ->> 'done')::boolean, 'tin mới → quay lại Mới';
+end $$;
+
 reset role;
 do $$ begin
   assert (select count(*) from public.leads where coach_id = 'c0000000-0000-0000-0000-000000000001' and origin = 'nexuszone' and source = 'Khu học viên') = 1, 'nhu cầu nguồn Khu học viên';
