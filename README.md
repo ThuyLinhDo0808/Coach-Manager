@@ -59,7 +59,8 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 27. `supabase/migrations/20261210000000_admin_only_settings.sql` — cài đặt chỉ Admin sửa (tên, logo, tài khoản nhận tiền, email thông báo, tỉ lệ chia; hàm `nz_center_*`, `nz_split_rule_*`).
 28. `supabase/migrations/20261211000000_dupr_id.sql` — DUPR ID của học viên / nhu cầu, file thành viên club DUPR (`dupr_roster`, `import_dupr_roster`), điểm DUPR từ NexusZone (`nz_dupr_apply`, `nz_dupr_ids`, `nz_set_dupr_id`).
 29. `supabase/migrations/20261212000000_portal_chat.sql` — khu học viên v2: tin nhắn học viên ↔ trung tâm / coach (`chat_threads`, `chat_messages`, `start_thread`, `send_message`, `my_threads`, `thread_messages`, `staff_threads`), gửi yêu cầu đặt lịch (`request_booking` → nhu cầu nguồn *Khu học viên* + tin nhắn), tiến trình (`my_progress`), giờ rảnh gắn coach (`free_slots.staff_user_id`), học viên tự tắt email nhắc lịch (`students.remind_email`, `set_my_reminder`). Kiểm tra: `supabase/tests/portal_chat_test.sql`.
-29. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
+30. `supabase/migrations/20261213000000_chat_private.sql` — tách hộp thư: tin học viên gửi trung tâm chỉ sale + quản lý đào tạo đọc; tin gửi riêng coach chỉ coach đó đọc (`chat_staff_can`).
+31. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
 
@@ -159,7 +160,7 @@ Thanh biểu tượng hẹp bên trái; nút ☰ trên cùng mở rộng thanh t
 - **Cài đặt** `/hoc-vien/cai-dat`: *Hồ sơ* (sửa trên NexusZone Play), *Thông báo* (bật / tắt email nhắc lịch), *Giao diện*, *Dữ liệu* (tải JSON ở `/hoc-vien/du-lieu`).
 - **Trợ giúp** `/hoc-vien/tro-giup`: hướng dẫn nhanh, câu hỏi thường gặp, form hỏi trung tâm (thành tin nhắn).
 
-**Đội ngũ trả lời**: mục **Tin nhắn** trên menu (`/quan-ly/tin-nhan`, `/coach/tin-nhan`, quyền `tin-nhan`: quản lý đào tạo thấy hết, sale thấy cuộc với trung tâm, coach thấy học viên nhắn riêng mình). **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
+**Đội ngũ trả lời**: mục **Tin nhắn** trên menu — **hai hộp thư tách riêng**: khu Quản lý (`/quan-ly/tin-nhan`) chỉ có tin học viên gửi *trung tâm* (sale + quản lý đào tạo trả lời); khu Coach (`/coach/tin-nhan`) chỉ có tin học viên gửi riêng coach đó — quản lý đào tạo cũng không đọc được (database chặn, `20261213000000_chat_private.sql`). Quyền `tin-nhan`. **Lịch rảnh 1-1** có thêm ô *Coach*: giờ rảnh gắn coach chỉ hiện ở hồ sơ coach đó.
 
 **Giao diện tuỳ chỉnh** (cả ba khu; khu Coach / Quản lý ở trang *Thêm*, học viên ở Cài đặt › Giao diện): Sáng / Tối / Theo máy, 5 màu chủ đạo hoặc màu riêng, nền ngả theo màu, bo góc (tròn / vừa / vuông), mật độ (thoáng / gọn), giảm chuyển động. Lưu trên trình duyệt (`localStorage` khoá `nz-giao-dien`), áp trước khi vẽ trang bằng thuộc tính `data-*` trên `<html>` (`src/lib/appearance.ts`, biến màu trong `src/app/globals.css`). Mặc định vẫn là bản sáng navy.
 

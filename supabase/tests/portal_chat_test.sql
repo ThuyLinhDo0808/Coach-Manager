@@ -68,7 +68,7 @@ begin
   end;
 end $$;
 
--- 4) Sale thấy cuộc trò chuyện với trung tâm, không thấy cuộc với coach; quản lý đào tạo thấy cả hai.
+-- 4) Sale và quản lý đào tạo chỉ thấy cuộc trò chuyện với trung tâm; tin nhắn riêng coach chỉ coach đó đọc.
 set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000003';
 do $$ begin
   assert jsonb_array_length(public.staff_threads('c0000000-0000-0000-0000-000000000001')) = 1, 'sale thấy 1';
@@ -76,7 +76,12 @@ do $$ begin
 end $$;
 set local request.jwt.claim.sub = 'a0000000-0000-0000-0000-000000000001';
 do $$ begin
-  assert jsonb_array_length(public.staff_threads('c0000000-0000-0000-0000-000000000001')) = 2, 'quản lý thấy 2';
+  assert jsonb_array_length(public.staff_threads('c0000000-0000-0000-0000-000000000001')) = 1, 'quản lý chỉ thấy cuộc nhắn trung tâm';
+  begin
+    perform public.thread_messages((select v from t_ids where k = 'coach'));
+    assert false, 'quản lý không đọc được tin nhắn riêng của coach';
+  exception when others then assert sqlerrm like '%not_allowed%', sqlerrm;
+  end;
 end $$;
 
 -- 5) Học viên thấy tin trả lời chưa đọc; đặt lịch tạo nhu cầu + gửi tin cho coach.

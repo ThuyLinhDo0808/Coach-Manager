@@ -9,35 +9,33 @@ import { getStaffThread, getStaffThreads } from "@/lib/chat-data";
 export const metadata = { title: "Tin nhắn" };
 
 /**
- * Tin nhắn học viên (khu Quản lý và khu Coach): học viên nhắn trung tâm (sale, quản lý đào tạo trả lời) hoặc nhắn riêng
- * một coach; yêu cầu đặt lịch từ khu học viên cũng hiện ở đây kèm nhu cầu trong Tuyển sinh.
+ * Tin nhắn (khu Quản lý và khu Coach) — hai hộp thư tách riêng, không trộn:
+ * - khu Quản lý: tin học viên gửi TRUNG TÂM (sale + quản lý đào tạo trả lời);
+ * - khu Coach: tin học viên gửi riêng coach đang đăng nhập (chỉ coach đó đọc).
+ * Yêu cầu đặt lịch từ khu học viên còn tạo nhu cầu ở Tuyển sinh.
  */
 export default async function StaffMessages({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const session = await requirePerm("tin-nhan");
   const sp = await searchParams;
-  // cuộc trò chuyện học viên mới mở mà chưa gửi tin nào thì không hiện cho đội ngũ
-  const threads = (await getStaffThreads(session)).filter((t) => t.last);
+  const threads = await getStaffThreads(session);
   const pick = sp.t && threads.some((t) => t.id === sp.t) ? sp.t : null;
   const active = pick ? await getStaffThread(pick) : null;
   const base = `${session.base}/tin-nhan`;
   const unread = threads.reduce((n, t) => n + Number(t.unread || 0), 0);
-  // học viên nhắn tới ai: trung tâm (sale + quản lý đào tạo trả lời), riêng bạn, hay riêng một coach khác
-  const to = (staffUserId: string | null, name: string) => (!staffUserId ? "Trung tâm" : staffUserId === session.userId ? "Bạn" : name);
 
   return (
     <>
-      <PageHead icon="chat" color="pink" title="Tin nhắn" sub={`${threads.length} cuộc trò chuyện${unread ? ` · ${unread} tin chưa đọc` : ""}`} />
+      <PageHead icon="chat" color="pink" title="Tin nhắn" sub={`${session.zone === "coach" ? "Học viên nhắn riêng bạn" : "Học viên nhắn trung tâm"} · ${threads.length} cuộc trò chuyện${unread ? ` · ${unread} tin chưa đọc` : ""}`} />
       <div className={`chatwrap ${active ? "open" : ""}`}>
         <aside className="chatlist">
           <ThreadList
             active={active?.id}
-            empty={session.zone === "coach" ? "Chưa có học viên nào nhắn riêng bạn." : "Chưa có tin nhắn nào từ học viên."}
+            empty={session.zone === "coach" ? "Chưa có học viên nào nhắn riêng bạn." : "Chưa có học viên nào nhắn trung tâm."}
             items={threads.map((t) => ({
               id: t.id,
               href: `${base}?t=${t.id}`,
               name: t.student.name,
               avatar: null,
-              tag: `→ ${to(t.staff_user_id, t.to.name)}`,
               sub: "Học viên",
               last: t.last ? `${t.last.from_student ? "" : "Đã trả lời: "}${t.last.body}` : null,
               at: t.last?.created_at ?? null,
@@ -56,7 +54,7 @@ export default async function StaffMessages({ searchParams }: { searchParams: Pr
                 <Avatar name={active.student.name} size={42} soft />
                 <span className="min-w-0">
                   <b className="block truncate font-semibold">{active.student.name}</b>
-                  <span className="sub block truncate">Học viên · nhắn tới {to(active.staff_user_id, active.staff.name).toLowerCase() === "bạn" ? "riêng bạn" : to(active.staff_user_id, active.staff.name)}</span>
+                  <span className="sub block truncate">Học viên</span>
                 </span>
               </>
             }
