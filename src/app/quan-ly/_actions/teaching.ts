@@ -288,7 +288,11 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
   }
   if (duprId) await syncDuprFromNexusZone(); // điểm DUPR mới nhất NexusZone biết cho ID này
   const classId = opt(f, "class_id");
-  if (classId) await enrollInternal(db, coachId, classId, data.id, opt(f, "closer_id") ?? me.userId);
+  if (classId) {
+    await enrollInternal(db, coachId, classId, data.id, opt(f, "closer_id") ?? me.userId);
+    const lv = Number(str(f, "level_start"));
+    if (lv >= 1 && lv <= 6) await db.from("enrollments").update({ level_start: lv }).eq("coach_id", coachId).eq("class_id", classId).eq("student_id", data.id);
+  }
   refresh();
   redirect(`${await zoneBase()}${classId ? `/khoa-hoc/${classId}` : `/hoc-vien/${data.id}`}`);
 }
@@ -372,8 +376,9 @@ export async function updateStudent(_p: FormState, f: FormData): Promise<FormSta
       ...(f.has("area") ? { area: opt(f, "area", 80) } : {}),
       birth_date: isDate(birth) ? birth : null,
       ...(isDate(birth) ? { birth_year: Number(birth.slice(0, 4)) } : {}),
-      dupr_start: dec(f, "dupr_start"),
-      dupr_current: dec(f, "dupr_current"),
+      // DUPR tay chỉ sửa ở mục DUPR; form hồ sơ không còn hai ô này (trình độ coach chấm theo khoá).
+      ...(f.has("dupr_start") ? { dupr_start: dec(f, "dupr_start") } : {}),
+      ...(f.has("dupr_current") ? { dupr_current: dec(f, "dupr_current") } : {}),
       note: opt(f, "note", 1000),
       ...(["dang-hoc", "da-hoc", "da-nghi"].includes(status) ? { status } : {}),
     })
@@ -394,12 +399,20 @@ export async function graduate(_p: FormState, f: FormData): Promise<FormState> {
   const { coachId, db } = await ctx("hoc-vien-sua");
   const enrollmentId = str(f, "enrollment_id");
   const studentId = str(f, "student_id");
-  const dupr = dec(f, "final_dupr");
+  const dupr = f.has("final_dupr") ? dec(f, "final_dupr") : null;
+  const levelEnd = str(f, "level_end") ? Number(str(f, "level_end")) : null;
   const video = opt(f, "final_video_url", 300);
   if (video && !/^https:\/\//.test(video)) return { message: "Link video cần bắt đầu bằng https://" };
   const { error } = await db
     .from("enrollments")
-    .update({ status: "tot-nghiep", final_dupr: dupr, final_note: opt(f, "final_note", 1000), final_video_url: video, graduated_at: new Date().toISOString() })
+    .update({
+      status: "tot-nghiep",
+      ...(dupr != null ? { final_dupr: dupr } : {}),
+      ...(levelEnd != null && levelEnd >= 1 && levelEnd <= 6 ? { level_end: levelEnd } : {}),
+      final_note: opt(f, "final_note", 1000),
+      final_video_url: video,
+      graduated_at: new Date().toISOString(),
+    })
     .eq("id", enrollmentId)
     .eq("coach_id", coachId);
   if (error) {
