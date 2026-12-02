@@ -8,7 +8,7 @@ import { ConfirmSubmit } from "@/components/confirm-submit";
 import { requirePerm } from "@/lib/auth";
 import { GENDERS, genderLabel } from "@/lib/labels";
 import { serverClient } from "@/lib/supabase/server";
-import { attendanceOf, levelText, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
+import { attendanceOf, LEVELS, levelText, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
 import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
@@ -88,7 +88,13 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
             </div>
             <div className="field"><label htmlFor="n_area">Khu vực sinh sống</label><input id="n_area" name="area" className="input" maxLength={80} placeholder="Ví dụ Cầu Giấy, Hà Nội" /></div>
             <div className="field"><label htmlFor="n_dupr_id">DUPR ID (nếu có)</label><input id="n_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" /></div>
-            <div className="field"><label htmlFor="n_dupr">DUPR đầu vào</label><input id="n_dupr" name="dupr" inputMode="decimal" className="input" placeholder="Có DUPR ID thì để trống" /></div>
+            <div className="field">
+              <label htmlFor="n_level">Trình độ đầu vào</label>
+              <select id="n_level" name="level_start" className="input" defaultValue="">
+                <option value="">Chưa chấm</option>
+                {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
             <div className="field">
               <label htmlFor="n_class">Vào lớp</label>
               <select id="n_class" name="class_id" className="input" defaultValue="">

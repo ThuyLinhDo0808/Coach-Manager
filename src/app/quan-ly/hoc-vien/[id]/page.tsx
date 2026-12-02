@@ -40,7 +40,9 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
   const progress = skillProgress(fbSorted.map((x) => x.f));
   const today = vnDate();
   const age = st.birth_date ? Math.floor((new Date(today).getTime() - new Date(st.birth_date).getTime()) / (365.25 * 86_400_000)) : st.birth_year ? Number(today.slice(0, 4)) - st.birth_year : null;
-  const gain = st.dupr_start != null && st.dupr_current != null ? Number(st.dupr_current) - Number(st.dupr_start) : null;
+  // Trình độ coach chấm đầu / cuối khoá (khoá đang học, không có thì khoá gần nhất).
+  const lvl = enrollments.find((e) => e.status === "dang-hoc") ?? [...enrollments].sort((a, b) => ((a.created_at ?? "") < (b.created_at ?? "") ? 1 : -1))[0];
+  const lvlGain = lvl?.level_start != null && lvl?.level_end != null ? Number(lvl.level_end) - Number(lvl.level_start) : null;
   const gradTarget = enrollments.find((e) => e.id === sp.tot_nghiep && e.status === "dang-hoc");
   const cert = enrollments.find((e) => e.id === sp.chung_nhan && e.status === "tot-nghiep");
   // Học bù của gói đang học.
@@ -86,7 +88,11 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
       <div className="kpis">
         <div className="card kpi"><div className="l">Buổi đã học</div><div className="v" style={{ fontSize: 24 }}>{attended.length}</div><div className="s">{enrollments.length} khoá</div></div>
         <div className="card kpi"><div className="l">Còn trong gói</div><div className="v" style={{ fontSize: 24 }}>{left ?? "—"}</div><div className="s">{current ? classOf(current.class_id)?.title : "không có lớp đang học"}</div></div>
-        <div className="card kpi"><div className="l">DUPR</div><div className="v" style={{ fontSize: 24 }}>{st.dupr_start ?? "?"} → {st.dupr_current ?? "?"}</div><div className="s">{[gain != null ? `${gain >= 0 ? "+" : ""}${gain.toFixed(1)} từ khi học` : "chưa có số liệu", st.dupr_id ? `ID ${st.dupr_id}${st.dupr_rated_at ? ` · ${dmy(vnDate(st.dupr_rated_at))}` : ""}` : null].filter(Boolean).join(" · ")}</div></div>
+        <div className="card kpi">
+          <div className="l">Trình độ</div>
+          <div className="v" style={{ fontSize: 24 }}>{levelText(lvl?.level_start, lvl?.level_end) ?? "—"}</div>
+          <div className="s">{lvlGain != null ? `${lvlGain >= 0 ? "+" : ""}${lvlGain.toFixed(1)} sau khoá` : lvl ? "đầu khoá → cuối khoá, coach chấm" : "chưa vào khoá nào"}</div>
+        </div>
         <div className="card kpi"><div className="l">Báo nghỉ / vắng</div><div className="v" style={{ fontSize: 24 }}>{attendance.filter((a) => a.status === "bao-nghi").length} / {attendance.filter((a) => a.status === "vang").length}</div><div className="s">buổi</div></div>
       </div>
 
@@ -96,7 +102,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
           <div className="mt-3 text-[26px] leading-tight font-extrabold">{st.full_name}</div>
           <div className="mt-1 text-[#b9c5da]">đã hoàn thành <b className="text-white">{classOf(cert.class_id)?.title}</b> cùng {session.coach.display_name}</div>
           <div className="mt-3 flex flex-wrap justify-center gap-2 text-[13px]">
-            {cert.final_dupr != null && <span className="pill" style={{ background: "rgba(255,255,255,.12)", color: "#fff" }}>DUPR {cert.final_dupr}</span>}
+            {levelText(cert.level_start, cert.level_end) && <span className="pill" style={{ background: "rgba(255,255,255,.12)", color: "#fff" }}>Trình độ {levelText(cert.level_start, cert.level_end)}</span>}
             {cert.graduated_at && <span className="pill" style={{ background: "rgba(255,255,255,.12)", color: "#fff" }}>{dmy(vnDate(cert.graduated_at), true)}</span>}
           </div>
           {cert.final_note && <p className="mx-auto mt-3 max-w-md text-[#dbe3f1]">“{cert.final_note}”</p>}
@@ -110,7 +116,13 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
           <input type="hidden" name="enrollment_id" value={gradTarget.id} />
           <input type="hidden" name="student_id" value={id} />
           <div className="grid gap-3.5 md:grid-cols-[160px_1fr]">
-            <div className="field"><label htmlFor="g_dupr">DUPR cuối khoá</label><input id="g_dupr" name="final_dupr" inputMode="decimal" className="input" placeholder="Ví dụ 3.2" defaultValue={st.dupr_current ?? ""} /></div>
+            <div className="field">
+              <label htmlFor="g_level">Trình độ cuối khoá</label>
+              <select id="g_level" name="level_end" className="input" defaultValue={gradTarget.level_end != null ? String(Number(gradTarget.level_end)) : ""}>
+                <option value="">Chưa chấm</option>
+                {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </div>
             <div className="field"><label htmlFor="g_video">Link video tổng kết</label><input id="g_video" name="final_video_url" className="input" placeholder="https://…" /></div>
           </div>
           <div className="field"><label htmlFor="g_note">Nhận xét tổng kết</label><textarea id="g_note" name="final_note" className="input" maxLength={1000} /></div>
@@ -195,7 +207,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                     </div>
                   </Link>
                   {e.status === "tot-nghiep" ? (
-                    <Link href={`${Z}/hoc-vien/${id}?chung_nhan=${e.id}#chung-nhan`} className="pill good">Tốt nghiệp{e.final_dupr != null ? ` · DUPR ${e.final_dupr}` : ""}</Link>
+                    <Link href={`${Z}/hoc-vien/${id}?chung_nhan=${e.id}#chung-nhan`} className="pill good">Tốt nghiệp</Link>
                   ) : (
                     <span className={`pill ${e.status === "dang-hoc" ? "warn" : "n"}`}>{e.status === "dang-hoc" ? "Đang học" : "Đã nghỉ"}</span>
                   )}
@@ -262,8 +274,6 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                     <input type="hidden" name="dupr_id_old" value={st.dupr_id ?? ""} />
                     <span className="text-[12px] text-faint">Có ID thì điểm DUPR tự cập nhật, không cần gõ điểm.</span>
                   </div>
-                  <div className="field"><label htmlFor="e_d1">DUPR đầu vào</label><input id="e_d1" name="dupr_start" inputMode="decimal" className="input" defaultValue={st.dupr_start ?? ""} /></div>
-                  <div className="field"><label htmlFor="e_d2">DUPR hiện tại</label><input id="e_d2" name="dupr_current" inputMode="decimal" className="input" defaultValue={st.dupr_current ?? ""} /></div>
                 </div>
                 <div className="field"><label htmlFor="e_note">Ghi chú</label><textarea id="e_note" name="note" className="input" maxLength={1000} defaultValue={st.note ?? ""} /></div>
                 <Submit className="btn navy w-fit">Lưu</Submit>
