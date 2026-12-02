@@ -6,10 +6,11 @@ import { Icon } from "@/components/icon";
 import { createStudent, deleteStudent } from "@/app/quan-ly/_actions/teaching";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { requirePerm } from "@/lib/auth";
-import { GENDERS, genderLabel } from "@/lib/labels";
+import { genderLabel } from "@/lib/labels";
 import { serverClient } from "@/lib/supabase/server";
-import { attendanceOf, LEVELS, levelText, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
-import { CloserSelect } from "@/components/closer-select";
+import { attendanceOf, levelText, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
+import { StudentEdit } from "@/components/student-edit";
+import { StudentFields } from "@/components/student-fields";
 import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dmy, vnDate } from "@/lib/time";
@@ -28,6 +29,9 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
   const q = (sp.q ?? "").trim().toLowerCase();
   const list = students.filter((s) => s.status === tab && (!q || s.full_name.toLowerCase().includes(q) || (s.phone ?? "").includes(q)));
   const people = peopleOf(members);
+  const memberList: Member[] = members.map((m) => ({ ...m, role: m.role as Member["role"], roles: m.roles ?? undefined }));
+  const openClasses = classes.filter((c) => c.status === "dang-dien-ra" || c.status === "sap-dien-ra").map((c) => ({ id: c.id, title: c.title }));
+  const nameOf = (id: string | null | undefined) => (id ? (members.find((m) => m.user_id === id)?.display_name ?? null) : null);
   // Khu vực: của học viên; chưa có thì lấy từ nhu cầu ban đầu (chỉ người xem được Tuyển sinh).
   const leadIds = list.map((s) => s.lead_id).filter((x): x is string => Boolean(x) && session.perms.includes("tuyen-sinh"));
   const leadArea = new Map<string, string>();
@@ -48,8 +52,23 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
     const latest = current ?? [...mine].sort((a, b) => ((a.created_at ?? "") < (b.created_at ?? "") ? 1 : -1))[0];
     const cls = classes.find((c) => c.id === current?.class_id);
     const left = current?.sessions_total != null && usedNow != null ? current.sessions_total - usedNow : null;
+    const classSessions = new Set(sessions.filter((x) => x.class_id === current?.class_id).map((x) => x.id));
+    const learnedHere = current ? att.some((a) => classSessions.has(a.session_id)) : false;
+    const refSrc = current?.referrer_id || current?.referrer_name ? current : st;
     return {
       st,
+      edit: {
+        full_name: st.full_name,
+        birth_date: st.birth_date,
+        gender: st.gender,
+        phone: st.phone,
+        area: st.area ?? null,
+        level_start: current?.level_start ?? null,
+        class_id: current?.class_id ?? null,
+        referrer: nameOf(refSrc?.referrer_id) ?? refSrc?.referrer_name ?? null,
+        closer_id: current?.closer_id ?? session.userId,
+      },
+      classLocked: learnedHere ? "Đã học ở lớp này — chuyển lớp trong hồ sơ học viên." : null,
       className: cls?.title ?? (mine.length ? "—" : "Chưa vào lớp"),
       coach: people.find((p) => p.id === cls?.main_coach_id)?.name ?? null,
       progress: current ? (current.sessions_total != null ? `${usedNow}/${current.sessions_total}` : `${usedNow} buổi`) : `${attended.length} buổi`,
@@ -75,38 +94,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
       {sp.them && canEdit && (
         <ActionForm action={createStudent} className="card mb-4 grid gap-3.5">
           <h2 className="h2 mb-0">Thêm học viên</h2>
-          <div className="grid gap-3.5 md:grid-cols-3">
-            <div className="field"><label htmlFor="n_name">Họ tên *</label><input id="n_name" name="full_name" required className="input" /></div>
-            <div className="field"><label htmlFor="n_phone">Số điện thoại</label><input id="n_phone" name="phone" type="tel" className="input" /></div>
-            <div className="field"><label htmlFor="n_birth">Ngày sinh</label><input id="n_birth" name="birth_date" type="date" className="input" /></div>
-            <div className="field">
-              <label htmlFor="n_gender">Giới tính</label>
-              <select id="n_gender" name="gender" className="input" defaultValue="">
-                <option value="">Chưa rõ</option>
-                {GENDERS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </div>
-            <div className="field"><label htmlFor="n_area">Khu vực sinh sống</label><input id="n_area" name="area" className="input" maxLength={80} placeholder="Ví dụ Cầu Giấy, Hà Nội" /></div>
-            <div className="field"><label htmlFor="n_dupr_id">DUPR ID (nếu có)</label><input id="n_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" /></div>
-            <div className="field">
-              <label htmlFor="n_level">Trình độ đầu vào</label>
-              <select id="n_level" name="level_start" className="input" defaultValue="">
-                <option value="">Chưa chấm</option>
-                {LEVELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="n_class">Vào lớp</label>
-              <select id="n_class" name="class_id" className="input" defaultValue="">
-                <option value="">Chưa xếp lớp</option>
-                {classes.filter((c) => c.status === "dang-dien-ra" || c.status === "sap-dien-ra").map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="n_closer">Người chốt (khi vào lớp)</label>
-              <CloserSelect members={members.map((m) => ({ ...m, role: m.role as Member["role"], roles: m.roles ?? undefined }))} defaultValue={session.userId} />
-            </div>
-          </div>
+          <StudentFields p="n" members={memberList} classes={openClasses} d={{ closer_id: session.userId }} />
           <div className="flex justify-end gap-2">
             <Link href={`${Z}/hoc-vien`} className="btn ghost">Huỷ</Link>
             <Submit>Lưu học viên</Submit>
@@ -175,9 +163,16 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                   {canEdit && (
                     <td className="sticky right-0 bg-card shadow-[-1px_0_0_var(--color-line)]">
                       <div className="flex justify-end gap-1.5">
-                        <Link href={`${Z}/hoc-vien/${r.st.id}?sua=1#sua`} className="btn sm">
-                          Sửa
-                        </Link>
+                        <StudentEdit
+                          id={r.st.id}
+                          name={r.st.full_name}
+                          status={r.st.status}
+                          note={r.st.note}
+                          members={memberList}
+                          classes={openClasses}
+                          d={r.edit}
+                          classLocked={r.classLocked}
+                        />
                         <form action={deleteStudent}>
                           <input type="hidden" name="id" value={r.st.id} />
                           <ConfirmSubmit message={`Xoá học viên ${r.st.full_name}? Gói học, điểm danh, nhận xét của học viên này bị xoá, không khôi phục được (tiền đã thu vẫn giữ trong Sổ thu chi).`}>

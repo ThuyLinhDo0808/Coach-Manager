@@ -337,17 +337,20 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
   const phone = rawPhone ? normalizePhone(rawPhone) : null;
   if (rawPhone && !phone) return { message: "Số điện thoại cần 10 chữ số." };
   const birth = str(f, "birth_date");
-  const duprId = cleanDuprId(f.get("dupr_id"));
+  // DUPR ID không còn ở form Thêm học viên; vẫn nhận nếu nơi khác gửi.
+  const duprId = f.has("dupr_id") ? cleanDuprId(f.get("dupr_id")) : null;
   if (duprId === undefined) return { message: DUPR_ID_HINT };
+  const ref = await resolveReferrer(db, coachId, str(f, "referrer", 80));
   const { data, error } = await db
     .from("students")
     .insert({
-      dupr_id: duprId,
+      ...(duprId ? { dupr_id: duprId } : {}),
       coach_id: coachId,
       full_name: name,
       phone,
       gender: opt(f, "gender"),
       ...(opt(f, "area") ? { area: opt(f, "area", 80) } : {}),
+      ...(ref.referrer_id || ref.referrer_name ? ref : {}),
       birth_date: isDate(birth) ? birth : null,
       birth_year: isDate(birth) ? Number(birth.slice(0, 4)) : int(f, "birth_year"),
       dupr_start: dec(f, "dupr"),
@@ -359,12 +362,12 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
   if (error) {
     if (error.code === "23505") return { message: DUPR_ID_TAKEN };
     console.error("createStudent", error);
-    return { message: "Chưa lưu được học viên." };
+    return { message: /referrer/.test(error.message ?? "") ? "Database chưa có cột người giới thiệu — cần chạy migration 20261219000000_referrer.sql." : "Chưa lưu được học viên." };
   }
   if (duprId) await syncDuprFromNexusZone(); // điểm DUPR mới nhất NexusZone biết cho ID này
   const classId = opt(f, "class_id");
   if (classId) {
-    await enrollInternal(db, coachId, classId, data.id, opt(f, "closer_id") ?? me.userId);
+    await enrollInternal(db, coachId, classId, data.id, opt(f, "closer_id") ?? me.userId, ref);
     const lv = Number(str(f, "level_start"));
     if (lv >= 1 && lv <= 6) await db.from("enrollments").update({ level_start: lv }).eq("coach_id", coachId).eq("class_id", classId).eq("student_id", data.id);
   }
@@ -372,11 +375,92 @@ export async function createStudent(_p: FormState, f: FormData): Promise<FormSta
   redirect(`${await zoneBase()}${classId ? `/khoa-hoc/${classId}` : `/hoc-vien/${data.id}`}`);
 }
 
+type Referrer = { referrer_id: string | null; referrer_name: string | null };
+/** Người giới thiệu: trùng tên một thành viên đội thì ghi thành viên đó, không thì chỉ ghi tên. */
+async function resolveReferrer(db: Db, coachId: string, raw: string): Promise<Referrer> {
+  const name = raw.trim();
+  if (!name) return { referrer_id: null, referrer_name: null };
+  const { data } = await db.from("coach_members").select("user_id, display_name").eq("coach_id", coachId);
+  const hit = ((data ?? []) as { user_id: string; display_name: string | null }[]).find((m) => (m.display_name ?? "").trim().toLowerCase() === name.toLowerCase());
+  return hit ? { referrer_id: hit.user_id, referrer_name: null } : { referrer_id: null, referrer_name: name.slice(0, 80) };
+}
+
+/**
+ * Sửa học viên từ danh sách (popup): thông tin cá nhân + lớp, người giới thiệu, Saler, trình độ đầu vào của đăng ký đang học.
+ * Đổi lớp chỉ khi học viên chưa học buổi nào ở lớp đang xếp (sửa xếp nhầm); đã học thì chuyển lớp trong hồ sơ học viên.
+ */
+export async function quickUpdateStudent(_p: FormState, f: FormData): Promise<FormState> {
+  const { session: me, coachId, db } = await ctx("hoc-vien-sua");
+  const id = str(f, "id");
+  const name = str(f, "full_name", 80);
+  if (!id || name.length < 2) return { message: "Họ tên chưa đúng." };
+  const rawPhone = str(f, "phone");
+  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  if (rawPhone && !phone) return { message: "Số điện thoại cần 10 chữ số." };
+  const birth = str(f, "birth_date");
+  const status = str(f, "status");
+  const ref = await resolveReferrer(db, coachId, str(f, "referrer", 80));
+  const { error } = await db
+    .from("students")
+    .update({
+      full_name: name,
+      phone,
+      gender: opt(f, "gender"),
+      area: opt(f, "area", 80),
+      birth_date: isDate(birth) ? birth : null,
+      ...(isDate(birth) ? { birth_year: Number(birth.slice(0, 4)) } : {}),
+      ...ref,
+      ...(f.has("note") ? { note: opt(f, "note", 1000) } : {}),
+      ...(["dang-hoc", "da-hoc", "bao-luu", "da-nghi"].includes(status) ? { status } : {}),
+    })
+    .eq("id", id)
+    .eq("coach_id", coachId);
+  if (error) {
+    console.error("quickUpdateStudent", error);
+    return { message: /referrer|status_check/.test(error.message ?? "") ? "Cần chạy migration 20261219000000_referrer.sql trên database." : "Chưa lưu được." };
+  }
+
+  const classId = opt(f, "class_id");
+  const lv = Number(str(f, "level_start"));
+  const closer = opt(f, "closer_id");
+  const { data: cur } = await db.from("enrollments").select("id, class_id").eq("coach_id", coachId).eq("student_id", id).eq("status", "dang-hoc").order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (cur && classId && classId !== cur.class_id) {
+    const { data: sess } = await db.from("class_sessions").select("id").eq("class_id", cur.class_id);
+    const ids = new Set(((sess ?? []) as { id: string }[]).map((x) => x.id));
+    const { data: att } = await db.from("attendance").select("session_id").eq("student_id", id);
+    const learned = ((att ?? []) as { session_id: string }[]).some((a) => ids.has(a.session_id));
+    if (learned) return { message: "Học viên đã học ở lớp hiện tại — chuyển lớp trong hồ sơ học viên.", ok: false };
+    const { error: e2 } = await db.from("enrollments").update({ class_id: classId }).eq("id", cur.id).eq("coach_id", coachId);
+    if (e2) {
+      console.error("quickUpdateStudent class", e2);
+      return { message: e2.code === "23505" ? "Học viên đã có trong lớp này." : "Chưa đổi được lớp." };
+    }
+  }
+  if (cur) {
+    await db
+      .from("enrollments")
+      .update({ ...ref, ...(closer ? { closer_id: closer } : {}), level_start: lv >= 1 && lv <= 6 ? lv : null })
+      .eq("id", cur.id)
+      .eq("coach_id", coachId);
+  } else if (classId) {
+    await enrollInternal(db, coachId, classId, id, closer ?? me.userId, ref);
+    if (lv >= 1 && lv <= 6) await db.from("enrollments").update({ level_start: lv }).eq("coach_id", coachId).eq("class_id", classId).eq("student_id", id);
+  }
+  refresh();
+  return { ok: true, message: "Đã lưu" };
+}
+
 type Db = Awaited<ReturnType<typeof serverClient>>;
-async function enrollInternal(db: Db, coachId: string, classId: string, studentId: string, closerId: string) {
+async function enrollInternal(db: Db, coachId: string, classId: string, studentId: string, closerId: string, referrer?: Referrer) {
   const { data } = await db.from("classes").select("*").eq("id", classId).eq("coach_id", coachId).maybeSingle();
   const cls = data as { price: number | null; course_id: string | null; paid_sessions?: number | null; free_sessions?: number | null } | null;
   if (!cls) return;
+  // Người giới thiệu: chưa truyền thì lấy theo hồ sơ học viên.
+  if (!referrer) {
+    const { data: st } = await db.from("students").select("*").eq("id", studentId).eq("coach_id", coachId).maybeSingle();
+    const r = st as { referrer_id?: string | null; referrer_name?: string | null } | null;
+    referrer = { referrer_id: r?.referrer_id ?? null, referrer_name: r?.referrer_name ?? null };
+  }
   let total: number | null = null;
   // Lớp tạo từ form có học phí: gói = buổi tính phí + buổi tặng; học phí mỗi buổi (đem chia) = học phí ÷ buổi tính phí.
   let perSession: number | null = null;
@@ -403,6 +487,7 @@ async function enrollInternal(db: Db, coachId: string, classId: string, studentI
         price: cls.price,
         closer_id: closerId,
         ...(perSession != null ? { price_per_session: perSession } : {}),
+        ...(referrer && (referrer.referrer_id || referrer.referrer_name) ? referrer : {}),
       },
       { onConflict: "class_id,student_id" },
     );
@@ -470,7 +555,7 @@ export async function updateStudent(_p: FormState, f: FormData): Promise<FormSta
       ...(f.has("dupr_start") ? { dupr_start: dec(f, "dupr_start") } : {}),
       ...(f.has("dupr_current") ? { dupr_current: dec(f, "dupr_current") } : {}),
       note: opt(f, "note", 1000),
-      ...(["dang-hoc", "da-hoc", "da-nghi"].includes(status) ? { status } : {}),
+      ...(["dang-hoc", "da-hoc", "bao-luu", "da-nghi"].includes(status) ? { status } : {}),
     })
     .eq("id", id)
     .eq("coach_id", coachId);

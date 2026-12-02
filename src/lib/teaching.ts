@@ -80,10 +80,12 @@ export type SessionRow = {
   checkin_code?: string | null;
 };
 
-export type StudentStatus = "dang-hoc" | "da-hoc" | "da-nghi";
+export type StudentStatus = "dang-hoc" | "da-hoc" | "bao-luu" | "da-nghi";
+/** "da-hoc" hiển thị là Đã tốt nghiệp; "bao-luu" từ migration 20261219000000_referrer.sql. */
 export const STUDENT_STATUSES: { value: StudentStatus; label: string }[] = [
   { value: "dang-hoc", label: "Đang học" },
-  { value: "da-hoc", label: "Đã học" },
+  { value: "da-hoc", label: "Đã tốt nghiệp" },
+  { value: "bao-luu", label: "Bảo lưu" },
   { value: "da-nghi", label: "Đã nghỉ" },
 ];
 
@@ -113,6 +115,9 @@ export type Student = {
   dupr_rated_at?: string | null;
   /** Khu vực sinh sống (20261216000000_student_level.sql). */
   area?: string | null;
+  /** Người giới thiệu: thành viên đội hoặc chỉ tên (20261219000000_referrer.sql). */
+  referrer_id?: string | null;
+  referrer_name?: string | null;
 };
 
 export type Enrollment = {
@@ -134,6 +139,9 @@ export type Enrollment = {
   /** Trình độ coach chấm đầu / cuối khoá, thang 1.0–5.5 (20261216000000_student_level.sql). */
   level_start?: number | null;
   level_end?: number | null;
+  /** Người giới thiệu nhận 2%, phần người chốt giảm 2% (20261219000000_referrer.sql). */
+  referrer_id?: string | null;
+  referrer_name?: string | null;
 };
 
 export type AttendanceStatus = "co-mat" | "vang" | "bao-nghi";
