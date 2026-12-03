@@ -659,7 +659,8 @@ body {
   .sheet::backdrop { background: rgba(11, 31, 63, 0.35); }
   @media (max-width: 767px) { .sheet { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; border-radius: 18px; } }
   /* Bảng nhu cầu (Tuyển sinh): cột là thẻ trắng, đầu cột có chấm màu trạng thái + số lượng. */
-  .lcol { border-radius: 18px; background: var(--color-card); box-shadow: var(--ring); padding: 10px; }
+  .lcol { border-radius: 18px; background: var(--color-card); box-shadow: var(--ring); padding: 10px; min-height: 240px; }
+  .lcol.lside { min-height: 0; }
   .lcol header { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px; }
   .lcol header i { width: 8px; height: 8px; border-radius: 999px; flex: none; }
   .lcol header b { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
