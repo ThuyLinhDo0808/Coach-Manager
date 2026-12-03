@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackButton } from "@/components/back-button";
 import { LogoMark } from "@/components/public-shell";
 import { AdminMenu, AdminTabs, Crumbs, PanelTitle, RailNav, SubTabs, ZoneSwitch } from "@/components/admin-nav";
 import { Avatar } from "@/components/avatar";
@@ -41,7 +42,8 @@ export function AdminShell({
   ) : null;
   const mobileTop = (
     <div className="mtop">
-      <Link href={base} className="logo">
+      <BackButton className="iconbtn mr-2" />
+      <Link href={base} className="logo mr-auto">
         <LogoMark name={coach.display_name} url={coach.avatar_url} />
         {zoneOf(zone).label}
       </Link>

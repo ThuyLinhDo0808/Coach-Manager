@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { BackButton } from "@/components/back-button";
 import { Icon, Tile } from "@/components/icon";
 import { activeChild, groupHref, menuFor, menuOf, sectionsOf, type MenuGroup } from "@/lib/menu";
 import type { Perm, Zone } from "@/lib/permissions";
@@ -169,16 +170,27 @@ export function ZoneSwitch({ zones, zone, compact }: { zones: { value: string; l
 /** Đường dẫn trên thanh trên: nhóm / trang đang mở. */
 export function Crumbs({ perms, zone, home }: { perms: Perm[]; zone: Zone; home?: string }) {
   const { active } = useMenu(perms, zone);
-  if (!active) return <div className="crumbs"><b>Tài khoản</b></div>;
+  if (!active)
+    return (
+      <div className="crumbs">
+        <BackButton />
+        <b>Tài khoản</b>
+      </div>
+    );
   return (
     <div className="crumbs">
+      <BackButton />
       {home && (
         <>
-          <span className="hide-m truncate">{home}</span>
+          <Link href={`/${zone}`} className="hide-m truncate hover:text-ink">
+            {home}
+          </Link>
           <span aria-hidden>/</span>
         </>
       )}
-      <span className="truncate">{active.group.label}</span>
+      <Link href={groupHref(active.group)} className="truncate hover:text-ink">
+        {active.group.label}
+      </Link>
       {active.child.label !== active.group.label && (
         <>
           <span aria-hidden>/</span>
@@ -217,5 +229,10 @@ export function RailNav({ perms, zone, chatUnread = 0 }: { perms: Perm[]; zone: 
 /** Tiêu đề lớn trên thanh trên của khung Tutelo (khu Coach): tên nhóm đang mở (tên trang nằm ở đầu nội dung). */
 export function PanelTitle({ perms, zone }: { perms: Perm[]; zone: Zone }) {
   const { active } = useMenu(perms, zone);
-  return <div className="ptitle truncate">{active ? active.group.label : "Tài khoản"}</div>;
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <BackButton />
+      <div className="ptitle truncate">{active ? active.group.label : "Tài khoản"}</div>
+    </div>
+  );
 }

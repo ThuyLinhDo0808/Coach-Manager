@@ -1,5 +1,6 @@
 "use client";
 
+import { BackButton } from "@/components/back-button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
@@ -69,7 +70,12 @@ export function PageMenu({ align = "left" }: { align?: "left" | "right" }) {
 
 /** Tiêu đề lớn trên thanh trên: tên trang đang mở. */
 export function PageTitle() {
-  return <div className="ptitle truncate">{activeOf(usePathname()).label}</div>;
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <BackButton />
+      <div className="ptitle truncate">{activeOf(usePathname()).label}</div>
+    </div>
+  );
 }
 
 /** Thanh đáy điện thoại: 4 trang hay dùng + "Thêm" (mọi trang). */

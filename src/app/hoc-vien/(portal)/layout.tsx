@@ -1,3 +1,4 @@
+import { BackButton } from "@/components/back-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
@@ -41,7 +42,8 @@ export default async function PortalLayout({ children }: { children: React.React
       </aside>
       <div className="panel">
         <div className="mtop">
-          <Link href="/hoc-vien" className="logo min-w-0">
+          <BackButton className="iconbtn mr-2" />
+          <Link href="/hoc-vien" className="logo mr-auto min-w-0">
             <LogoMark name={brand} url={coach?.avatar_url} />
             <span className="truncate">{brand}</span>
           </Link>
