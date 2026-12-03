@@ -93,9 +93,6 @@ export function TeamProfileForm({ profile, members, nextSort }: { profile: TeamP
             <Field label="Khu vực dạy" error={save.err("area")}>
               <input className="input" maxLength={80} placeholder="Ví dụ: Cầu Giấy, Hà Nội" {...txt("area")} />
             </Field>
-            <Field label="DUPR" error={save.err("dupr")}>
-              <input className="input num" inputMode="decimal" maxLength={5} placeholder="Ví dụ: 4.5" {...txt("dupr")} />
-            </Field>
             <Field label="Tài khoản trong đội (không bắt buộc)" error={save.err("user_id")}>
               <select className="input" value={v.user_id} onChange={(e) => set("user_id", e.target.value)}>
                 <option value="">Không gắn tài khoản</option>

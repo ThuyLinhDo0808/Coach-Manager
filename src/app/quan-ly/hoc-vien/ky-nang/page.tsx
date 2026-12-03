@@ -11,7 +11,7 @@ export const metadata = { title: "Tiến độ kỹ năng" };
 const TRENDS: SkillTrend[] = ["tien-bo", "dung-yen", "giam", "mot-lan", "chua-cham"];
 
 // Tiến độ kỹ năng của học viên đang học: điểm 1–5 lần đầu → gần nhất cho từng kỹ năng (từ nhận xét sau buổi),
-// xu hướng, DUPR. Khu Coach chỉ thấy học viên lớp mình (teachingFor).
+// xu hướng. Khu Coach chỉ thấy học viên lớp mình (teachingFor).
 export default async function TienDoKyNangPage({ searchParams }: { searchParams: Promise<{ lop?: string; coach?: string; xu?: string }> }) {
   const sp = await searchParams;
   const session = await requirePerm("hoc-vien");
@@ -40,8 +40,6 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
     .sort((a, b) => (b.sum.delta ?? -99) - (a.sum.delta ?? -99) || a.st.full_name.localeCompare(b.st.full_name));
   const count = (tr: SkillTrend) => rows.filter((r) => r.sum.trend === tr).length;
   const stale = rows.filter((r) => r.sum.stale).length;
-  const duprGains = rows.map((r) => (r.st.dupr_start != null && r.st.dupr_current != null ? Number(r.st.dupr_current) - Number(r.st.dupr_start) : null)).filter((v): v is number => v != null);
-  const duprAvg = duprGains.length ? Math.round((duprGains.reduce((a, b) => a + b, 0) / duprGains.length) * 100) / 100 : null;
 
   const q = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
@@ -67,7 +65,6 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
         <Link href={q({ xu: sp.xu === "tien-bo" ? undefined : "tien-bo" })} className="card kpi"><div className="l">Tiến bộ</div><div className="v">{count("tien-bo")}</div><div className="s">tăng ≥ 0,5 điểm trung bình</div></Link>
         <Link href={q({ xu: sp.xu === "dung-yen" ? undefined : "dung-yen" })} className="card kpi"><div className="l">Đứng yên</div><div className="v">{count("dung-yen")}</div><div className="s">cần đổi cách dạy?</div></Link>
         <Link href={q({ xu: sp.xu === "lau" ? undefined : "lau" })} className="card kpi"><div className="l">Lâu chưa chấm</div><div className="v">{stale + count("chua-cham")}</div><div className="s">quá 30 ngày hoặc chưa chấm</div></Link>
-        <div className="card kpi"><div className="l">DUPR tăng trung bình</div><div className="v">{duprAvg == null ? "—" : `${duprAvg > 0 ? "+" : ""}${duprAvg}`}</div><div className="s">{duprGains.length} học viên có DUPR đầu và hiện tại</div></div>
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -103,7 +100,7 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
                   <tr>
                     <th>Học viên</th><th>Lớp</th>
                     {SKILLS.map(([k, label]) => <th key={k} className="text-right!">{label}</th>)}
-                    <th className="text-right!">Trung bình</th><th className="text-right!">DUPR</th><th>Xu hướng</th><th>Chấm gần nhất</th>
+                    <th className="text-right!">Trung bình</th><th>Xu hướng</th><th>Chấm gần nhất</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -113,7 +110,6 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
                       <td className="text-muted">{cls?.title ?? "—"}</td>
                       {sum.skills.map((s) => <td key={s.key} className="text-right">{cell(s.first, s.last)}</td>)}
                       <td className="text-right">{cell(sum.avgFirst, sum.avgLast)}</td>
-                      <td className="num text-right">{st.dupr_current != null ? <>{st.dupr_start != null && st.dupr_start !== st.dupr_current && <span className="text-faint">{st.dupr_start} → </span>}<b>{st.dupr_current}</b></> : <span className="text-faint">—</span>}</td>
                       <td><span className={`pill ${TREND_LABEL[sum.trend][1]}`}>{TREND_LABEL[sum.trend][0]}</span></td>
                       <td className={sum.stale ? "text-warn" : "text-muted"}>{sum.lastAt ? `${dmy(vnDate(sum.lastAt))} · ${sum.count} lần` : "—"}</td>
                     </tr>
@@ -130,7 +126,6 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
                   </div>
                   <div className="text-[13px] text-faint">
                     {cls?.title ?? "—"} · TB {sum.avgLast ?? "—"}{sum.delta ? ` (${sum.delta > 0 ? "+" : ""}${sum.delta})` : ""}
-                    {st.dupr_current != null ? ` · DUPR ${st.dupr_current}` : ""}
                     {sum.lastAt ? ` · chấm ${dmy(vnDate(sum.lastAt))}` : ""}
                   </div>
                 </Link>

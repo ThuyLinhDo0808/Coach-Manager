@@ -22,7 +22,7 @@ type View = (typeof VIEWS)[number][0];
 
 /**
  * Lịch dạy (khu Quản lý): toàn bộ buổi dạy của mọi coach, trình bày như "Lịch chơi" của NexusZone Play — số liệu trên cùng,
- * xem Danh sách (nhóm Đang diễn ra / Sắp diễn ra / Đã xong) · Ngày · Tuần · Tháng, lọc coach, trạng thái, tìm theo tên / sân.
+ * xem Danh sách (theo khoá học: Đang diễn ra / Sắp diễn ra / Đã xong khi hết buổi) · Ngày · Tuần · Tháng, lọc coach, trạng thái, tìm theo tên / sân.
  */
 export default async function LichDayPage({
   searchParams,
@@ -100,14 +100,76 @@ export default async function LichDayPage({
   const liveNow = shown.filter((s) => stateOf(s).key === "dang");
   const toMark = shown.filter((s) => s.status === "du-kien" && new Date(s.ends_at).getTime() < now);
 
-  // Danh sách: Đang diễn ra · Sắp diễn ra (7 ngày) · Đã xong (7 ngày qua).
+  // Danh sách theo khoá học (03/12/2026): mỗi lớp là một khoá N buổi — chỉ "Đã xong" khi đã qua hết các buổi.
   const tt = sp.tt === "dang" || sp.tt === "sap" || sp.tt === "xong" ? sp.tt : null;
+  const liveClasses = classes.filter(
+    (c) =>
+      c.status !== "huy" &&
+      (!sp.coach || c.main_coach_id === sp.coach) &&
+      (!sp.san || c.venue_id === sp.san) &&
+      (!q || `${c.title} ${venueName(c.venue_id) ?? ""} ${personName(c.main_coach_id) ?? ""}`.toLowerCase().includes(q)),
+  );
+  const classSessions = view === "ds" ? await t.sessionsOfClasses(liveClasses.map((c) => c.id)) : [];
+  const courses = liveClasses.map((c) => {
+    const rows = classSessions.filter((s) => s.class_id === c.id && s.status !== "huy" && s.kind !== "hoc-thu" && s.kind !== "bu");
+    const done = rows.filter((s) => s.status === "da-day" || new Date(s.ends_at).getTime() < now).length;
+    const nextRow = rows.find((s) => !(s.status === "da-day" || new Date(s.ends_at).getTime() < now)) ?? null;
+    const live = rows.some((s) => s.status !== "da-day" && new Date(s.starts_at).getTime() <= now && new Date(s.ends_at).getTime() >= now);
+    const key: "dang" | "sap" | "xong" = rows.length > 0 && done === rows.length ? "xong" : done > 0 || live ? "dang" : "sap";
+    return { c, rows, done, next: nextRow, live, key, last: rows.at(-1) ?? null };
+  });
+  const byNext = (a: (typeof courses)[number], b: (typeof courses)[number]) => (a.next?.starts_at ?? "9").localeCompare(b.next?.starts_at ?? "9");
   const groups = {
-    dang: liveNow,
-    sap: shown.filter((s) => stateOf(s).key === "sap" && vnDate(s.starts_at) < addDays(today, 7)),
-    xong: shown.filter((s) => (stateOf(s).key === "xong" || stateOf(s).key === "huy") && vnDate(s.starts_at) >= addDays(today, -7)).reverse(),
+    dang: courses.filter((x) => x.key === "dang").sort(byNext),
+    sap: courses.filter((x) => x.key === "sap").sort(byNext),
+    xong: courses.filter((x) => x.key === "xong").sort((a, b) => (b.last?.starts_at ?? "").localeCompare(a.last?.starts_at ?? "")),
   };
-  const later = shown.filter((s) => s.status !== "huy" && vnDate(s.starts_at) >= addDays(today, 7)).length;
+  const trials = shown.filter((s) => s.kind === "hoc-thu" && s.status !== "huy" && new Date(s.ends_at).getTime() >= now && vnDate(s.starts_at) < addDays(today, 14));
+  const courseCard = (x: (typeof courses)[number]) => {
+    const d = x.next ? vnDate(x.next.starts_at) : x.last ? vnDate(x.last.starts_at) : null;
+    const cls = x.key === "xong" ? "is-done" : x.live ? "is-live" : x.key === "dang" ? "" : "is-soon";
+    const label = x.key === "xong" ? "Đã xong" : x.live ? "Đang dạy" : x.key === "dang" ? "Đang diễn ra" : "Sắp diễn ra";
+    const total = x.rows.length;
+    return (
+      <Link key={x.c.id} href={`${Z}/khoa-hoc/${x.c.id}`} className={`evt ${cls}`}>
+        <span className="day">
+          {d ? (
+            <>
+              <small>{x.key === "xong" ? "Kết thúc" : x.next ? "Buổi tới" : ""}</small>
+              <b className="num">{Number(d.slice(8, 10))}</b>
+              <small>
+                {d.slice(5, 7)}/{d.slice(0, 4)}
+              </small>
+            </>
+          ) : (
+            <small>Chưa có lịch</small>
+          )}
+        </span>
+        <span className="body">
+          <span className="flex items-start justify-between gap-2">
+            <b className="min-w-0 truncate text-[15px] font-semibold">{x.c.title}</b>
+            <span className="pill n flex-none">{formatLabel(x.c.format) ?? CLASS_KINDS.find((k) => k.value === x.c.kind)?.label ?? "Lớp"}</span>
+          </span>
+          <span className={`state ${cls}`}>{label}</span>
+          <span className="block truncate text-[13.5px]">
+            {x.next ? `Buổi ${x.done + 1}: ${dayLabel(vnDate(x.next.starts_at))} · ${vnTime(x.next.starts_at)}–${vnTime(x.next.ends_at)}` : x.key === "xong" ? `Đã dạy đủ ${total} buổi` : "Chưa xếp buổi nào"}
+            {venueName(x.c.venue_id) ? ` · ${venueName(x.c.venue_id)}` : ""}
+          </span>
+          <span className="sub block truncate">
+            HLV phụ trách: {personName(x.c.main_coach_id) ?? "chưa phân"} · {enrolledIn(x.c.id)} học viên
+          </span>
+          <span className="meter" aria-label={`Đã học ${x.done}/${total} buổi`}>
+            <span className="bar">
+              <i style={{ width: `${total ? Math.round((x.done / total) * 100) : 0}%` }} />
+            </span>
+            <small className="num">
+              {x.done}/{total} buổi
+            </small>
+          </span>
+        </span>
+      </Link>
+    );
+  };
 
   // Tuần (lịch giờ, như trước).
   const slots = sp.san ? slotsAll.filter((s) => s.venue_id === sp.san) : slotsAll;
@@ -145,11 +207,11 @@ export default async function LichDayPage({
 
   return (
     <>
-      <PageHead icon="cal" color="cyan" title="Lịch dạy" sub="Toàn bộ buổi dạy của các coach">
+      <PageHead icon="cal" color="cyan" title="Lịch dạy" sub="Các khoá học và buổi dạy của trung tâm">
         {can(session, "lop-sua") && (
           // trên máy tính nút này có sẵn ở thanh trên cùng; điện thoại không có thanh đó
           <Link href={`${Z}/lich-day/tao`} className="btn primary only-m">
-            <Icon name="plus" /> Tạo lịch dạy
+            <Icon name="plus" /> Tạo khoá học
           </Link>
         )}
       </PageHead>
@@ -190,7 +252,7 @@ export default async function LichDayPage({
             <input type="hidden" name="xem" value={view} />
             {sp.coach && <input type="hidden" name="coach" value={sp.coach} />}
             {sp.tt && <input type="hidden" name="tt" value={sp.tt} />}
-            <input name="q" defaultValue={sp.q ?? ""} className="input !h-10" placeholder="Tìm theo tên lớp, sân, coach…" aria-label="Tìm buổi dạy" />
+            <input name="q" defaultValue={sp.q ?? ""} className="input !h-10" placeholder="Tìm theo tên khoá, sân, coach…" aria-label="Tìm buổi dạy" />
           </form>
           {coaches.length > 1 && (
             <form>
@@ -212,7 +274,7 @@ export default async function LichDayPage({
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {(
               [
-                [null, "Tất cả", groups.dang.length + groups.sap.length + groups.xong.length],
+                [null, "Tất cả khoá", groups.dang.length + groups.sap.length + groups.xong.length],
                 ["dang", "Đang diễn ra", groups.dang.length],
                 ["sap", "Sắp diễn ra", groups.sap.length],
                 ["xong", "Đã xong", groups.xong.length],
@@ -246,8 +308,8 @@ export default async function LichDayPage({
           {(
             [
               ["dang", "Đang diễn ra", "bg-[#1f7a4a]"],
-              ["sap", "Sắp diễn ra · 7 ngày tới", "bg-[#2563eb]"],
-              ["xong", "Đã xong · 7 ngày qua", "bg-[var(--color-faint)]"],
+              ["sap", "Sắp diễn ra", "bg-[#2563eb]"],
+              ["xong", "Đã xong", "bg-[var(--color-faint)]"],
             ] as const
           )
             .filter(([k]) => !tt || tt === k)
@@ -256,18 +318,20 @@ export default async function LichDayPage({
                 <summary className="mb-3 flex cursor-pointer list-none items-center gap-2 font-semibold">
                   <Icon name="chevron" size={14} className="transition-transform group-open:rotate-90" />
                   <i className={`size-2.5 rounded-full ${dot}`} />
-                  {label} ({groups[k].length})
+                  {label} ({groups[k].length} khoá)
                 </summary>
-                {groups[k].length === 0 ? <p className="sub pl-6">Không có buổi nào.</p> : <div className="grid gap-3 lg:grid-cols-2">{groups[k].map(card)}</div>}
+                {groups[k].length === 0 ? <p className="sub pl-6">Không có khoá học nào.</p> : <div className="grid gap-3 lg:grid-cols-2">{groups[k].map(courseCard)}</div>}
               </details>
             ))}
-          {!tt && later > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="sub">Còn {later} buổi sau 7 ngày tới.</span>
-              <Link href={href({ xem: "thang" })} className="btn">
-                Xem lịch tháng
-              </Link>
-            </div>
+          {!tt && trials.length > 0 && (
+            <details open className="group">
+              <summary className="mb-3 flex cursor-pointer list-none items-center gap-2 font-semibold">
+                <Icon name="chevron" size={14} className="transition-transform group-open:rotate-90" />
+                <i className="size-2.5 rounded-full bg-[#b6f03b]" />
+                Buổi học thử · 14 ngày tới ({trials.length})
+              </summary>
+              <div className="grid gap-3 lg:grid-cols-2">{trials.map(card)}</div>
+            </details>
           )}
         </div>
       )}
@@ -312,17 +376,6 @@ export default async function LichDayPage({
         </div>
       )}
 
-      <p className="mt-4 text-xs text-faint">
-        Giờ rảnh hằng tuần (học viên đặt lịch 1-1) khai ở{" "}
-        <Link href={`${Z}/lich-day/gio-ranh`} className="font-semibold text-navy">
-          Lịch rảnh 1-1
-        </Link>
-        {" · "}
-        <Link href={`${Z}/lich-day/diem-danh`} className="font-semibold text-navy">
-          Điểm danh
-        </Link>
-        .
-      </p>
     </>
   );
 }

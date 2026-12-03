@@ -22,7 +22,6 @@ export function CoachCard({ t }: { t: TeamProfile }) {
       {meta && <div className="text-[13px] text-muted">{meta}</div>}
       {t.tagline && <p className="mt-2 line-clamp-2 text-[13px] text-muted">{t.tagline}</p>}
       <div className="mt-auto flex flex-wrap justify-center gap-1.5 pt-3">
-        {t.dupr != null && <span className="pill n">DUPR {Number(t.dupr).toFixed(1)}</span>}
         <span className="pill lime">Xem hồ sơ</span>
       </div>
     </Link>

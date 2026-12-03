@@ -7,7 +7,7 @@ describe("menu", () => {
     expect(activeChild("/quan-ly")?.child.label).toBe("Hôm nay");
     expect(activeChild("/quan-ly/lich-day")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/lich-day/gio-ranh")?.child.label).toBe("Lịch dạy");
-    expect(activeChild("/quan-ly/lich-day/tao")?.child.label).toBe("Tạo lịch dạy");
+    expect(activeChild("/quan-ly/lich-day/tao")?.child.label).toBe("Tạo khoá học");
     expect(activeChild("/quan-ly/lich-day/123e4567-e89b-12d3-a456-426614174000")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/lich-day/diem-danh")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/cai-dat/mau-khoa")?.group.key).toBe("lop");

@@ -42,7 +42,6 @@ export default async function CoachPage({ params }: { params: Promise<{ slug: st
             <h2 className="text-[26px] leading-tight font-extrabold">{t.display_name}</h2>
             {meta && <div className="text-muted">{meta}</div>}
             {t.tagline && <p className="mt-1.5 text-[15px] text-muted">{t.tagline}</p>}
-            {t.dupr != null && <span className="pill n mt-2.5">DUPR {Number(t.dupr).toFixed(1)}</span>}
           </div>
         </div>
         {stats.length > 0 && (

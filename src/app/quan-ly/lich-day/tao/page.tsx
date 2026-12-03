@@ -7,10 +7,10 @@ import { readServicePrices, readTeachPrices } from "@/lib/teach-price";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { readRules } from "@/lib/venue-price";
 
-export const metadata = { title: "Tạo lịch dạy" };
+export const metadata = { title: "Tạo khoá học" };
 
 /**
- * Tạo lịch dạy: lớp tạo sau khi đã chốt với học viên và thống nhất lịch sân — học phí theo Chi phí đào tạo, ưu đãi,
+ * Tạo khoá học: lớp tạo sau khi đã chốt với học viên và thống nhất lịch sân — học phí theo Chi phí đào tạo, ưu đãi,
  * tiền sân, coach và từng buổi học; các buổi vào Lịch dạy.
  */
 export default async function TaoLichDayPage() {
@@ -28,7 +28,7 @@ export default async function TaoLichDayPage() {
   }
   return (
     <>
-      <PageHead icon="plus" color="cyan" title="Tạo lịch dạy" sub="Sau khi đã chốt học viên và lịch sân: chọn khoá học, hình thức, thời lượng — học phí tự tính theo Chi phí đào tạo">
+      <PageHead icon="plus" color="cyan" title="Tạo khoá học" sub="Sau khi đã chốt học viên và lịch sân: chọn khoá học, hình thức, thời lượng — học phí tự tính theo Chi phí đào tạo">
         <Link href={`${Z}/lich-day`} className="btn">
           <Icon name="cal" /> Xem Lịch dạy
         </Link>

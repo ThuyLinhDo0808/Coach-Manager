@@ -155,31 +155,9 @@ export function Feedback({ center }: { center: PortalCenter }) {
 
 export function Skills({ center }: { center: PortalCenter }) {
   const rows = skillProgress(center.feedback);
-  const { dupr_start: start, dupr_current: cur } = center.student;
   const hasScores = rows.some((r) => r.latest != null);
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[1fr_1.4fr]">
-      <section className="card">
-        <h2 className="h2">DUPR</h2>
-        {cur != null || start != null ? (
-          <div className="flex items-end gap-3">
-            <div>
-              <div className="text-[13px] text-muted">Lúc vào học</div>
-              <div className="num text-[22px] font-bold">{start ?? "—"}</div>
-            </div>
-            <Icon name="right" size={18} className="mb-2 text-faint" />
-            <div>
-              <div className="text-[13px] text-muted">Hiện tại</div>
-              <div className="num text-[28px] font-extrabold">{cur ?? "—"}</div>
-            </div>
-            {start != null && cur != null && cur !== start && (
-              <span className={`pill ${cur > start ? "good" : "n"} mb-2`}>{cur > start ? "+" : ""}{Math.round((cur - start) * 100) / 100}</span>
-            )}
-          </div>
-        ) : (
-          <p className="text-muted">Chưa có DUPR. Điểm DUPR trên NexusZone sẽ tự cập nhật về đây.</p>
-        )}
-      </section>
+    <div className="grid items-start gap-4">
       <section className="card">
         <h2 className="h2">Kỹ năng theo nhận xét của coach</h2>
         {!hasScores ? (

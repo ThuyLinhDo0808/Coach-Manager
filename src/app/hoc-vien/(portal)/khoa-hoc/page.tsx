@@ -109,7 +109,6 @@ export default async function StudentCourses({ searchParams }: { searchParams: P
                       })}
                     </ol>
                   )}
-                  {p.final_dupr != null && <p className="sub mt-3">DUPR khi hoàn thành: <b className="text-ink">{p.final_dupr}</b></p>}
                 </article>
               );
             })}
@@ -179,7 +178,7 @@ export default async function StudentCourses({ searchParams }: { searchParams: P
                 <span className="kicker">Chứng nhận hoàn thành</span>
                 <b className="mt-2 block text-[18px] font-semibold">{c.class_title}</b>
                 <span className="mt-1 block text-[13px] opacity-75">
-                  {[c.graduated_at ? dmy(vnDate(c.graduated_at), true) : null, c.sessions_total ? `${c.sessions_total} buổi` : null, c.final_dupr != null ? `DUPR ${c.final_dupr}` : null].filter(Boolean).join(" · ")}
+                  {[c.graduated_at ? dmy(vnDate(c.graduated_at), true) : null, c.sessions_total ? `${c.sessions_total} buổi` : null].filter(Boolean).join(" · ")}
                 </span>
                 <Link href={`/hoc-vien/khoa-hoc/chung-nhan/${c.enrollment_id}`} className="btn lime mt-4 w-fit">
                   <Icon name="file" size={15} /> Xem & tải về

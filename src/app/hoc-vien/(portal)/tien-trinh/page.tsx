@@ -7,7 +7,7 @@ import { WeekGoal } from "../../_ui/week-goal";
 
 export const metadata = { title: "Tiến trình" };
 
-/** Tiến trình (mẫu Tutelo "Progress"): giờ học, chuỗi tuần, biểu đồ 12 tuần, mục tiêu tuần, DUPR + kỹ năng, nhận xét. */
+/** Tiến trình (mẫu Tutelo "Progress"): giờ học, chuỗi tuần, biểu đồ 12 tuần, mục tiêu tuần, kỹ năng, nhận xét. */
 export default async function StudentProgress() {
   const { center } = await portalContext();
   if (!center) return null;
@@ -21,7 +21,6 @@ export default async function StudentProgress() {
   });
   const max = Math.max(60, ...weeks.map((w) => w.minutes));
   const streak = prog ? streakWeeks(prog.weeks, today) : 0;
-  const { dupr_start: start, dupr_current: cur } = center.student;
   const avg = weeks.reduce((n, w) => n + w.minutes, 0) / 12;
 
   return (
@@ -43,11 +42,6 @@ export default async function StudentProgress() {
               <span className="l">Trung bình</span>
               <b>{hm(Math.round(avg))}</b>
               <span className="s">mỗi tuần (12 tuần)</span>
-            </a>
-            <a>
-              <span className="l">DUPR</span>
-              <b>{cur ?? "—"}</b>
-              <span className="s">{start != null && cur != null && cur !== start ? `${cur > start ? "+" : ""}${Math.round((cur - start) * 100) / 100} từ lúc vào học` : "hiện tại"}</span>
             </a>
           </div>
         </section>

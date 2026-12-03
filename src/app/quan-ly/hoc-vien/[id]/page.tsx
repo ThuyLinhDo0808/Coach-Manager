@@ -242,7 +242,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
             <RefundCard enrollmentId={current.id} classTitle={classOf(current.class_id)?.title ?? "Lớp"} quote={refund} afterSessions={rules.refund_after_sessions} pct={rules.refund_pct} />
           )}
 
-          <NzLinkCard studentId={st.id} linkedAt={st.nz_linked_at ?? null} dupr={st.nz_dupr ?? null} duprAt={st.nz_dupr_at ?? null} canEdit={canEdit} />
+          <NzLinkCard studentId={st.id} linkedAt={st.nz_linked_at ?? null} canEdit={canEdit} />
 
           {canEdit && (
           <section className="card" id="sua">
@@ -250,6 +250,9 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
               <summary className="h2 mb-0 cursor-pointer">Thông tin học viên <span className="text-[13px] font-medium text-navy">Sửa</span></summary>
               <ActionForm action={updateStudent} className="mt-3 grid gap-3">
                 <input type="hidden" name="id" value={id} />
+                {/* DUPR đã bỏ khỏi giao diện (03/12/2026): giữ nguyên giá trị cũ khi lưu. */}
+                <input type="hidden" name="dupr_id" value={st.dupr_id ?? ""} />
+                <input type="hidden" name="dupr_id_old" value={st.dupr_id ?? ""} />
                 <div className="field"><label htmlFor="e_name">Họ tên</label><input id="e_name" name="full_name" required className="input" defaultValue={st.full_name} /></div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="field"><label htmlFor="e_phone">Số điện thoại</label><input id="e_phone" name="phone" type="tel" className="input" defaultValue={st.phone ?? ""} /></div>
@@ -267,12 +270,6 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                     <select id="e_status" name="status" className="input" defaultValue={st.status}>
                       {STUDENT_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                     </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="e_dupr_id">DUPR ID</label>
-                    <input id="e_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" defaultValue={st.dupr_id ?? ""} />
-                    <input type="hidden" name="dupr_id_old" value={st.dupr_id ?? ""} />
-                    <span className="text-[12px] text-faint">Có ID thì điểm DUPR tự cập nhật, không cần gõ điểm.</span>
                   </div>
                 </div>
                 <div className="field"><label htmlFor="e_note">Ghi chú</label><textarea id="e_note" name="note" className="input" maxLength={1000} defaultValue={st.note ?? ""} /></div>

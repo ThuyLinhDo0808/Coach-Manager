@@ -32,7 +32,7 @@ export default async function XepHangPage({ searchParams }: { searchParams: Prom
           </Link>
         )}
       </div>
-      <section className="card">
+      <section className="card !p-0">
         <RankCards {...ranks} />
       </section>
     </>

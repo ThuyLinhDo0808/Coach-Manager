@@ -10,7 +10,7 @@ import { peopleOf, teachingFor } from "@/lib/teaching-data";
 export const metadata = { title: "Lớp" };
 
 /**
- * Lịch › Danh sách lớp: quản lý và thống kê từng lớp của từng coach (tạo lịch dạy nằm ở Lịch › Tạo lịch dạy).
+ * Lịch › Danh sách lớp: quản lý và thống kê từng lớp của từng coach (tạo khoá học nằm ở Lịch › Tạo khoá học).
  * Trên cùng: bảng theo coach (lớp, buổi đã dạy / tổng, học viên đang học, tỉ lệ có mặt); dưới: thẻ từng lớp có số liệu.
  */
 export default async function KhoaHocLopPage({ searchParams }: { searchParams: Promise<{ tt?: string; them?: string; coach?: string }> }) {
@@ -73,7 +73,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
         <div className="card text-muted">
           Chưa có lớp nào ở mục này. Mở lớp mới ở{" "}
           <Link href={`${Z}/lich-day/tao`} className="font-semibold text-navy">
-            Lịch › Tạo lịch dạy
+            Lịch › Tạo khoá học
           </Link>
           .
         </div>

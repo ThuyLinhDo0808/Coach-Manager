@@ -67,7 +67,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                   <span className="sub block truncate">{t.title ?? "Coach"}</span>
                 </Link>
                 <span className="hide-m truncate text-[13.5px] text-muted">{t.stat_years ? `${t.stat_years} năm kinh nghiệm` : t.area || "—"}</span>
-                <span className="hide-m num text-right text-[13.5px]">{t.dupr ? `DUPR ${t.dupr}` : ""}</span>
+                <span className="hide-m" />
                 <details className="kmenu">
                   <summary className="kebab" aria-label={`Tuỳ chọn cho ${t.display_name}`}>
                     <Icon name="more" size={18} />
@@ -109,7 +109,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                 <div className="flex flex-col items-center rounded-[22px] bg-[var(--color-soft)] p-5 text-center">
                   <Avatar name={coach.display_name} url={coach.avatar_url} size={72} />
                   <b className="mt-3 font-semibold">{coach.display_name}</b>
-                  <span className="sub mt-1">{[coach.stat_years ? `${coach.stat_years} năm kinh nghiệm` : null, coach.dupr ? `DUPR ${coach.dupr}` : null].filter(Boolean).join(" · ") || coach.title || "Coach"}</span>
+                  <span className="sub mt-1">{[coach.stat_years ? `${coach.stat_years} năm kinh nghiệm` : null].filter(Boolean).join(" · ") || coach.title || "Coach"}</span>
                   {coach.tagline && <span className="sub mt-1 line-clamp-2">{coach.tagline}</span>}
                   <Link href={`/hoc-vien/giang-vien/${coach.slug}#dat-lich`} className="btn primary mt-4">
                     Đặt lịch

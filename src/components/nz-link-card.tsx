@@ -4,8 +4,8 @@ import { useActionState } from "react";
 import { clearNzLink, createNzLinkCode } from "@/app/quan-ly/_actions/teaching";
 import { CopyButton } from "@/components/copy-button";
 
-/** Thẻ "Tài khoản NexusZone" ở trang học viên: tạo mã liên kết, xem trạng thái, DUPR lấy từ Play. */
-export function NzLinkCard({ studentId, linkedAt, dupr, duprAt, canEdit }: { studentId: string; linkedAt: string | null; dupr: number | null; duprAt: string | null; canEdit: boolean }) {
+/** Thẻ "Tài khoản NexusZone" ở trang học viên: tạo mã liên kết, xem trạng thái. */
+export function NzLinkCard({ studentId, linkedAt, canEdit }: { studentId: string; linkedAt: string | null; canEdit: boolean }) {
   const [state, action, pending] = useActionState(createNzLinkCode, null);
   const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
   return (
@@ -17,10 +17,6 @@ export function NzLinkCard({ studentId, linkedAt, dupr, duprAt, canEdit }: { stu
       {linkedAt ? (
         <div className="grid gap-1 text-[13px]">
           <div>Liên kết từ {day(linkedAt)}. Học viên xem lịch học và số buổi còn lại ngay trong NexusZone Play.</div>
-          <div>
-            DUPR trên NexusZone: <b>{dupr != null ? Number(dupr).toFixed(2) : "chưa có"}</b>
-            {duprAt && <span className="text-faint"> · cập nhật {day(duprAt)}</span>}
-          </div>
           {canEdit && (
             <form action={clearNzLink} className="mt-1.5">
               <input type="hidden" name="student_id" value={studentId} />
@@ -30,7 +26,7 @@ export function NzLinkCard({ studentId, linkedAt, dupr, duprAt, canEdit }: { stu
         </div>
       ) : (
         <div className="grid gap-2 text-[13px]">
-          <p className="text-muted">Học viên dùng NexusZone Play thì liên kết để xem lịch học, số buổi còn lại trong Play; DUPR của học viên tự cập nhật về đây.</p>
+          <p className="text-muted">Học viên dùng NexusZone Play thì liên kết để xem lịch học, số buổi còn lại trong Play.</p>
           {canEdit && !state?.code && (
             <form action={action}>
               <input type="hidden" name="student_id" value={studentId} />
