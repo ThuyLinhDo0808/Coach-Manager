@@ -1,54 +1,79 @@
-// Giá dạy (Cài đặt → Giá dạy): học phí mỗi buổi cho mỗi học viên theo Khoá học × Hình thức học × Thời lượng buổi.
-// Lưu trong coaches.settings.teach_prices. Form Tạo lịch dạy đọc bảng này để tự điền học phí.
+// Chi phí đào tạo (Cài đặt → Chi phí đào tạo): học phí 1 giờ / học viên theo nhóm khoá học × hình thức lớp, các mục đã gồm,
+// và chi phí dịch vụ báo giá thêm. Lưu trong coaches.settings.teach_prices / service_prices. Tạo lịch dạy đọc để tự điền học phí.
 import { courtCost, type PriceRule } from "./venue-price";
 
+/** Các mục có thể đã gồm trong học phí, hoặc báo giá thêm (Chi phí dịch vụ). */
+export const SERVICES = [
+  { key: "ball", label: "Bóng" },
+  { key: "water", label: "Nước" },
+  { key: "court", label: "Tiền sân" },
+  { key: "picker", label: "Nhặt bóng" },
+  { key: "assistant", label: "Trợ giảng" },
+] as const;
+export type ServiceKey = (typeof SERVICES)[number]["key"];
+const SERVICE_KEYS = SERVICES.map((x) => x.key) as readonly string[];
+export const serviceLabel = (k: string) => SERVICES.find((x) => x.key === k)?.label ?? k;
+
+/**
+ * Một mức chi phí đào tạo (Cài đặt › Chi phí đào tạo, 03/12/2026): áp cho nhiều khoá học cùng lúc (ví dụ Cơ bản + Sửa lỗi
+ * cùng giá), theo hình thức lớp. Giá là học phí 1 giờ dạy cho 1 học viên; thời lượng mỗi buổi chọn khi tạo lịch dạy.
+ */
 export type TeachPrice = {
-  program: string;
+  programs: string[];
   format: string;
-  minutes: number;
-  /** Học phí 1 buổi cho 1 học viên (đồng). */
+  /** Học phí 1 giờ cho 1 học viên (đồng). */
   price: number;
-  /** Giá đã gồm tiền sân (mặc định với lớp ghép): học viên không phải trả thêm tiền sân. */
-  court_included: boolean;
+  /** Đã gồm trong học phí: bóng, nước, tiền sân, nhặt bóng, trợ giảng. */
+  includes: ServiceKey[];
 };
+
+/** Chi phí dịch vụ (báo giá thêm khi khoá học không gồm mà học viên muốn dùng): đồng / buổi / học viên. Tiền sân trống = theo bảng giá sân. */
+export type ServicePrices = Record<ServiceKey, number | null>;
 
 export const DURATIONS = [60, 90, 120, 150, 180];
 export const durationLabel = (m: number) => (m % 60 === 0 ? `${m / 60} giờ` : `${Math.floor(m / 60)} giờ ${m % 60} phút`);
 
-/** Đọc giá trị lưu trong database (bỏ dòng hỏng). */
+/** Đọc giá trị lưu trong database (bỏ dòng hỏng). Nhận cả dạng cũ (1 khoá, giá theo buổi + phút, court_included). */
 export function readTeachPrices(raw: unknown): TeachPrice[] {
   if (!Array.isArray(raw)) return [];
-  return raw
-    .filter(
-      (r): r is TeachPrice =>
-        r &&
-        typeof r.program === "string" &&
-        typeof r.format === "string" &&
-        Number.isInteger(r.minutes) &&
-        r.minutes >= 15 &&
-        r.minutes <= 600 &&
-        Number.isInteger(r.price) &&
-        r.price >= 0,
-    )
-    .map((r) => ({ program: r.program, format: r.format, minutes: r.minutes, price: r.price, court_included: r.court_included === true }));
+  const out: TeachPrice[] = [];
+  for (const r of raw as Record<string, unknown>[]) {
+    if (!r || typeof r.format !== "string" || !Number.isInteger(r.price) || (r.price as number) < 0) continue;
+    if (Array.isArray(r.programs)) {
+      const programs = (r.programs as unknown[]).filter((x): x is string => typeof x === "string" && x.length > 0);
+      const includes = (Array.isArray(r.includes) ? r.includes : []).filter((x): x is ServiceKey => typeof x === "string" && SERVICE_KEYS.includes(x));
+      if (programs.length) out.push({ programs, format: r.format, price: r.price as number, includes });
+    } else if (typeof r.program === "string") {
+      const minutes = Number.isInteger(r.minutes) && (r.minutes as number) > 0 ? (r.minutes as number) : 60;
+      out.push({ programs: [r.program], format: r.format, price: Math.round(((r.price as number) * 60) / minutes), includes: r.court_included === true ? ["court"] : [] });
+    }
+  }
+  return out;
 }
 
-export const priceKey = (p: { program: string; format: string; minutes: number }) => `${p.program}|${p.format}|${p.minutes}`;
-
-export function findTeachPrice(list: TeachPrice[], program: string, format: string, minutes: number): TeachPrice | null {
-  return list.find((p) => p.program === program && p.format === format && p.minutes === minutes) ?? null;
+export function readServicePrices(raw: unknown): ServicePrices {
+  const r = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return Object.fromEntries(SERVICES.map((x) => [x.key, Number.isInteger(r[x.key]) && (r[x.key] as number) >= 0 ? (r[x.key] as number) : null])) as ServicePrices;
 }
 
-/** Lỗi của bảng giá (null nếu hợp lệ). */
+export function findTeachPrice(list: TeachPrice[], program: string, format: string): TeachPrice | null {
+  return list.find((p) => p.format === format && p.programs.includes(program)) ?? null;
+}
+
+/** Học phí 1 buổi cho 1 học viên = học phí 1 giờ × thời lượng buổi. */
+export const sessionPrice = (perHour: number, minutes: number) => Math.round((perHour * minutes) / 60);
+
+/** Lỗi của bảng chi phí (null nếu hợp lệ). */
 export function teachPricesError(list: TeachPrice[]): string | null {
   const seen = new Set<string>();
   for (const p of list) {
-    if (!p.program || !p.format) return "Mỗi dòng cần chọn khoá học và hình thức học.";
-    if (!Number.isInteger(p.minutes) || p.minutes < 15 || p.minutes > 600) return "Thời lượng mỗi buổi từ 15 đến 600 phút.";
-    if (!Number.isInteger(p.price) || p.price <= 0) return "Nhập học phí mỗi buổi cho từng dòng.";
-    const k = priceKey(p);
-    if (seen.has(k)) return `Trùng dòng ${p.program} · ${p.format} · ${p.minutes} phút.`;
-    seen.add(k);
+    if (!p.programs.length || !p.format) return "Mỗi dòng cần chọn ít nhất một khoá học và hình thức lớp.";
+    if (!Number.isInteger(p.price) || p.price <= 0) return "Nhập học phí 1 giờ cho từng dòng.";
+    for (const pr of p.programs) {
+      const k = `${pr}|${p.format}`;
+      if (seen.has(k)) return `${pr} · ${p.format} đang có ở hai dòng — mỗi khoá học và hình thức chỉ một mức giá.`;
+      seen.add(k);
+    }
   }
   return null;
 }

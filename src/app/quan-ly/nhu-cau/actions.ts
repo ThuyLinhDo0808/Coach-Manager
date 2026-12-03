@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
 import { requirePerm } from "@/lib/auth";
-import { fieldErrors, leadSchema } from "@/lib/lead-schema";
+import { fieldErrors, leadSchema, type LeadInput } from "@/lib/lead-schema";
+import { zoneBase } from "@/lib/zone";
 import { serverClient } from "@/lib/supabase/server";
 import { LEAD_ORIGINS, LEAD_STATUSES, type LeadNoteKind, type LeadStatus } from "@/lib/types";
 
@@ -124,6 +125,60 @@ export async function createLead(_prev: CreateState, form: FormData): Promise<Cr
   }
   revalidateZones();
   redirect(`${PATH}?id=${data.id}`);
+}
+
+/**
+ * Người trực hotline / sale nhập nhu cầu bằng đúng form chuẩn 3 bước (như form công khai): hỏi học viên từng mục.
+ * Trả lỗi theo ô; lưu xong mở chi tiết nhu cầu.
+ */
+export async function createLeadFull(input: LeadInput, origin: string): Promise<{ ok: false; message: string; errors?: Record<string, string> }> {
+  const session = await requirePerm("tuyen-sinh");
+  const parsed = leadSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Một vài ô chưa đúng, bạn xem lại nhé.", errors: fieldErrors(parsed.error) };
+  if (!LEAD_ORIGINS.some((o) => o.value === origin)) return { ok: false, message: "Chọn nguồn nhu cầu." };
+  const d = parsed.data;
+  const supabase = await serverClient();
+  let courseId = d.course_id;
+  if (courseId) {
+    const { data: c } = await supabase.from("courses").select("id").eq("id", courseId).eq("coach_id", session.coach.id).maybeSingle();
+    if (!c) courseId = null;
+  }
+  const { data, error } = await supabase
+    .from("leads")
+    .insert({
+      coach_id: session.coach.id,
+      full_name: d.full_name,
+      gender: d.gender,
+      birth_year: d.birth_year,
+      phone: d.phone,
+      for_whom: d.for_whom,
+      played_sports: d.played_sports,
+      sports: d.sports,
+      pickleball_duration: d.pickleball_duration || null,
+      dupr: d.dupr || null,
+      ...(d.dupr_id ? { dupr_id: d.dupr_id } : {}),
+      self_level: d.self_level || null,
+      course_id: courseId,
+      interests: d.interests,
+      goal: d.goal || null,
+      formats: d.formats,
+      styles: d.styles,
+      area: d.area || null,
+      availability: d.availability,
+      budget: d.budget || null,
+      source: d.source || null,
+      note: d.note || null,
+      origin,
+      assigned_to: session.roles.includes("sale") && !session.roles.includes("chu") ? session.userId : null,
+    })
+    .select("id")
+    .single();
+  if (error) {
+    console.error("createLeadFull", error);
+    return { ok: false, message: "Chưa lưu được, bạn thử lại nhé." };
+  }
+  revalidateZones();
+  redirect(`${await zoneBase()}/nhu-cau?id=${data.id}`);
 }
 
 /** Quản lý đào tạo xác nhận đã nhận báo chốt / đã xếp lớp. */

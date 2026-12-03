@@ -1,15 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
-import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
-import { ClassFormatsForm } from "@/components/class-formats-form";
-import { readClassFormats } from "@/lib/class-formats";
-import { readTeachPrices } from "@/lib/teach-price";
-import { CLASS_STATUSES, FORMATS, type ClassStatus } from "@/lib/teaching";
-import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
+import { CLASS_STATUSES, type ClassStatus } from "@/lib/teaching";
+import { peopleOf, teachingFor } from "@/lib/teaching-data";
 
 export const metadata = { title: "Lớp" };
 
@@ -25,25 +21,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
   const t = await teachingFor(session);
   const [classes, venues, courses, enrollments, members, attendance] = await Promise.all([t.classes(), t.venues(), t.courses(), t.enrollments(), t.members(), t.attendanceAll()]);
   const people = peopleOf(members);
-  const settings = (session.coach.settings ?? {}) as { class_formats?: unknown; teach_prices?: unknown };
-  const prices = readTeachPrices(settings.teach_prices);
-  const k = (n: number) => `${new Intl.NumberFormat("vi-VN").format(Math.round(n / 1000))}k`;
-  const formatStats = Object.fromEntries(
-    FORMATS.map((f) => {
-      const ps = prices.filter((p) => p.format === f.value).map((p) => p.price);
-      const lo = Math.min(...ps);
-      const hi = Math.max(...ps);
-      return [
-        f.value,
-        {
-          open: classes.filter((c) => c.format === f.value && (c.status === "dang-dien-ra" || c.status === "sap-dien-ra")).length,
-          price: ps.length ? (lo === hi ? k(lo) : `${k(lo)}–${k(hi)}`) : null,
-        },
-      ];
-    }),
-  );
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
-  const coaches = withRole(people, "coach", "chu").filter((p) => classes.some((c) => c.main_coach_id === p.id));
   const byCoach = sp.coach ? classes.filter((c) => c.main_coach_id === sp.coach) : classes;
   const tab = (CLASS_STATUSES.some((s) => s.value === sp.tt) ? sp.tt : "dang-dien-ra") as ClassStatus | "tuyen";
   const isRecruitTab = sp.tt === "tuyen";
@@ -77,76 +55,11 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
       rate: marked ? Math.round((present / marked) * 100) : null,
     };
   };
-  const coachRows = coaches.map((p) => {
-    const mine = classes.filter((c) => c.main_coach_id === p.id && c.status !== "huy");
-    return { p, active: mine.filter((c) => c.status === "dang-dien-ra").length, all: mine.length, ...statsOf(mine.map((c) => c.id)) };
-  });
 
   return (
     <>
-      <PageHead icon="book" color="indigo" title="Lớp" sub={`Hình thức lớp 1:1 – 1:4 · ${count("dang-dien-ra")} lớp đang diễn ra · ${count("sap-dien-ra")} sắp diễn ra`} />
-      <ClassFormatsForm formats={readClassFormats(settings.class_formats)} stats={formatStats} canEdit={session.perms.includes("goi-buoi")} />
+      <PageHead icon="book" color="indigo" title="Danh sách lớp" sub={`${count("dang-dien-ra")} lớp đang diễn ra · ${count("sap-dien-ra")} sắp diễn ra`} />
 
-      {coachRows.length > 0 && (
-        <section className="card mb-5 !p-0">
-          <div className="h2 !mb-0 p-[22px] pb-3">
-            <span>
-              Theo coach
-              <span className="sub mt-0.5 block font-normal">Bấm một coach để xem lớp của coach đó</span>
-            </span>
-            {sp.coach && (
-              <Link href={q({ coach: undefined })} className="btn sm">
-                Mọi coach
-              </Link>
-            )}
-          </div>
-          <table className="tbl hide-m">
-            <thead>
-              <tr>
-                <th className="!pl-[22px]">Coach</th>
-                <th className="text-right">Lớp đang dạy</th>
-                <th className="text-right">Buổi đã dạy</th>
-                <th className="text-right">Học viên đang học</th>
-                <th className="!pr-[22px] text-right">Tỉ lệ có mặt</th>
-              </tr>
-            </thead>
-            <tbody>
-              {coachRows.map((r) => (
-                <tr key={r.p.id} className={sp.coach === r.p.id ? "[&>td]:!bg-[var(--color-soft)]" : ""}>
-                  <td className="!pl-[22px]">
-                    <Link href={q({ coach: r.p.id })} className="flex items-center gap-3">
-                      <Avatar name={r.p.name} size={32} soft />
-                      <b className="font-medium">{r.p.name}</b>
-                    </Link>
-                  </td>
-                  <td className="num text-right">
-                    {r.active} <span className="sub">/ {r.all}</span>
-                  </td>
-                  <td className="num text-right">
-                    {r.done} <span className="sub">/ {r.total}</span>
-                  </td>
-                  <td className="num text-right">{r.students}</td>
-                  <td className="num !pr-[22px] text-right">{r.rate == null ? <span className="text-faint">—</span> : `${r.rate}%`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="only-m px-4 pb-3">
-            {coachRows.map((r) => (
-              <Link key={r.p.id} href={q({ coach: r.p.id })} className="divide-row flex items-center gap-3 py-3 first:border-t-0">
-                <Avatar name={r.p.name} size={34} soft />
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate font-medium">{r.p.name}</b>
-                  <span className="sub block">
-                    {r.active} lớp · {r.done}/{r.total} buổi · {r.students} học viên
-                  </span>
-                </span>
-                <span className="num">{r.rate == null ? "—" : `${r.rate}%`}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       <div className="seg mb-3.5">
         {tabs.map(([v, l, n]) => (

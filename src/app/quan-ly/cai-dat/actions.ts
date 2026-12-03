@@ -16,7 +16,7 @@ import {
   venueSchema,
 } from "@/lib/settings-schema";
 import type { FormState } from "@/lib/settings-types";
-import { readTeachPrices, teachPricesError } from "@/lib/teach-price";
+import { readServicePrices, readTeachPrices, teachPricesError } from "@/lib/teach-price";
 import { readClassFormats } from "@/lib/class-formats";
 import { FORMATS, PROGRAMS } from "@/lib/teaching";
 import { uniqueSlug } from "@/lib/slug";
@@ -178,14 +178,16 @@ export async function saveRules(_prev: FormState, payload: unknown): Promise<For
   return SAVED;
 }
 
-// ---------------------------------------------------------------- giá dạy
+// ---------------------------------------------------------------- chi phí đào tạo
 export async function saveTeachPrices(_prev: FormState, payload: unknown): Promise<FormState> {
   const session = await requireOwner();
-  const list = readTeachPrices(payload).filter((p) => (PROGRAMS as readonly string[]).includes(p.program) && FORMATS.some((f) => f.value === p.format));
-  if (!Array.isArray(payload) || list.length !== payload.length) return { ok: false, message: "Một vài dòng chưa đúng, bạn xem lại nhé." };
+  const p = (payload && typeof payload === "object" ? payload : {}) as { prices?: unknown; services?: unknown };
+  const raw = Array.isArray(p.prices) ? p.prices : [];
+  const list = readTeachPrices(raw).map((x) => ({ ...x, programs: x.programs.filter((pr) => (PROGRAMS as readonly string[]).includes(pr)) }));
+  if (list.length !== raw.length || list.some((x) => !FORMATS.some((f) => f.value === x.format))) return { ok: false, message: "Một vài dòng chưa đúng, bạn xem lại nhé." };
   const err = teachPricesError(list);
   if (err) return { ok: false, message: err };
-  if (!(await saveSettings(session.coach.id, { teach_prices: list.slice(0, 300) }))) return failed("saveTeachPrices", null);
+  if (!(await saveSettings(session.coach.id, { teach_prices: list.slice(0, 100), service_prices: readServicePrices(p.services) }))) return failed("saveTeachPrices", null);
   revalidatePath("/", "layout");
   return SAVED;
 }

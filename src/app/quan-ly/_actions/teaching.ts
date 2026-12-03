@@ -107,6 +107,15 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       free_sessions: free,
       include_court: includeCourt,
       court_fee: includeCourt ? int(f, "court_fee") : null,
+      ...(() => {
+        let svc: string[] = [];
+        try {
+          svc = (JSON.parse(str(f, "services", 200) || "[]") as unknown[]).filter((x): x is string => typeof x === "string" && ["ball", "water", "picker", "assistant"].includes(x));
+        } catch {
+          svc = [];
+        }
+        return svc.length ? { services: svc, service_fee: int(f, "service_fee") } : {};
+      })(),
       center_pays_court: includeCourt,
       is_recruiting: false,
     };
@@ -144,6 +153,7 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
     console.error("createClass", error);
     if (/price_per_session|paid_sessions|free_sessions|include_court|is_free/.test(error.message ?? ""))
       return { message: "Database chưa có cột học phí của lớp — cần chạy migration 20261218000000_class_pricing.sql." };
+    if (/services|service_fee/.test(error.message ?? "")) return { message: "Cần chạy migration 20261221000000_training_costs.sql trên database." };
     return { message: "Chưa tạo được lớp, bạn thử lại nhé." };
   }
 

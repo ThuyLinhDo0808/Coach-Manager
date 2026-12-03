@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { courtShare, readTeachPrices, teachPricesError, tuition } from "./teach-price";
+import { courtShare, findTeachPrice, readServicePrices, readTeachPrices, sessionPrice, teachPricesError, tuition } from "./teach-price";
 
 describe("giá dạy", () => {
   it("tính học phí, giảm %, tặng buổi", () => {
@@ -13,10 +13,20 @@ describe("giá dạy", () => {
     expect(courtShare(rules, [{ date: "2026-12-02", start: "18:00", end: "19:30" }, { date: "2026-12-03", start: "18:00", end: "19:30" }], 2)).toBe(300_000);
     expect(courtShare([], [{ date: "2026-12-02", start: "18:00", end: "19:30" }], 1)).toBeNull();
   });
-  it("đọc và kiểm tra bảng giá", () => {
-    const list = readTeachPrices([{ program: "Cơ bản", format: "1:1", minutes: 90, price: 500000 }, { bad: 1 }]);
-    expect(list).toEqual([{ program: "Cơ bản", format: "1:1", minutes: 90, price: 500000, court_included: false }]);
-    expect(teachPricesError([...list, ...list])).toMatch(/Trùng/);
+  it("đọc bảng chi phí (cả dạng cũ) và kiểm tra trùng", () => {
+    const list = readTeachPrices([
+      { programs: ["Cơ bản", "Sửa lỗi"], format: "1:1", price: 300000, includes: ["ball", "xyz"] },
+      { program: "Nâng cao", format: "1:2", minutes: 90, price: 600000, court_included: true },
+      { bad: 1 },
+    ]);
+    expect(list).toEqual([
+      { programs: ["Cơ bản", "Sửa lỗi"], format: "1:1", price: 300000, includes: ["ball"] },
+      { programs: ["Nâng cao"], format: "1:2", price: 400000, includes: ["court"] },
+    ]);
+    expect(findTeachPrice(list, "Sửa lỗi", "1:1")?.price).toBe(300000);
+    expect(sessionPrice(300000, 90)).toBe(450000);
     expect(teachPricesError(list)).toBeNull();
+    expect(teachPricesError([...list, { programs: ["Cơ bản"], format: "1:1", price: 1, includes: [] }])).toMatch(/hai dòng/);
+    expect(readServicePrices({ ball: 20000, court: "x" })).toMatchObject({ ball: 20000, court: null, water: null });
   });
 });

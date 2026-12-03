@@ -658,6 +658,16 @@ body {
   .sheet { width: min(920px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin: auto; border: 0; border-radius: 22px; background: var(--color-card); color: var(--color-ink); padding: 22px; box-shadow: 0 24px 64px rgba(11, 31, 63, 0.25); overflow-y: auto; }
   .sheet::backdrop { background: rgba(11, 31, 63, 0.35); }
   @media (max-width: 767px) { .sheet { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); padding: 16px; border-radius: 18px; } }
+  /* Bảng nhu cầu (Tuyển sinh): cột là thẻ trắng, đầu cột có chấm màu trạng thái + số lượng. */
+  .lcol { border-radius: 18px; background: var(--color-card); box-shadow: var(--ring); padding: 10px; }
+  .lcol header { display: flex; align-items: center; gap: 8px; padding: 4px 4px 10px; }
+  .lcol header i { width: 8px; height: 8px; border-radius: 999px; flex: none; }
+  .lcol header b { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lcol header span { min-width: 24px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--color-soft); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; color: var(--color-muted); }
+  .lcol summary { list-style: none; cursor: pointer; }
+  .lcol summary::-webkit-details-marker { display: none; }
+  details.lcol:not([open]) header { padding-bottom: 4px; }
+  .lempty { border: 1.5px dashed var(--color-line); border-radius: 14px; padding: 14px; text-align: center; font-size: 13px; color: var(--color-faint); }
   .calpick { border-radius: 14px; background: var(--color-card); box-shadow: var(--ring); padding: 12px; }
   .calpick button { height: 34px; border: 0; border-radius: 9px; background: transparent; color: var(--color-ink); font: inherit; font-size: 13px; cursor: pointer; font-variant-numeric: tabular-nums; }
   .calpick button:hover { background: var(--color-hover); }
