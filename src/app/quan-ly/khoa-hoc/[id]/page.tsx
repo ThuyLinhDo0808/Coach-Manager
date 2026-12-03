@@ -120,7 +120,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
         icon="book"
         color="indigo"
         title={cls.title}
-        sub={[course?.title, coach ? `Coach ${coach}` : null, venue?.name, cls.schedule_text].filter(Boolean).join(" · ")}
+        sub={[course?.title, coach ? `Coach ${coach}` : null, venue?.name, cls.schedule_text, cls.is_recruiting && ["sap-dien-ra", "dang-dien-ra"].includes(cls.status) ? "Đang tuyển sinh trên Academy" : null].filter(Boolean).join(" · ")}
       >
         {canEdit && (
           <Link href={`${here}?info=1`} scroll={false} className="btn sm glass">
@@ -702,6 +702,14 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
               <label htmlFor="e_sched">Lịch (hiện cho học viên)</label>
               <input id="e_sched" name="schedule_text" className="input" defaultValue={cls.schedule_text ?? ""} placeholder="Ví dụ T3, T5 18:00" />
             </div>
+            <label className="flex items-start gap-2 text-[13px] font-semibold md:col-span-2">
+              <input type="hidden" name="recruiting_flag" value="1" />
+              <input type="checkbox" name="is_recruiting" defaultChecked={cls.is_recruiting} className="mt-0.5 size-4 accent-[var(--color-navy)]" />
+              <span>
+                Đang tuyển sinh
+                <span className="block font-normal text-faint">Hiện lớp ở trang Tuyển sinh của Academy (cần trạng thái Sắp / Đang diễn ra) để học viên đăng ký.</span>
+              </span>
+            </label>
             <p className="text-xs text-faint md:col-span-2">Đổi coach dạy chính chỉ áp cho buổi chưa diễn ra. Dạy thay một buổi: bấm ✎ ở buổi đó.</p>
             <div className="flex justify-end md:col-span-2">
               <button className="btn primary">Lưu</button>
