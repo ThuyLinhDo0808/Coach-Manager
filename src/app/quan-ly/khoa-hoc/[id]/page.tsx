@@ -178,7 +178,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
           </div>
         </div>
         <div className="kpi card">
-          <div className="l">Học phí / học viên</div>
+          <div className="l">Học phí khoá học / học viên</div>
           <div className="v num">{cls.price != null ? formatVnd(cls.price) : "—"}</div>
           <div className="s truncate">
             {[cls.price_per_session ? `${formatVnd(cls.price_per_session)} × ${cls.paid_sessions ?? live.length - free} buổi` : null, free ? `tặng ${free} buổi` : null].filter(Boolean).join(" · ") || "—"}
