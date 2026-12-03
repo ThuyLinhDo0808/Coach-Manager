@@ -5,7 +5,9 @@ import { parseRoster } from "@/lib/dupr";
 import { revalidateZones } from "@/lib/revalidate";
 import { serverClient } from "@/lib/supabase/server";
 
-type State = { ok?: boolean; message: string } | null;
+/** Điểm theo DUPR ID (không tên) để trình duyệt gửi tiếp sang NexusZone Play sau khi nhập xong. */
+export type SharedRow = { dupr_id: string; doubles: number | null; doubles_rel: number | null; singles: number | null; singles_rel: number | null };
+type State = { ok?: boolean; message: string; share?: SharedRow[] } | null;
 
 const ERRORS: Record<string, string> = {
   not_allowed: "Chỉ Quản lý đào tạo nhập được file DUPR.",
@@ -33,6 +35,9 @@ export async function importDuprFile(_p: State, f: FormData): Promise<State> {
   revalidateZones();
   return {
     ok: true,
+    share: parsed.rows
+      .filter((x) => x.doubles != null || x.singles != null)
+      .map((x) => ({ dupr_id: x.dupr_id, doubles: x.doubles, doubles_rel: x.doubles_rel, singles: x.singles, singles_rel: x.singles_rel })),
     message: `Đã đọc ${r.rows} thành viên${parsed.duplicates ? ` (bỏ ${parsed.duplicates} dòng lặp)` : ""}: ${r.updated} học viên được cập nhật điểm${r.matched > r.updated ? `, ${r.matched - r.updated} người chưa có điểm đôi trên DUPR` : ""}.`,
   };
 }

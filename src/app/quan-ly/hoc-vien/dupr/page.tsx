@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ActionForm, Submit } from "@/components/action-form";
+import { DuprImportForm } from "@/components/dupr-import-form";
 import { PageHead } from "@/components/admin-shell";
 import { requirePerm } from "@/lib/auth";
 import { serverClient } from "@/lib/supabase/server";
@@ -45,12 +45,9 @@ export default async function DuprPage({ searchParams }: { searchParams: Promise
           <h2 className="h2">Nhập file thành viên club DUPR</h2>
           <ol className="mb-3 list-decimal pl-5 text-[14px] text-muted">
             <li>Mở dupr.com → club của trung tâm → <b>Members</b> → <b>Export CSV</b>.</li>
-            <li>Chọn file vừa tải ở đây. Học viên có DUPR ID trùng trong file được cập nhật điểm đôi.</li>
+            <li>Chọn file vừa tải ở đây. Học viên có DUPR ID trùng trong file được cập nhật điểm đôi; điểm cũng được gửi sang NexusZone Play cho mọi người chơi cùng DUPR ID.</li>
           </ol>
-          <ActionForm action={importDuprFile} className="grid gap-3">
-            <input name="file" type="file" accept=".csv,text/csv" required className="block w-full text-[14px] text-muted file:mr-3 file:rounded-full file:border-0 file:bg-[var(--color-soft)] file:px-4 file:py-2.5 file:font-semibold file:text-navy" aria-label="File thành viên DUPR" />
-            <Submit className="btn primary w-fit" pendingText="Đang nhập…">Nhập file</Submit>
-          </ActionForm>
+          <DuprImportForm action={importDuprFile} apiUrl={NEXUSZONE_API_URL} />
           <p className="mt-2 text-[13px] text-faint">{lastImport ? `Lần nhập gần nhất ${date(lastImport)} · ${roster.length} thành viên trong file.` : "Chưa nhập file nào. Nên nhập mỗi tuần hoặc sau mỗi giải."}</p>
         </section>
         <section className="card">
