@@ -296,7 +296,7 @@ export async function updateClass(f: FormData) {
   if (f.has("max_students")) patch.max_students = int(f, "max_students");
   if (f.has("price")) patch.price = int(f, "price");
   if (f.has("recruiting_flag")) patch.is_recruiting = f.get("is_recruiting") === "on";
-  if (f.has("recruiting_flag")) patch.center_pays_court = f.get("center_pays_court") === "on";
+  if (f.has("court_flag")) patch.center_pays_court = f.get("center_pays_court") === "on";
   if (f.has("main_coach_id")) patch.main_coach_id = opt(f, "main_coach_id");
   if (f.has("assistant_id")) patch.assistant_id = opt(f, "assistant_id");
   const { data: before } = await db.from("classes").select("main_coach_id, assistant_id").eq("id", id).eq("coach_id", coachId).maybeSingle();
