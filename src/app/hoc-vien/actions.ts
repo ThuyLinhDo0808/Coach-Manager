@@ -167,6 +167,34 @@ export async function rateSession(f: FormData) {
   revalidatePath("/hoc-vien", "layout");
 }
 
+/** Học viên đánh giá một khoá / gói đã học: sân, coach, khoá học (1–5 sao) + nhận xét + góp ý (migration 20261224000000). */
+export async function submitReview(_p: State, f: FormData): Promise<State> {
+  await requireStudent();
+  const star = (k: string) => {
+    const n = Number(f.get(k));
+    return n >= 1 && n <= 5 ? Math.round(n) : null;
+  };
+  const text = (k: string) => String(f.get(k) ?? "").trim().slice(0, 1000) || null;
+  const db = await serverClient();
+  const { error } = await db.rpc("submit_student_review", {
+    p_enrollment: String(f.get("enrollment_id") ?? ""),
+    p_venue: star("venue_stars"),
+    p_coach: star("coach_stars"),
+    p_course: star("course_stars"),
+    p_comment: text("comment"),
+    p_feedback: text("feedback"),
+  });
+  if (error) {
+    if (error.message.includes("empty_review")) return { message: "Bạn chấm sao hoặc viết vài dòng nhé." };
+    if (error.message.includes("not_attended")) return { message: "Bạn học ít nhất một buổi rồi mới đánh giá được." };
+    if (error.message.includes("submit_student_review")) return { message: "Trung tâm chưa mở tính năng đánh giá. Bạn thử lại sau nhé." };
+    return { message: portalError(error.message) };
+  }
+  revalidatePath("/hoc-vien", "layout");
+  revalidateZones();
+  return { ok: true, message: "Cảm ơn bạn! Trung tâm đã nhận đánh giá." };
+}
+
 /** "Dấu" hộp thư của học viên (mốc tin cuối + chưa đọc) — trang Tin nhắn hỏi 3 giây/lần để hiện tin mới ngay. */
 export async function studentPulse(): Promise<string> {
   const db = await serverClient();

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { hasSupabase } from "@/lib/env";
 import { serverClient } from "@/lib/supabase/server";
+import type { MyReview } from "@/lib/portal";
 import type { AttendanceStatus, Scores } from "@/lib/teaching";
 
 // Khu học viên (/hoc-vien): đăng nhập bằng tài khoản NexusZone, dữ liệu đọc qua hàm my_portal()
@@ -151,4 +152,11 @@ export const getMyRatings = cache(async (): Promise<Map<string, number>> => {
   const { data, error } = await (await serverClient()).rpc("my_ratings");
   if (error) return new Map();
   return new Map(((data ?? []) as { session_id: string; stars: number }[]).map((r) => [r.session_id, r.stars]));
+});
+
+/** Đánh giá khoá học học viên đã gửi, theo đăng ký (chưa chạy migration 20261224000000 thì rỗng). */
+export const getMyReviews = cache(async (): Promise<Map<string, MyReview>> => {
+  const { data, error } = await (await serverClient()).rpc("my_student_reviews");
+  if (error) return new Map();
+  return new Map(((data ?? []) as MyReview[]).map((r) => [r.enrollment_id, r]));
 });

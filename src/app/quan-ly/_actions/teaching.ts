@@ -684,6 +684,18 @@ export async function updateEnrollment(f: FormData) {
   if (back) redirect(back);
 }
 
+/** Bảo lưu / học tiếp một đăng ký (popup học viên ở trang khoá học, 03/12/2026). Bảo lưu thì không vào danh sách điểm danh. */
+export async function holdEnrollment(f: FormData) {
+  const { coachId, db } = await ctx("lop-sua");
+  const status = str(f, "status");
+  if (status !== "bao-luu" && status !== "dang-hoc") throw new Error("Trạng thái không hợp lệ.");
+  const { error } = await db.from("enrollments").update({ status }).eq("id", str(f, "id")).eq("coach_id", coachId).in("status", ["dang-hoc", "bao-luu"]);
+  if (error) throw error;
+  refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
+}
+
 export async function unenroll(f: FormData) {
   const { coachId, db } = await ctx("lop-sua");
   const { error } = await db.from("enrollments").update({ status: "nghi" }).eq("id", str(f, "id")).eq("coach_id", coachId);

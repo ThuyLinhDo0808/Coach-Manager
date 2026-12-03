@@ -18,8 +18,8 @@ export async function teachingDb(coachId: string) {
     classById: async (id: string) => must(await db.from("classes").select("*").eq("coach_id", coachId).eq("id", id).maybeSingle()) as ClassRow | null,
     venues: async () => must(await db.from("venues").select("*").eq("coach_id", coachId).order("sort")) as Venue[],
     courses: async () =>
-      must(await db.from("courses").select("id, title, session_count, minutes_per_session, max_students, price_full, curriculum").eq("coach_id", coachId).order("sort")) as {
-        id: string; title: string; session_count: number | null; minutes_per_session: number | null; max_students: number | null; price_full: number | null;
+      must(await db.from("courses").select("id, title, kind, session_count, minutes_per_session, max_students, price_full, curriculum").eq("coach_id", coachId).order("sort")) as {
+        id: string; title: string; kind: string | null; session_count: number | null; minutes_per_session: number | null; max_students: number | null; price_full: number | null;
         curriculum: { title: string; content: string }[];
       }[],
     sessionsBetween: async (from: string, to: string) =>

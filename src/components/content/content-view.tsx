@@ -196,22 +196,22 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-function ReviewTab({ data }: { data: ContentData }) {
+export function ReviewTab({ data, noForm }: { data: ContentData; noForm?: boolean }) {
   const { reviews, courses } = data;
   const pinned = reviews.filter((r) => r.is_pinned).length;
   const shown = reviews.filter((r) => r.is_public);
   const average = shown.length ? shown.reduce((s, r) => s + r.rating, 0) / shown.length : null;
   return (
-    <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+    <div className={noForm ? "grid" : "grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"}>
       <div className="card min-w-0">
         <h2 className="h2">
-          Đánh giá
+          {noForm ? "Đang hiện trên trang công khai" : "Đánh giá"}
           <span className="text-[13px] font-medium text-faint">
             {average != null ? `${average.toFixed(1).replace(".", ",")} sao · ` : ""}
             ghim {pinned}/{MAX_PINNED_REVIEWS}
           </span>
         </h2>
-        {reviews.length === 0 && <div className="text-muted">Chưa có đánh giá nào. Thêm đánh giá của học viên ở khung bên cạnh.</div>}
+        {reviews.length === 0 && <div className="text-muted">{noForm ? "Chưa có đánh giá nào trên trang công khai. Đăng nhận xét của học viên ở mục “Đánh giá của học viên”." : "Chưa có đánh giá nào. Thêm đánh giá của học viên ở khung bên cạnh."}</div>}
         {reviews.map((r) => {
           const course = courses.find((c) => c.id === r.course_id)?.title;
           const canPin = r.is_pinned || (pinned < MAX_PINNED_REVIEWS && r.is_public);
@@ -249,7 +249,7 @@ function ReviewTab({ data }: { data: ContentData }) {
         })}
         {reviews.length > 0 && <p className="divide-row pt-3 text-xs text-faint">Ghim tối đa {MAX_PINNED_REVIEWS} đánh giá lên đầu trang Đánh giá. Đánh giá đang ẩn thì khách không thấy.</p>}
       </div>
-      <ReviewForm key={`moi-${reviews.length}`} courses={courses} />
+      {!noForm && <ReviewForm key={`moi-${reviews.length}`} courses={courses} />}
     </div>
   );
 }

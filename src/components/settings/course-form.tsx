@@ -7,7 +7,7 @@ import { Icon } from "@/components/icon";
 import { Switch } from "@/components/ui-kit";
 import type { CourseAdmin } from "@/lib/settings-types";
 import { slugify } from "@/lib/slug";
-import { FORMATS } from "@/lib/teaching";
+import { FORMATS, SKILLS } from "@/lib/teaching";
 
 const COURSE_MINUTES = [60, 90, 120];
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
@@ -235,8 +235,32 @@ export function CourseForm({
           <Block
             n={3}
             title="Nội dung / kỹ thuật được học"
-            hint="Mỗi dòng một kỹ năng; hiện thành danh sách trên trang chủ."
+            hint="Bấm chọn kỹ năng có sẵn; thiếu thì gõ thêm ở ô dưới. Hiện thành danh sách trên trang chủ."
           >
+            {/* Kỹ năng tạo sẵn (03/12/2026): bấm để thêm / bỏ, cùng bộ kỹ năng coach chấm điểm sau buổi. */}
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Kỹ năng có sẵn">
+              {SKILLS.map(([key, label]) => {
+                const on = v.skills.some((x) => x.trim().toLowerCase() === label.toLowerCase());
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`chip ${on ? "on" : ""}`}
+                    aria-pressed={on}
+                    onClick={() =>
+                      set(
+                        "skills",
+                        on
+                          ? v.skills.filter((x) => x.trim().toLowerCase() !== label.toLowerCase())
+                          : [...v.skills, label],
+                      )
+                    }
+                  >
+                    {on ? <Icon name="check" size={13} /> : <Icon name="plus" size={13} />} {label}
+                  </button>
+                );
+              })}
+            </div>
             {v.skills.length > 0 ? (
               <ol className="grid gap-2">
                 {v.skills.map((s, i) => (
@@ -286,7 +310,7 @@ export function CourseForm({
               <input
                 className="input flex-1"
                 maxLength={200}
-                placeholder="Ví dụ: Giao bóng và trả giao bóng"
+                placeholder="Kỹ năng khác, ví dụ: Trả giao bóng"
                 value={skill}
                 onChange={(e) => setSkill(e.target.value)}
                 onKeyDown={(e) => {

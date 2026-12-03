@@ -46,8 +46,8 @@ describe("học viên", () => {
   it("tiến bộ kỹ năng", () => {
     const p = skillProgress([{ scores: { dink: 2 } }, { scores: { dink: 3, volley: 1 } }, { scores: { dink: 4 } }]);
     expect(p).toEqual([
-      { key: "dink", label: "Dink", first: 2, last: 4 },
       { key: "volley", label: "Volley", first: 1, last: 1 },
+      { key: "dink", label: "Dink", first: 2, last: 4 },
     ]);
   });
   it("buổi còn lại: báo nghỉ không bị trừ", () => {
