@@ -123,7 +123,7 @@ export function AdminShell({
       <div className="min-w-0">
         {mobileTop}
         <header className="topbar">
-          <Crumbs perms={perms} zone={zone} home={coach.display_name} />
+          <Crumbs perms={perms} zone={zone} />
           <div className="flex items-center gap-2.5">
             <span className="datepill">
               <Icon name="cal" size={16} /> {dayLabel(today)}/{today.slice(0, 4)}
