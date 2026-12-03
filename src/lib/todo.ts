@@ -103,7 +103,7 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
   if (can(session, "hoc-vien-sua")) {
     const [enrollments, students, attendance] = await Promise.all([t.enrollments(), t.students(), t.attendanceAll()]);
     const active = enrollments.filter((e) => e.status === "dang-hoc" && e.sessions_total != null);
-    const classOfSession = new Map((await t.sessionsOfClasses([...new Set(active.map((e) => e.class_id))])).map((s) => [s.id, s.class_id]));
+    const classOfSession = new Map((await t.sessionsOfClasses([...new Set(active.map((e) => e.class_id))])).filter((s) => s.status !== "huy").map((s) => [s.id, s.class_id]));
     groups.push({
       key: "goi-sap-het", icon: "clock", color: "amber", title: "Gói sắp hết / đã hết buổi (còn ≤ 2)",
       items: active

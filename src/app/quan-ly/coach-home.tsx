@@ -40,7 +40,7 @@ export async function CoachHome({ session }: { session: Session }) {
   const classOf = (id: string | null) => classes.find((c) => c.id === id);
   const venueOf = (id: string | null) => venues.find((v) => v.id === id)?.name;
   const classSessions = await t.sessionsOfClasses([...new Set(enrollments.map((e) => e.class_id).filter((x): x is string => Boolean(x)))]);
-  const sessionClass = new Map(classSessions.map((s) => [s.id, s.class_id]));
+  const sessionClass = new Map(classSessions.filter((s) => s.status !== "huy").map((s) => [s.id, s.class_id]));
   const enrolledIn = (classId: string | null) => enrollments.filter((e) => e.class_id === classId && e.status === "dang-hoc").length;
   const title = (s: (typeof soon)[number]) => (s.kind === "hoc-thu" ? `Học thử · ${s.title ?? ""}` : `${classOf(s.class_id)?.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`);
 

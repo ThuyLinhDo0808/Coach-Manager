@@ -40,7 +40,8 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
     for (const l of (data ?? []) as { id: string; area: string | null }[]) if (l.area) leadArea.set(l.id, l.area);
   }
 
-  const classOfSession = new Map(sessions.map((s) => [s.id, s.class_id]));
+  // Buổi đã huỷ không trừ vào gói (điểm danh cũ của buổi đó bỏ qua).
+  const classOfSession = new Map(sessions.filter((s) => s.status !== "huy").map((s) => [s.id, s.class_id]));
   const rows = list.map((st) => {
     const mine = enrollments.filter((e) => e.student_id === st.id);
     const current = mine.find((e) => e.status === "dang-hoc");
