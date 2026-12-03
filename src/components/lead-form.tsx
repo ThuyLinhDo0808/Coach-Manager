@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Icon } from "@/components/icon";
-import { BUDGETS, DAYS, DURATIONS, FOR_WHOM, FORMATS, GENDERS, LEVELS, SLOTS, SOURCES, SPORTS, STYLES } from "@/lib/labels";
+import { BUDGETS, DAYS, FOR_WHOM, FORMATS, GENDERS, LEVELS, SLOTS, SOURCES, SPORTS, STYLES } from "@/lib/labels";
 import { fieldErrors, leadSchema, STEP_FIELDS, type LeadInput } from "@/lib/lead-schema";
 
 type Result = { ok: false; message: string; errors?: Record<string, string> };
@@ -13,8 +13,8 @@ type Props = {
   initialNote?: string;
   /** Form công khai: tham số thứ hai là ô bẫy bot. Khu quản lý (staff): tham số thứ hai là Nguồn của nhu cầu. */
   submit: (input: LeadInput, trapOrOrigin: string) => Promise<Result>;
-  /** Người trực hotline / sale nhập nhu cầu bằng đúng form chuẩn: thêm ô Nguồn, nút Huỷ, thanh nút không dính đáy. */
-  staff?: { origins: { value: string; label: string }[]; cancelHref: string };
+  /** Người trực hotline / sale nhập nhu cầu bằng đúng form chuẩn (trong popup): thêm ô Nguồn, nút Huỷ, thanh nút không dính đáy. */
+  staff?: { origins: { value: string; label: string }[]; onCancel: () => void };
 };
 
 const STEPS = ["Về bạn", "Kinh nghiệm", "Mong muốn"];
@@ -217,25 +217,6 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit, st
                 <Chips label="Môn đã chơi" options={SPORTS} value={f.sports} onChange={(v) => set("sports", v)} />
               </div>
             )}
-            <div className="grid gap-3.5 md:grid-cols-2">
-              <div className="field">
-                <label htmlFor="duration">Đã chơi pickleball bao lâu?</label>
-                <select id="duration" className="input" value={f.pickleball_duration} onChange={(e) => set("pickleball_duration", e.target.value)}>
-                  <option value="">Chọn…</option>
-                  {DURATIONS.map((d) => <option key={d}>{d}</option>)}
-                </select>
-              </div>
-              <div className="field">
-                <label htmlFor="dupr">DUPR (nếu có)</label>
-                <input id="dupr" className="input" inputMode="decimal" placeholder="Ví dụ 3.2" value={f.dupr} onChange={(e) => set("dupr", e.target.value)} />
-              </div>
-              <div className="field md:col-span-2">
-                <label htmlFor="dupr_id">DUPR ID (nếu có)</label>
-                <input id="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" value={f.dupr_id} onChange={(e) => set("dupr_id", e.target.value)} />
-                <span className="text-[12px] text-faint">Mở app DUPR → nút chia sẻ → Copy DUPR ID. Trung tâm dùng ID để cập nhật điểm DUPR cho bạn.</span>
-                {err("dupr_id")}
-              </div>
-            </div>
             <div className="field">
               <span className="label">Bạn tự đánh giá trình độ</span>
               <div className="seg w-full" role="radiogroup" aria-label="Trình độ">
@@ -324,8 +305,8 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit, st
               </div>
             </div>
             <div className="field">
-              <span className="label">Bạn biết coach qua đâu?</span>
-              <Single label="Biết coach qua đâu" options={SOURCES.map((s) => [s, s] as const)} value={f.source} onChange={(v) => set("source", v)} />
+              <span className="label">Bạn biết trung tâm qua đâu?</span>
+              <Single label="Biết trung tâm qua đâu" options={SOURCES.map((s) => [s, s] as const)} value={f.source} onChange={(v) => set("source", v)} />
             </div>
             <div className="field">
               <label htmlFor="note">Ghi chú thêm</label>
@@ -350,9 +331,9 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit, st
         }
       >
         {staff && step === 0 ? (
-          <a href={staff.cancelHref} className="btn ghost h-[52px] md:h-10">
+          <button type="button" className="btn ghost h-[52px] md:h-10" onClick={staff.onCancel}>
             Huỷ
-          </a>
+          </button>
         ) : (
           <button type="button" className="btn ghost h-[52px] md:h-10" disabled={step === 0 || pending} onClick={() => { setErrors({}); setMessage(""); setStep(step - 1); }}>
             Quay lại
