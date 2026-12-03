@@ -23,15 +23,12 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
   const people = peopleOf(members);
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
   const byCoach = sp.coach ? classes.filter((c) => c.main_coach_id === sp.coach) : classes;
-  const tab = (CLASS_STATUSES.some((s) => s.value === sp.tt) ? sp.tt : "dang-dien-ra") as ClassStatus | "tuyen";
-  const isRecruitTab = sp.tt === "tuyen";
-  const open = (c: (typeof classes)[number]) => c.is_recruiting && c.status !== "huy" && c.status !== "da-ket-thuc";
-  const list = isRecruitTab ? byCoach.filter(open) : byCoach.filter((c) => c.status === tab);
+  const tab = (CLASS_STATUSES.some((s) => s.value === sp.tt) ? sp.tt : "dang-dien-ra") as ClassStatus;
+  const list = byCoach.filter((c) => c.status === tab);
   const count = (s: ClassStatus) => byCoach.filter((c) => c.status === s).length;
   const tabs: [string, string, number][] = [
     ["dang-dien-ra", "Đang diễn ra", count("dang-dien-ra")],
     ["sap-dien-ra", "Sắp diễn ra", count("sap-dien-ra")],
-    ["tuyen", "Đang tuyển", byCoach.filter(open).length],
     ["da-ket-thuc", "Đã kết thúc", count("da-ket-thuc")],
     ["huy", "Đã huỷ", count("huy")],
   ];
@@ -63,7 +60,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
 
       <div className="seg mb-3.5">
         {tabs.map(([v, l, n]) => (
-          <Link key={v} href={q({ tt: v })} className={(isRecruitTab ? "tuyen" : tab) === v ? "on" : ""}>
+          <Link key={v} href={q({ tt: v })} className={tab === v ? "on" : ""}>
             {l} {n}
           </Link>
         ))}
@@ -91,7 +88,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
                     <div className="text-[12.5px] font-semibold text-faint">{courses.find((x) => x.id === c.course_id)?.title ?? "Lớp riêng"}</div>
                     <h3 className="h3 mt-0.5 mb-0 truncate text-[16px]">{c.title}</h3>
                   </div>
-                  {c.is_recruiting ? <span className="pill good">Đang tuyển</span> : c.price != null && <span className="num font-bold">{formatVnd(c.price)}</span>}
+                  {c.price != null && <span className="num font-bold">{formatVnd(c.price)}</span>}
                 </div>
                 <div className="grid gap-1 text-[13.5px] text-muted">
                   <span className="flex items-center gap-2">
@@ -111,7 +108,6 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
                   <span className="rounded-[12px] bg-[var(--color-soft)] p-2">
                     <b className="num block text-[16px]">
                       {st.students}
-                      {c.max_students ? `/${c.max_students}` : ""}
                     </b>
                     <span className="sub">học viên</span>
                   </span>
