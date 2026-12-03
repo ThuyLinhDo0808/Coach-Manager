@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { adjustPayout, markPayout } from "@/app/quan-ly/_actions/split";
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { requirePerm } from "@/lib/auth";
 import { dong, isMonth, shiftMonth } from "@/lib/money";
 import { payoutDb, splitDb, type Payout } from "@/lib/split-data";
@@ -85,10 +86,11 @@ export default async function ChiTraPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Chi trả" sub={`Tháng ${mm}/${y} · ${isClosed ? `phải trả ${dong(sum(people))}` : "chưa chốt"}`}>
+      <PageHead icon="wallet" color="emerald" title="Chia tiền & chi trả" sub={`Tháng ${mm}/${y} · ${isClosed ? `phải trả ${dong(sum(people))}` : "chưa chốt"}`}>
         <Link href={`?thang=${shiftMonth(month, -1)}`} className="btn sm glass" aria-label="Tháng trước">‹</Link>
         <Link href={`?thang=${shiftMonth(month, 1)}`} className="btn sm glass" aria-label="Tháng sau">›</Link>
       </PageHead>
+      <FinTabs group="chia" on="/tai-chinh/chi-tra" session={session} />
       {sp.loi && <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">{sp.loi}</div>}
       {sp.ok && <div className="card mb-4 text-[13px] font-semibold text-good" role="status">{sp.ok === "dieu-chinh" ? "Khoản này đã trả: phần chênh lệch đã chuyển thành điều chỉnh tháng sau." : "Đã sửa số và ghi nhật ký."}</div>}
 

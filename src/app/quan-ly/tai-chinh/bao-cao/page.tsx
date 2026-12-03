@@ -1,4 +1,5 @@
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { RangeSeg } from "@/components/range-seg";
 import { requirePerm } from "@/lib/auth";
 import { dong, trieu } from "@/lib/money";
@@ -31,9 +32,10 @@ export default async function BaoCaoPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Báo cáo lãi / lỗ" sub={`${n} tháng gần nhất · theo buổi đã dạy`}>
+      <PageHead icon="wallet" color="emerald" title="Báo cáo" sub={`${n} tháng gần nhất · theo buổi đã dạy`}>
         <RangeSeg path="/quan-ly/tai-chinh/bao-cao" n={n} />
       </PageHead>
+      <FinTabs group="bao" on="/tai-chinh/bao-cao" session={session} />
 
       <div className="kpis">
         <div className="card kpi"><div className="l">Doanh thu đã dạy</div><div className="v">{trieu(total.revenue)}</div><div className="s">{n} tháng</div></div>

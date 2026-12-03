@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { requirePerm } from "@/lib/auth";
 import { dong, studentDebts } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
@@ -18,7 +19,8 @@ export default async function CongNoPage() {
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Công nợ học viên" sub={`${debts.length} học viên · còn nợ ${dong(total)}`} />
+      <PageHead icon="wallet" color="emerald" title="Thu chi" sub={`${debts.length} học viên · còn nợ ${dong(total)}`} />
+      <FinTabs group="thu" on="/thu-chi/cong-no" session={session} />
       <div className="card">
         {debts.length === 0 && <div className="text-muted">Không học viên nào còn nợ.</div>}
         {debts.length > 0 && (
