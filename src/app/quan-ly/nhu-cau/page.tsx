@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
-import { Icon } from "@/components/icon";
 import { LeadCard } from "@/components/lead-card";
 import { LeadDetail } from "@/components/lead-detail";
 import { NewLeadForm } from "@/components/new-lead-form";
@@ -79,12 +78,9 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHead icon="inbox" color="pink" title="Nhu cầu & chốt khoá" sub={`${open} đang mở${rate != null ? ` · tỷ lệ chốt ${rate}%` : ""}`}>
-        <Link href={href({ them: "1", id: undefined })} className="btn primary">
-          <Icon name="plus" /> Thêm nhu cầu
-        </Link>
+        <NewLeadForm courses={courses} openAtStart={Boolean(sp.them)} />
       </PageHead>
 
-      {sp.them && <NewLeadForm courses={courses} cancelHref={href({ them: undefined })} />}
 
       {members.length > 1 && (
         <div className={`mb-3 flex gap-2 overflow-x-auto [scrollbar-width:none] ${selected ? "hide-m" : ""}`}>
