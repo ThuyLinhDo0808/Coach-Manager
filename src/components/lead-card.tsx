@@ -17,12 +17,12 @@ export function LeadCard({ lead, courseTitle, assignee, href, selected }: { lead
     <Link
       href={href}
       scroll={false}
-      className="card mb-2.5 block"
-      style={{ padding: 14, borderRadius: 16, boxShadow: selected ? "inset 0 0 0 2px var(--color-navy), var(--sh)" : undefined }}
+      className="mb-2 block rounded-[14px] bg-[var(--color-soft)] p-3 transition-colors last:mb-0 hover:bg-[var(--color-hover)]"
+      style={{ boxShadow: selected ? "inset 0 0 0 2px var(--color-navy)" : undefined }}
     >
       <div className="flex items-center justify-between gap-2">
         <b className="truncate">{lead.full_name}{lead.for_whom === "con" ? " (con)" : ""}</b>
-        {overdue && <span className="pill bad">Quá 24 giờ</span>}
+        {overdue && <span className="pill bad flex-none">24h+</span>}
       </div>
       <div className="text-[13px] text-faint">{[age, lead.area].filter(Boolean).join(" · ") || "—"}</div>
       {(courseTitle || avail) && (

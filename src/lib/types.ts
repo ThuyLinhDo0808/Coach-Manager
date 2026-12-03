@@ -152,9 +152,10 @@ export const LEAD_STATUSES: { value: LeadStatus; label: string }[] = [
   { value: "khong-thanh", label: "Không thành" },
 ];
 
-export type LeadOrigin = "form" | "facebook" | "zalo" | "tiktok" | "gioi-thieu" | "truc-tiep" | "khac" | "nexuszone";
+export type LeadOrigin = "form" | "hotline" | "facebook" | "zalo" | "tiktok" | "gioi-thieu" | "truc-tiep" | "khac" | "nexuszone";
 export const LEAD_ORIGINS: { value: LeadOrigin; label: string }[] = [
   { value: "form", label: "Form trên web" },
+  { value: "hotline", label: "Hotline" },
   { value: "facebook", label: "Facebook" },
   { value: "zalo", label: "Zalo" },
   { value: "tiktok", label: "TikTok" },

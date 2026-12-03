@@ -45,6 +45,7 @@ export const MENU: MenuGroup[] = [
       // Lịch dạy gồm cả lịch rảnh 1-1, điểm danh, lịch của tôi và trang từng buổi (vẫn mở được từ đây).
       { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|gio-ranh|diem-danh|${UUID})|/?$)`) },
       { label: "Tạo lịch dạy", href: `${Q}/lich-day/tao`, perm: "lop-sua" },
+      { label: "Danh sách lớp", href: `${Q}/khoa-hoc`, perm: "lop", also: new RegExp(`^${Q}/khoa-hoc/${UUID}`) },
     ],
   },
   {
@@ -53,15 +54,15 @@ export const MENU: MenuGroup[] = [
       { label: "Danh sách", href: `${Q}/hoc-vien`, perm: "hoc-vien", also: new RegExp(`^${Q}/hoc-vien/${UUID}`) },
       { label: "Gói đã mua", href: `${Q}/hoc-vien/goi`, perm: "hoc-vien" },
       { label: "Tiến độ kỹ năng", href: `${Q}/hoc-vien/ky-nang`, perm: "hoc-vien" },
-      { label: "DUPR", href: `${Q}/hoc-vien/dupr`, perm: "hoc-vien-sua" },
       { label: "Đánh giá", href: `${Q}/hoc-vien/danh-gia`, perm: "danh-gia" },
     ],
   },
   {
     key: "lop", label: "Lớp & khoá học", short: "Lớp", icon: "book", color: "indigo", section: "hang-ngay",
     children: [
-      { label: "Lớp", href: `${Q}/khoa-hoc`, perm: "lop", also: new RegExp(`^${Q}/khoa-hoc/${UUID}`) },
+      { label: "Lớp", href: `${Q}/lop`, perm: "lop" },
       { label: "Khoá học", href: `${Q}/cai-dat/mau-khoa`, perm: "goi-buoi" },
+      { label: "Chi phí đào tạo", href: `${Q}/cai-dat/gia-day`, perm: "cai-dat" },
       { label: "Giáo án", href: `${Q}/giao-an`, perm: "giao-an" },
       { label: "Thư viện giảng dạy", href: `${Q}/noi-dung`, perm: "giao-an" },
     ],
@@ -118,7 +119,6 @@ export const MENU: MenuGroup[] = [
     key: "cai-dat", label: "Cài đặt", icon: "gear", color: "slate", section: "trung-tam",
     children: [
       { label: "Hồ sơ trung tâm", href: `${Q}/cai-dat/ho-so`, perm: "cai-dat", also: new RegExp(`^${Q}/cai-dat/?$`) },
-      { label: "Giá dạy", href: `${Q}/cai-dat/gia-day`, perm: "cai-dat" },
       { label: "Quy định lớp học", href: `${Q}/cai-dat/quy-dinh`, perm: "cai-dat" },
       { label: "Tỉ lệ chia & cổ đông", href: `${Q}/cai-dat/ti-le`, perm: "ti-le" },
       { label: "Thanh toán", href: `${Q}/cai-dat/nhan-tien`, perm: "cai-dat" },

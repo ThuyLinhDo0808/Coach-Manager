@@ -3,14 +3,14 @@ import { PageHead } from "@/components/admin-shell";
 import { ClassForm } from "@/components/class-form";
 import { Icon } from "@/components/icon";
 import { requirePerm } from "@/lib/auth";
-import { readTeachPrices } from "@/lib/teach-price";
+import { readServicePrices, readTeachPrices } from "@/lib/teach-price";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { readRules } from "@/lib/venue-price";
 
 export const metadata = { title: "Tạo lịch dạy" };
 
 /**
- * Tạo lịch dạy: lớp tạo sau khi đã chốt với học viên và thống nhất lịch sân — học phí theo Giá dạy, ưu đãi,
+ * Tạo lịch dạy: lớp tạo sau khi đã chốt với học viên và thống nhất lịch sân — học phí theo Chi phí đào tạo, ưu đãi,
  * tiền sân, coach và từng buổi học; các buổi vào Lịch dạy.
  */
 export default async function TaoLichDayPage() {
@@ -28,7 +28,7 @@ export default async function TaoLichDayPage() {
   }
   return (
     <>
-      <PageHead icon="plus" color="cyan" title="Tạo lịch dạy" sub="Sau khi đã chốt học viên và lịch sân: chọn khoá học, hình thức, thời lượng — học phí tự tính theo Giá dạy">
+      <PageHead icon="plus" color="cyan" title="Tạo lịch dạy" sub="Sau khi đã chốt học viên và lịch sân: chọn khoá học, hình thức, thời lượng — học phí tự tính theo Chi phí đào tạo">
         <Link href={`${Z}/lich-day`} className="btn">
           <Icon name="cal" /> Xem Lịch dạy
         </Link>
@@ -37,6 +37,7 @@ export default async function TaoLichDayPage() {
         nextNo={nextNo}
         venues={venues.map((v) => ({ id: v.id, name: v.name, rules: readRules((v as { price_rules?: unknown }).price_rules) }))}
         prices={readTeachPrices((session.coach.settings as { teach_prices?: unknown } | null)?.teach_prices)}
+        services={readServicePrices((session.coach.settings as { service_prices?: unknown } | null)?.service_prices)}
         coaches={withRole(people, "coach", "chu")}
         assistants={withRole(people, "tro-giang")}
         meId={session.userId}

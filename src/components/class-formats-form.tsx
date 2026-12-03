@@ -12,8 +12,8 @@ export function ClassFormatsForm({
   canEdit,
 }: {
   formats: ClassFormatInfo[];
-  /** Theo hình thức: số lớp đang mở, khoảng giá dạy / buổi. */
-  stats: Record<string, { open: number; price: string | null }>;
+  /** Theo hình thức: số lớp đang mở. */
+  stats: Record<string, { open: number }>;
   canEdit: boolean;
 }) {
   const [list, setList] = useState(formats);
@@ -24,7 +24,7 @@ export function ClassFormatsForm({
       <h2 className="h2">
         <span>
           Hình thức lớp
-          <span className="sub mt-0.5 block font-normal">Số học viên trên 1 coach. Học phí theo Cài đặt › Giá dạy.</span>
+          <span className="sub mt-0.5 block font-normal">Số học viên trên 1 coach. Học phí theo khoá học ở bảng bên dưới.</span>
         </span>
         {canEdit && (
           <span className="flex flex-none items-center gap-2">
@@ -45,7 +45,6 @@ export function ClassFormatsForm({
               </div>
               <div className="text-[13px] text-faint">
                 {st?.open ? `${st.open} lớp đang mở` : "Chưa có lớp đang mở"}
-                {st?.price ? ` · ${st.price} / buổi / học viên` : ""}
               </div>
               <div className="field">
                 <label htmlFor={`fm_s_${i}`}>Mô tả</label>

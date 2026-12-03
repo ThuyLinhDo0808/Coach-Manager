@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createClass } from "@/app/quan-ly/_actions/teaching";
-import { courtShare, DURATIONS, durationLabel, findTeachPrice, tuition, type Offer, type TeachPrice } from "@/lib/teach-price";
+import { courtShare, DURATIONS, durationLabel, findTeachPrice, serviceLabel, SERVICES, sessionPrice, tuition, type Offer, type ServiceKey, type ServicePrices, type TeachPrice } from "@/lib/teach-price";
 import { classCode, FORMATS, GHEP_PROGRAM, NEW_CLASS_KINDS, PROGRAMS } from "@/lib/teaching";
 import type { PriceRule } from "@/lib/venue-price";
 import { addDays, dmy, vnDate, WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOf } from "@/lib/time";
@@ -70,7 +70,7 @@ function MonthPicker({ month, picked, from, to, onToggle }: { month: string; pic
 /**
  * Tạo lịch dạy (02/12/2026): lớp tạo SAU khi đã chốt với học viên (đủ người theo hình thức học, đã thống nhất lịch với sân),
  * nên form bắt buộc đủ thông tin: khoá học, hình thức, sân, thời lượng, số buổi, học phí, coach và từng buổi học.
- * Học phí tự điền theo Cài đặt → Giá dạy (khoá học × hình thức × thời lượng); ưu đãi giảm % hoặc tặng thêm buổi
+ * Học phí tự điền theo Chi phí đào tạo (giá 1 giờ theo khoá học × hình thức, nhân thời lượng buổi); ưu đãi giảm % hoặc tặng thêm buổi
  * (buổi tặng: coach dạy miễn phí, học viên chỉ trả tiền sân). Tick “Bao gồm tiền sân” để cộng tiền sân vào tổng.
  */
 export function ClassForm({
@@ -80,6 +80,7 @@ export function ClassForm({
   meId,
   nextNo,
   prices,
+  services,
 }: {
   venues: Venue[];
   coaches: Person[];
@@ -88,6 +89,7 @@ export function ClassForm({
   /** Số thứ tự kế tiếp theo "Khoá học|Hình thức". */
   nextNo: Record<string, number>;
   prices: TeachPrice[];
+  services: ServicePrices;
 }) {
   const [state, action, pending] = useActionState(createClass, null);
   const [kind, setKind] = useState<string>("lop");
@@ -101,7 +103,7 @@ export function ClassForm({
   const [coachId, setCoachId] = useState(coaches.some((c) => c.id === meId) ? meId : "");
   const [minutes, setMinutes] = useState(90);
   const [target, setTarget] = useState("10");
-  // Học phí / buổi: null = theo bảng Giá dạy; chuỗi = nhập tay.
+  // Học phí / buổi: null = theo Chi phí đào tạo; chuỗi = nhập tay.
   const [ownPrice, setOwnPrice] = useState<string | null>(null);
   const [offerKind, setOfferKind] = useState<Offer["kind"]>("none");
   const [pctMode, setPctMode] = useState<"10" | "khac">("10");
@@ -114,9 +116,13 @@ export function ClassForm({
   const [defStart, setDefStart] = useState("18:00");
   const [rows, setRows] = useState<Row[]>([]);
 
-  const table = findTeachPrice(prices, program, format, minutes);
-  const perSession = ownPrice != null ? ownPrice : table ? String(table.price) : "";
-  const courtIncluded = program === GHEP_PROGRAM || table?.court_included === true;
+  const table = findTeachPrice(prices, program, format);
+  const perSession = ownPrice != null ? ownPrice : table ? String(sessionPrice(table.price, minutes)) : "";
+  const included = table?.includes ?? [];
+  const courtIncluded = program === GHEP_PROGRAM || included.includes("court");
+  // Dịch vụ khoá học chưa gồm mà học viên muốn dùng: báo giá thêm theo Chi phí dịch vụ (trừ tiền sân, tính riêng bên dưới).
+  const extraOptions = SERVICES.filter((x) => x.key !== "court" && !included.includes(x.key) && services[x.key] != null);
+  const [extras, setExtras] = useState<ServiceKey[]>([]);
   const paid = kind === "buoi-le" ? Math.max(1, Number(target) || 1) : Number(target) || 0;
   const pct = pctMode === "10" ? 10 : Number(pctOther.replace(",", ".")) || 0;
   const offer: Offer =
@@ -161,7 +167,9 @@ export function ClassForm({
   const isFree = (i: number) => i >= paid;
   const court = venue ? courtShare(venue.rules, sorted, fmt.max ?? 1) : null;
   const addCourt = !courtIncluded && withCourt && court != null;
-  const grand = fee.total + (addCourt ? court! : 0);
+  const chosen = extras.filter((k) => extraOptions.some((x) => x.key === k));
+  const serviceFee = chosen.reduce((n, k) => n + (services[k] ?? 0) * sorted.length, 0);
+  const grand = fee.total + (addCourt ? court! : 0) + serviceFee;
 
   // Thiếu gì thì không cho tạo.
   const missing: string[] = [];
@@ -193,6 +201,8 @@ export function ClassForm({
       <input type="hidden" name="price" value={fee.total} />
       <input type="hidden" name="include_court" value={courtIncluded || addCourt ? "on" : ""} />
       <input type="hidden" name="court_fee" value={addCourt ? court! : ""} />
+      <input type="hidden" name="services" value={JSON.stringify(chosen)} />
+      <input type="hidden" name="service_fee" value={serviceFee || ""} />
 
       <div className="grid gap-3.5 md:grid-cols-4">
         <div className="field">
@@ -320,8 +330,8 @@ export function ClassForm({
               {ownPrice != null
                 ? "Đã sửa tay."
                 : table
-                  ? `Theo Giá dạy: ${program} · ${fmt.label} · ${durationLabel(minutes)}.`
-                  : "Chưa có trong Cài đặt → Giá dạy, nhập tay."}
+                  ? `Theo Chi phí đào tạo: ${new Intl.NumberFormat("vi-VN").format(table.price)} đ/giờ × ${durationLabel(minutes)}.`
+                  : "Chưa có trong Chi phí đào tạo cho khoá học và hình thức này, nhập tay."}
             </span>
           </div>
           <div className="field">
@@ -409,6 +419,14 @@ export function ClassForm({
               <span className="num">{dong(court!)}</span>
             </div>
           )}
+          {chosen.map((k) => (
+            <div key={k} className="flex justify-between gap-3">
+              <span className="text-muted">
+                {serviceLabel(k)} ({sorted.length} buổi × {dong(services[k] ?? 0)})
+              </span>
+              <span className="num">{dong((services[k] ?? 0) * sorted.length)}</span>
+            </div>
+          ))}
           <div className="flex justify-between gap-3 border-t border-[var(--color-line)] pt-2 text-[15px] font-semibold">
             <span>Tổng học phí</span>
             <span className="num">{grand ? dong(grand) : "—"}</span>
@@ -425,7 +443,7 @@ export function ClassForm({
               Bao gồm tiền sân
               <span className="block font-normal text-faint">
                 {courtIncluded
-                  ? "Học phí lớp học ghép / giá dạy này đã gồm tiền sân — trung tâm trả sân."
+                  ? "Học phí khoá học này đã gồm tiền sân — trung tâm trả sân."
                   : !venueId
                     ? "Chọn sân để tính tiền sân."
                     : court == null
@@ -434,6 +452,29 @@ export function ClassForm({
               </span>
             </span>
           </label>
+          {(included.length > 0 || extraOptions.length > 0) && (
+            <div className="mt-1 grid gap-1.5 text-[13px]">
+              {included.length > 0 && (
+                <div className="text-faint">Khoá học đã gồm: {included.map(serviceLabel).join(", ")}.</div>
+              )}
+              {extraOptions.length > 0 && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  <b className="font-semibold">Dịch vụ thêm:</b>
+                  {extraOptions.map((x) => (
+                    <label key={x.key} className="flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-[var(--color-navy)]"
+                        checked={chosen.includes(x.key)}
+                        onChange={() => setExtras(chosen.includes(x.key) ? chosen.filter((k) => k !== x.key) : [...chosen, x.key])}
+                      />
+                      {x.label} ({dong(services[x.key] ?? 0)}/buổi)
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </section>
 

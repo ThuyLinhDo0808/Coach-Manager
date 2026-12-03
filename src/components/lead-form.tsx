@@ -11,7 +11,10 @@ type Props = {
   preselectedCourseId: string | null;
   /** Ghi chú điền sẵn, ví dụ khi bấm đăng ký từ hồ sơ một coach. */
   initialNote?: string;
-  submit: (input: LeadInput, trap: string) => Promise<Result>;
+  /** Form công khai: tham số thứ hai là ô bẫy bot. Khu quản lý (staff): tham số thứ hai là Nguồn của nhu cầu. */
+  submit: (input: LeadInput, trapOrOrigin: string) => Promise<Result>;
+  /** Người trực hotline / sale nhập nhu cầu bằng đúng form chuẩn: thêm ô Nguồn, nút Huỷ, thanh nút không dính đáy. */
+  staff?: { origins: { value: string; label: string }[]; cancelHref: string };
 };
 
 const STEPS = ["Về bạn", "Kinh nghiệm", "Mong muốn"];
@@ -41,7 +44,8 @@ function Single({ options, value, onChange, label }: { options: readonly (readon
   );
 }
 
-export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: Props) {
+export function LeadForm({ courses, preselectedCourseId, initialNote, submit, staff }: Props) {
+  const [origin, setOrigin] = useState(staff?.origins[0]?.value ?? "");
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -102,7 +106,7 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: 
       return;
     }
     start(async () => {
-      const res = await submit(payload(), trap);
+      const res = await submit(payload(), staff ? origin : trap);
       if (res && !res.ok) {
         setMessage(res.message);
         if (res.errors) {
@@ -172,6 +176,18 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: 
               <span className="label">Bạn đăng ký cho ai?</span>
               <Single label="Đăng ký cho ai" options={FOR_WHOM} value={f.for_whom} onChange={(v) => set("for_whom", v)} />
             </div>
+            {staff && (
+              <div className="field">
+                <label htmlFor="origin">Nguồn nhu cầu</label>
+                <select id="origin" className="input" value={origin} onChange={(e) => setOrigin(e.target.value)}>
+                  {staff.origins.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             {/* Ô bẫy bot, ẩn với người dùng */}
             <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
               <label>
@@ -326,12 +342,24 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit }: 
         </div>
       )}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 flex justify-between gap-2 bg-card px-4 pt-2.5 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-line)] md:static md:mt-4 md:bg-transparent md:p-0 md:shadow-none">
-        <button type="button" className="btn ghost h-[52px] md:h-10" disabled={step === 0 || pending} onClick={() => { setErrors({}); setMessage(""); setStep(step - 1); }}>
-          Quay lại
-        </button>
+      <div
+        className={
+          staff
+            ? "mt-4 flex justify-between gap-2"
+            : "fixed inset-x-0 bottom-0 z-10 flex justify-between gap-2 bg-card px-4 pt-2.5 pb-[max(14px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_var(--color-line)] md:static md:mt-4 md:bg-transparent md:p-0 md:shadow-none"
+        }
+      >
+        {staff && step === 0 ? (
+          <a href={staff.cancelHref} className="btn ghost h-[52px] md:h-10">
+            Huỷ
+          </a>
+        ) : (
+          <button type="button" className="btn ghost h-[52px] md:h-10" disabled={step === 0 || pending} onClick={() => { setErrors({}); setMessage(""); setStep(step - 1); }}>
+            Quay lại
+          </button>
+        )}
         <button type="submit" className="btn primary h-[52px] flex-1 px-7 md:h-10 md:flex-none" disabled={pending}>
-          {pending ? "Đang gửi…" : step < 2 ? "Tiếp tục" : "Gửi đăng ký"}
+          {pending ? "Đang gửi…" : step < 2 ? "Tiếp tục" : staff ? "Lưu nhu cầu" : "Gửi đăng ký"}
         </button>
       </div>
     </form>
