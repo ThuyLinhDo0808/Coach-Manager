@@ -69,10 +69,9 @@ export const MENU: MenuGroup[] = [
   {
     key: "tuyen-sinh", label: "Tuyển sinh", icon: "inbox", color: "pink", section: "kinh-doanh",
     children: [
-      { label: "Nhu cầu", href: `${Q}/nhu-cau`, perm: "tuyen-sinh" },
-      { label: "Học thử", href: `${Q}/nhu-cau/hoc-thu`, perm: "tuyen-sinh" },
-      { label: "Danh sách chờ", href: `${Q}/nhu-cau/cho`, perm: "tuyen-sinh" },
-      { label: "Form & trang công khai", href: `${Q}/nhu-cau/form`, perm: "tuyen-sinh" },
+      // Học thử, Danh sách chờ đã có trên bảng Nhu cầu (03/12/2026); trang riêng vẫn mở được bằng link cũ.
+      { label: "Nhu cầu", href: `${Q}/nhu-cau`, perm: "tuyen-sinh", also: new RegExp(`^${Q}/nhu-cau/(hoc-thu|cho)`) },
+      { label: "Form đăng ký", href: `${Q}/nhu-cau/form`, perm: "tuyen-sinh" },
     ],
   },
   {

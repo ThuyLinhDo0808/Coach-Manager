@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
-import { LeadCard } from "@/components/lead-card";
+import { LeadCard, type Trial } from "@/components/lead-card";
 import { LeadDetail } from "@/components/lead-detail";
 import { NewLeadForm } from "@/components/new-lead-form";
 import { getAdminCourses, getLeadNotes, getLeads, getMembers } from "@/lib/admin-data";
@@ -35,6 +35,17 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   const selected = sp.id ? (allLeads.find((l) => l.id === sp.id) ?? null) : null;
   const notes = selected ? await getLeadNotes(selected.id) : [];
   const t = await teachingFor(session);
+  // Buổi học thử của các nhu cầu: hiện trên thẻ (Học thử 05/12 · 18:00 / Đã học thử) và trong chi tiết (đã học xong / không đến, thu phí).
+  const { data: trialRows } = await (await serverClient())
+    .from("class_sessions")
+    .select("id, lead_id, starts_at, venue_id, status, trial_fee_paid")
+    .eq("coach_id", session.coach.id)
+    .eq("kind", "hoc-thu")
+    .not("lead_id", "is", null)
+    .order("starts_at");
+  const trials = (trialRows ?? []) as Trial[];
+  const lastTrial = (leadId: string) => trials.filter((x) => x.lead_id === leadId).at(-1);
+  const rules = getSettings(session.coach.settings).rules;
   const [classes, venues, students] = selected ? await Promise.all([t.classes(), t.venues(), t.students()]) : [[], [], []];
   const offers = selected ? await (await moneyDb(session.coach.id)).offersOfLead(selected.id) : [];
   // Ảnh chuyển khoản (kho riêng tư, đường dẫn ký tạm 1 giờ) và phí học thử còn để trừ.
@@ -62,7 +73,7 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   const sortLeads = (s: LeadStatus) =>
     leads.filter((l) => l.status === s).sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || b.created_at.localeCompare(a.created_at));
   const card = (l: (typeof leads)[number]) => (
-    <LeadCard key={l.id} lead={l} courseTitle={courseTitle(l.course_id)} assignee={memberName(l.assigned_to)} href={href({ id: l.id }) + "#chi-tiet"} selected={l.id === selected?.id} />
+    <LeadCard key={l.id} lead={l} trial={lastTrial(l.id)} courseTitle={courseTitle(l.course_id)} assignee={memberName(l.assigned_to)} href={href({ id: l.id }) + "#chi-tiet"} selected={l.id === selected?.id} />
   );
   const sideStatuses: LeadStatus[] = ["danh-sach-cho", "khong-thanh"];
   const STATUS_DOT: Record<LeadStatus, string> = {
@@ -167,6 +178,8 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
             />
           }
           venues={venues.map((v) => ({ id: v.id, label: v.name }))}
+          trials={trials.filter((x) => x.lead_id === selected.id)}
+          trialFee={rules.trial_mode === "co-phi" && rules.trial_fee > 0 ? rules.trial_fee : 0}
           studentId={students.find((x) => x.lead_id === selected.id)?.id ?? null}
         />
       )}
