@@ -38,40 +38,65 @@ export function CoursesView({
         </Link>
       }
     >
-      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <div className={`card ${formOpenOnMobile ? "hide-m" : ""}`}>
-          <h2 className="h2">Khoá học</h2>
+      <div className="grid items-start gap-4 md:grid-cols-[280px_minmax(0,1fr)]">
+        <nav
+          className={`card !p-2.5 ${formOpenOnMobile ? "hide-m" : ""}`}
+          aria-label="Danh sách khoá học"
+        >
+          <div className="px-2.5 pt-1.5 pb-2 text-[13px] font-medium text-faint">
+            Khoá học · {courses.length}
+          </div>
+          {courses.length === 0 && (
+            <div className="px-2.5 pb-2 text-[13px] text-muted">
+              Chưa có khoá học nào.
+            </div>
+          )}
+          {courses.map((c) => {
+            const on = shown?.id === c.id;
+            return (
+              <Link
+                key={c.id}
+                href={`${BASE}?id=${c.id}`}
+                scroll={false}
+                className={`flex items-center gap-3 rounded-[14px] px-2.5 py-2.5 ${on ? "md:bg-[var(--color-soft)]" : "hover:bg-[var(--color-hover)]"}`}
+              >
+                <span
+                  className={`inline-flex size-9 flex-none items-center justify-center rounded-[12px] text-[13px] font-semibold ${on ? "bg-navy text-[var(--color-on)]" : "bg-[var(--color-soft)] text-muted"}`}
+                >
+                  {c.title
+                    .replace(/^Lớp\s+/i, "")
+                    .trim()
+                    .charAt(0)
+                    .toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <b className="block truncate text-[14px] font-medium">
+                    {c.title}
+                  </b>
+                  <span
+                    className={`flex items-center gap-1.5 text-[12px] ${c.is_public ? "text-good" : "text-faint"}`}
+                  >
+                    <i className="size-1.5 rounded-full bg-current" />
+                    {c.is_public ? "Trên trang chủ" : "Nháp"}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
           {missing.length > 0 && (
             <form
               action={seedPrograms}
-              className="mb-3 rounded-[14px] bg-[var(--color-soft)] p-3 text-[13px]"
+              className="mt-2 rounded-[14px] border border-dashed border-[var(--color-line)] p-3 text-[12.5px]"
             >
-              <div className="text-muted">Chưa có: {missing.join(", ")}.</div>
-              <button className="btn sm primary mt-2">
-                <Icon name="plus" size={14} /> Tạo {missing.length} khoá còn
-                thiếu
+              <div className="mb-2 text-faint">
+                Còn thiếu {missing.length} khoá chuẩn: {missing.join(", ")}.
+              </div>
+              <button className="btn sm w-full justify-center">
+                <Icon name="plus" size={14} /> Thêm {missing.length} khoá
               </button>
             </form>
           )}
-          {courses.length === 0 && (
-            <div className="text-muted">Chưa có khoá học nào.</div>
-          )}
-          {courses.map((c) => (
-            <Link
-              key={c.id}
-              href={`${BASE}?id=${c.id}`}
-              scroll={false}
-              className={`flex items-center justify-between gap-2.5 rounded-[14px] px-3 py-3 ${shown?.id === c.id ? "md:bg-[var(--color-soft)]" : "hover:bg-page"}`}
-            >
-              <b className="min-w-0 truncate font-medium">{c.title}</b>
-              <span
-                className={`flex-none text-xs font-semibold ${c.is_public ? "text-good" : "text-faint"}`}
-              >
-                {c.is_public ? "Công khai" : "Nháp"}
-              </span>
-            </Link>
-          ))}
-        </div>
+        </nav>
 
         {showForm ? (
           <div className={`min-w-0 ${formOpenOnMobile ? "" : "hide-m"}`}>
