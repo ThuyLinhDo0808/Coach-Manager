@@ -209,7 +209,7 @@ export default async function LopPage({ params, searchParams }: { params: Promis
               <div className="grid grid-cols-2 gap-3">
                 <div className="field">
                   <label htmlFor="e_status">Trạng thái</label>
-                  <select id="e_status" name="status" className="input" defaultValue={cls.status}>
+                  <select id="e_status" name="status" className="input" defaultValue={cls.status === "sap-dien-ra" ? "dang-dien-ra" : cls.status}>
                     {CLASS_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                   </select>
                 </div>

@@ -4,7 +4,8 @@ import { PageHead } from "@/components/admin-shell";
 import { Icon } from "@/components/icon";
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
-import { CLASS_STATUSES, type ClassStatus } from "@/lib/teaching";
+import { classPhase, CLASS_STATUSES, type ClassStatus } from "@/lib/teaching";
+import { nowMs } from "@/lib/time";
 import { peopleOf, teachingFor } from "@/lib/teaching-data";
 
 export const metadata = { title: "Lớp" };
@@ -24,11 +25,12 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
   const byCoach = sp.coach ? classes.filter((c) => c.main_coach_id === sp.coach) : classes;
   const tab = (CLASS_STATUSES.some((s) => s.value === sp.tt) ? sp.tt : "dang-dien-ra") as ClassStatus;
-  const list = byCoach.filter((c) => c.status === tab);
-  const count = (s: ClassStatus) => byCoach.filter((c) => c.status === s).length;
+  const now = nowMs();
+  const phaseOf = (c: (typeof classes)[number]) => classPhase(c.status, sessions.filter((s) => s.class_id === c.id), now);
+  const list = byCoach.filter((c) => phaseOf(c) === tab);
+  const count = (s: ClassStatus) => byCoach.filter((c) => phaseOf(c) === s).length;
   const tabs: [string, string, number][] = [
     ["dang-dien-ra", "Đang diễn ra", count("dang-dien-ra")],
-    ["sap-dien-ra", "Sắp diễn ra", count("sap-dien-ra")],
     ["da-ket-thuc", "Đã kết thúc", count("da-ket-thuc")],
     ["huy", "Đã huỷ", count("huy")],
   ];
@@ -55,7 +57,7 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHead icon="book" color="indigo" title="Danh sách lớp" sub={`${count("dang-dien-ra")} lớp đang diễn ra · ${count("sap-dien-ra")} sắp diễn ra`} />
+      <PageHead icon="book" color="indigo" title="Danh sách lớp" sub={`${count("dang-dien-ra")} lớp đang diễn ra · ${count("da-ket-thuc")} đã kết thúc`} />
 
 
       <div className="seg mb-3.5">
