@@ -2,22 +2,48 @@
 
 import { useState } from "react";
 import { deleteCourse, saveCourse } from "@/app/quan-ly/cai-dat/actions";
-import {
-  ConfirmButton,
-  SaveBar,
-  SaveError,
-  useSave,
-} from "@/components/form-kit";
-import { Field, LinesEditor, Switch } from "@/components/ui-kit";
+import { ConfirmButton, SaveError, useSave } from "@/components/form-kit";
+import { Icon } from "@/components/icon";
+import { Switch } from "@/components/ui-kit";
 import type { CourseAdmin } from "@/lib/settings-types";
 import { slugify } from "@/lib/slug";
 import { FORMATS } from "@/lib/teaching";
 
 const COURSE_MINUTES = [60, 90, 120];
-
-// Giáo án sửa ở Đào tạo › Giáo án; form gửi kèm các trường không hiện (giáo án, giá, cam kết…) để không mất dữ liệu.
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 
+/** Tiêu đề một khối trong form: số thứ tự tròn + tên + chú thích. */
+function Block({
+  n,
+  title,
+  hint,
+  children,
+}: {
+  n: number;
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="grid gap-3 border-t border-[var(--color-line)] pt-5 first:border-t-0 first:pt-0">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 inline-flex size-6 flex-none items-center justify-center rounded-full bg-[var(--color-soft)] text-[12px] font-semibold text-muted">
+          {n}
+        </span>
+        <div className="min-w-0">
+          <h3 className="text-[15px] font-semibold">{title}</h3>
+          {hint && <p className="text-[13px] text-faint">{hint}</p>}
+        </div>
+      </div>
+      <div className="grid gap-3.5 md:pl-9">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Đào tạo › Khoá học (03/12/2026): thông tin một khoá để hiển thị trên trang chủ Academy — giới thiệu, thời lượng mỗi buổi
+ * theo size lớp, nội dung / kỹ thuật được học. Form gửi kèm các trường không hiện (giáo án, giá, cam kết…) để không mất dữ liệu.
+ */
 export function CourseForm({
   course,
   nextSort,
@@ -52,155 +78,265 @@ export function CourseForm({
     is_public: course?.is_public ?? false,
     sort: String(course?.sort ?? nextSort),
   });
+  const [skill, setSkill] = useState("");
   const save = useSave(saveCourse, v);
   type V = typeof v;
   const set = <K extends keyof V>(k: K, val: V[K]) =>
     setV((p) => ({ ...p, [k]: val }));
-  type TextKey = { [K in keyof V]: V[K] extends string ? K : never }[keyof V];
-  const txt = (k: TextKey) => ({
-    value: v[k] as string,
-    onChange: (
-      e: React.ChangeEvent<
-        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-      >,
-    ) => set(k, e.target.value as V[typeof k]),
-  });
+  const toggleMinutes = (fmt: string, m: number) => {
+    const cur = v.durations[fmt] ?? [];
+    set("durations", {
+      ...v.durations,
+      [fmt]: cur.includes(m)
+        ? cur.filter((x) => x !== m)
+        : [...cur, m].sort((a, b) => a - b),
+    });
+  };
+  const addSkill = () => {
+    const s = skill.trim();
+    if (!s || v.skills.length >= 40) return;
+    set("skills", [...v.skills, s.slice(0, 200)]);
+    setSkill("");
+  };
 
   return (
-    <div className="card min-w-0">
+    <div className="card min-w-0 !p-0">
       <form onSubmit={save.onSubmit} noValidate>
-        <h2 className="h2">
-          <span className="min-w-0 truncate">{v.title || "Khoá học mới"}</span>
-          <span className="flex flex-none items-center gap-2">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-line)] px-6 py-5">
+          <div className="min-w-0">
+            <span className="text-[13px] font-medium text-faint">
+              Thông tin khoá học
+            </span>
+            <h2 className="truncate text-[22px] leading-tight font-semibold">
+              {v.title || "Khoá học mới"}
+            </h2>
+          </div>
+          <label className="flex flex-none items-center gap-2.5 rounded-full bg-[var(--color-soft)] py-1.5 pr-3.5 pl-2 text-[13px] font-medium">
             <Switch
               checked={v.is_public}
               onChange={(b) => set("is_public", b)}
-              label="Công khai"
+              label="Hiện trên trang chủ"
             />
-            <span className="text-[13px] font-medium">
-              {v.is_public ? "Công khai" : "Nháp"}
-            </span>
-          </span>
-        </h2>
-        <p className="sub -mt-2 mb-3.5">
-          Thông tin khoá học hiển thị trên trang chủ Academy.
-        </p>
-        <SaveError save={save} />
-        <div className="grid gap-3.5">
-          <Field
-            label="Tên khoá học"
-            error={save.err("title")}
-            hint={`/khoa-hoc/${course?.slug ?? (slugify(v.title) || "…")}`}
+            {v.is_public ? "Đang hiện trên trang chủ" : "Đang ẩn (nháp)"}
+          </label>
+        </header>
+
+        <div className="grid gap-6 px-6 py-6">
+          <SaveError save={save} />
+
+          <Block
+            n={1}
+            title="Giới thiệu"
+            hint="Học viên đọc phần này đầu tiên trên trang chủ."
           >
-            <input
-              className="input"
-              maxLength={120}
-              placeholder="Ví dụ: Cơ bản"
-              {...txt("title")}
-            />
-          </Field>
-          <Field label="Mô tả" error={save.err("summary")}>
-            <textarea
-              className="input"
-              maxLength={300}
-              style={{ minHeight: 72 }}
-              placeholder="Khoá học dạy gì, học thế nào"
-              {...txt("summary")}
-            />
-          </Field>
-          <div className="grid gap-3.5 md:grid-cols-2">
-            <Field label="Dành cho ai" error={save.err("audience")}>
+            <div className="field">
+              <label htmlFor="co_title">
+                Tên khoá học{" "}
+                <span className="font-normal text-faint">
+                  · /khoa-hoc/{course?.slug ?? (slugify(v.title) || "…")}
+                </span>
+              </label>
               <input
+                id="co_title"
+                className="input"
+                maxLength={120}
+                placeholder="Ví dụ: Cơ bản"
+                value={v.title}
+                onChange={(e) => set("title", e.target.value)}
+              />
+              {save.err("title") && (
+                <span className="err">{save.err("title")}</span>
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="co_sum">Mô tả</label>
+              <textarea
+                id="co_sum"
                 className="input"
                 maxLength={300}
-                placeholder="Ví dụ: Người mới, chưa từng cầm vợt"
-                {...txt("audience")}
+                rows={3}
+                placeholder="Khoá học dạy gì, học thế nào — 2–3 câu"
+                value={v.summary}
+                onChange={(e) => set("summary", e.target.value)}
               />
-            </Field>
-            <Field label="Mục tiêu sau khoá" error={save.err("goal")}>
-              <input
-                className="input"
-                maxLength={300}
-                placeholder="Ví dụ: Chơi được trận đôi đúng luật"
-                {...txt("goal")}
-              />
-            </Field>
-          </div>
-          <div className="field">
-            <span className="label">Thời lượng mỗi buổi theo size lớp</span>
-            <div className="overflow-x-auto rounded-[14px] bg-[var(--color-soft)] p-1">
-              <table className="w-full text-[14px]">
-                <tbody>
-                  {FORMATS.map((f) => (
-                    <tr key={f.value}>
-                      <td className="px-3 py-2 font-semibold whitespace-nowrap">
-                        Lớp {f.label}
-                      </td>
+              <span className="text-right text-[12px] text-faint">
+                {v.summary.length}/300
+              </span>
+            </div>
+            <div className="grid gap-3.5 md:grid-cols-2">
+              <div className="field">
+                <label htmlFor="co_aud">Dành cho ai</label>
+                <input
+                  id="co_aud"
+                  className="input"
+                  maxLength={300}
+                  placeholder="Ví dụ: Người mới, chưa từng cầm vợt"
+                  value={v.audience}
+                  onChange={(e) => set("audience", e.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="co_goal">Mục tiêu sau khoá</label>
+                <input
+                  id="co_goal"
+                  className="input"
+                  maxLength={300}
+                  placeholder="Ví dụ: Chơi được trận đôi đúng luật"
+                  value={v.goal}
+                  onChange={(e) => set("goal", e.target.value)}
+                />
+              </div>
+            </div>
+          </Block>
+
+          <Block
+            n={2}
+            title="Thời lượng mỗi buổi"
+            hint="Chọn các thời lượng trung tâm mở cho từng size lớp."
+          >
+            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+              {FORMATS.map((f) => {
+                const picked = v.durations[f.value] ?? [];
+                return (
+                  <div
+                    key={f.value}
+                    className={`rounded-[16px] p-3.5 ${picked.length ? "bg-[var(--color-soft)]" : "shadow-[var(--ring)]"}`}
+                  >
+                    <div className="mb-2.5 flex items-baseline justify-between gap-2">
+                      <b className="text-[15px] font-semibold">Lớp {f.label}</b>
+                      <span className="text-[12px] text-faint">
+                        {picked.length
+                          ? `${picked.length} lựa chọn`
+                          : "Không mở"}
+                      </span>
+                    </div>
+                    <div className="flex gap-1.5">
                       {COURSE_MINUTES.map((m) => {
-                        const on = (v.durations[f.value] ?? []).includes(m);
+                        const on = picked.includes(m);
                         return (
-                          <td key={m} className="px-3 py-2">
-                            <label className="flex items-center gap-2 whitespace-nowrap">
-                              <input
-                                type="checkbox"
-                                className="size-4 accent-[var(--color-navy)]"
-                                checked={on}
-                                onChange={() => {
-                                  const cur = v.durations[f.value] ?? [];
-                                  set("durations", {
-                                    ...v.durations,
-                                    [f.value]: on
-                                      ? cur.filter((x) => x !== m)
-                                      : [...cur, m].sort((a, b) => a - b),
-                                  });
-                                }}
-                              />
-                              {m} phút
-                            </label>
-                          </td>
+                          <button
+                            key={m}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => toggleMinutes(f.value, m)}
+                            className={`h-9 flex-1 rounded-full text-[13px] font-semibold transition-colors ${on ? "bg-navy text-[var(--color-on)]" : "bg-card text-muted shadow-[var(--ring)] hover:text-ink"}`}
+                          >
+                            {m}′
+                          </button>
                         );
                       })}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
-          <div className="field">
-            <span className="label">Nội dung / kỹ thuật được học</span>
-            <LinesEditor
-              label="Kỹ năng"
-              items={v.skills}
-              onChange={(a) => set("skills", a)}
-              addLabel="Thêm kỹ năng"
-              max={40}
-              placeholder="Ví dụ: Giao bóng và trả giao bóng"
-            />
-            {save.err("skills") && (
-              <span className="err">{save.err("skills")}</span>
+          </Block>
+
+          <Block
+            n={3}
+            title="Nội dung / kỹ thuật được học"
+            hint="Mỗi dòng một kỹ năng; hiện thành danh sách trên trang chủ."
+          >
+            {v.skills.length > 0 ? (
+              <ol className="grid gap-2">
+                {v.skills.map((s, i) => (
+                  <li
+                    key={i}
+                    className="flex items-center gap-3 rounded-[14px] bg-[var(--color-soft)] py-2 pr-2 pl-3"
+                  >
+                    <span className="inline-flex size-6 flex-none items-center justify-center rounded-full bg-card text-[12px] font-semibold text-muted">
+                      {i + 1}
+                    </span>
+                    <input
+                      className="min-w-0 flex-1 bg-transparent text-[14px] outline-none"
+                      value={s}
+                      maxLength={200}
+                      aria-label={`Kỹ năng ${i + 1}`}
+                      onChange={(e) =>
+                        set(
+                          "skills",
+                          v.skills.map((x, j) =>
+                            j === i ? e.target.value : x,
+                          ),
+                        )
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="inline-flex size-8 flex-none items-center justify-center rounded-full text-faint hover:bg-card hover:text-ink"
+                      onClick={() =>
+                        set(
+                          "skills",
+                          v.skills.filter((_, j) => j !== i),
+                        )
+                      }
+                      aria-label={`Bỏ kỹ năng ${s}`}
+                    >
+                      <Icon name="x" size={15} />
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="rounded-[14px] border border-dashed border-[var(--color-line)] px-4 py-3 text-[13px] text-faint">
+                Chưa có kỹ năng nào.
+              </p>
             )}
-          </div>
+            <div className="flex gap-2">
+              <input
+                className="input flex-1"
+                maxLength={200}
+                placeholder="Ví dụ: Giao bóng và trả giao bóng"
+                value={skill}
+                onChange={(e) => setSkill(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addSkill();
+                  }
+                }}
+                aria-label="Kỹ năng mới"
+              />
+              <button
+                type="button"
+                className="btn"
+                onClick={addSkill}
+                disabled={!skill.trim()}
+              >
+                <Icon name="plus" size={15} /> Thêm kỹ năng
+              </button>
+            </div>
+          </Block>
         </div>
 
-        <div className="mt-4">
-          <SaveBar
-            save={save}
-            label={course ? "Lưu khoá học" : "Tạo khoá học"}
-          />
-        </div>
+        <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-[var(--color-line)] px-6 py-4">
+          {save.saved && (
+            <span className="pill good mr-auto" role="status">
+              Đã lưu
+            </span>
+          )}
+          <button className="btn primary" disabled={save.pending}>
+            {save.pending
+              ? "Đang lưu…"
+              : course
+                ? "Lưu khoá học"
+                : "Tạo khoá học"}
+          </button>
+        </footer>
       </form>
       {course && (
         <form
           action={deleteCourse}
-          className="divide-row mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-3.5"
+          className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-line)] px-6 py-3.5"
         >
           <input type="hidden" name="id" value={course.id} />
-          <span className="min-w-0 text-[13px] text-faint">
-            Xoá khoá học: lớp, nhu cầu, video đang gắn khoá này sẽ để trống phần
+          <span className="min-w-0 text-[12.5px] text-faint">
+            Xoá khoá: lớp, nhu cầu, video đang gắn khoá này sẽ để trống phần
             khoá.
           </span>
           <ConfirmButton
             message={`Xoá khoá học "${course.title}"? Việc này không hoàn tác được.`}
+            className="btn sm ghost text-bad"
           >
             Xoá khoá học
           </ConfirmButton>
