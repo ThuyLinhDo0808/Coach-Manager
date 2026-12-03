@@ -34,7 +34,9 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
   // Buổi của khoá học (03/12/2026): làm việc ở trang khoá học — điểm danh / sửa buổi mở bằng popup.
   // Trang này chỉ còn phần Nhận xét (?nx=1); trợ giảng (không xem được trang khoá) vẫn dùng trang buổi như cũ.
   const toHub = Boolean(s.class_id) && s.kind === "day" && session.perms.includes("lop");
-  const feedbackOnly = toHub && Boolean(sp.nx || sp.hv || sp.xong);
+  // Nhận xét học viên chỉ ở khu Coach; khu Quản lý chỉ điểm danh hộ (03/12/2026).
+  const canFeedback = session.zone === "coach";
+  const feedbackOnly = toHub && canFeedback && Boolean(sp.nx || sp.hv || sp.xong);
   if (toHub && !feedbackOnly) redirect(`${Z}/khoa-hoc/${s.class_id}?${sp.sua ? "sua" : "dd"}=${id}`);
   const [cls, venues, attendance, feedback, videos] = await Promise.all([
     s.class_id ? t.classById(s.class_id) : null, t.venues(), t.attendanceOfSession(id), t.feedbackOfSession(id), t.videos(),
@@ -296,11 +298,11 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
       </>
       )}
 
-      {feedbackOnly && fbTargets.length === 0 && (
+      {feedbackOnly && fbTargets.length === 0 && canFeedback && (
         <div className="card text-muted">Chưa có học viên check in ở buổi này — điểm danh trước rồi viết nhận xét.</div>
       )}
 
-      {fbTargets.length > 0 && current && (
+      {canFeedback && fbTargets.length > 0 && current && (
         <section className="card mt-4" id="nhan-xet">
           <h2 className="h2">
             <span>Nhận xét sau buổi · {current.full_name}</span>
