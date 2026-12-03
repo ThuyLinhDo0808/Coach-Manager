@@ -173,6 +173,19 @@ export const courseSchema = z.object({
     ),
   commitments: lines(20, 200),
   outcomes: lines(20, 200),
+  // Thời lượng theo size lớp: chỉ giữ 1:1–1:4 và 60/90/120 phút.
+  durations: z
+    .record(z.string(), z.array(z.number()))
+    .default({})
+    .transform((r) =>
+      Object.fromEntries(
+        Object.entries(r)
+          .filter(([k]) => ["1:1", "1:2", "1:3", "1:4"].includes(k))
+          .map(([k, v]) => [k, [...new Set(v.filter((m) => [60, 90, 120].includes(m)))].sort((a, b) => a - b)])
+          .filter(([, v]) => (v as number[]).length),
+      ),
+    ),
+  skills: lines(40, 200),
   is_public: z.boolean(),
   sort: int(0, 9999, "Thứ tự là số từ 0 trở lên"),
 });

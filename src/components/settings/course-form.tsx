@@ -2,20 +2,29 @@
 
 import { useState } from "react";
 import { deleteCourse, saveCourse } from "@/app/quan-ly/cai-dat/actions";
-import { ConfirmButton, SaveBar, SaveError, useSave } from "@/components/form-kit";
-import { Field, LinesEditor, SegPick, Switch, UnitInput } from "@/components/ui-kit";
+import {
+  ConfirmButton,
+  SaveBar,
+  SaveError,
+  useSave,
+} from "@/components/form-kit";
+import { Field, LinesEditor, Switch } from "@/components/ui-kit";
 import type { CourseAdmin } from "@/lib/settings-types";
 import { slugify } from "@/lib/slug";
-import { COURSE_KINDS } from "@/lib/types";
+import { FORMATS } from "@/lib/teaching";
 
-// Giáo án sửa ở mục riêng Lớp & khoá học › Giáo án (02/12/2026); form này vẫn gửi kèm giáo án đang có để không mất.
-type Tab = "thong-tin" | "cam-ket" | "ket-qua";
-const INFO_FIELDS = ["title", "kind", "cover_url", "summary", "audience", "goal", "session_count", "minutes_per_session", "max_students", "schedule_text", "venue_id", "price_full", "price_single", "price_note", "sort"];
+const COURSE_MINUTES = [60, 90, 120];
+
+// Giáo án sửa ở Đào tạo › Giáo án; form gửi kèm các trường không hiện (giáo án, giá, cam kết…) để không mất dữ liệu.
 const str = (n: number | null | undefined) => (n == null ? "" : String(n));
 
-
-export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin | null; venues: { id: string; name: string }[]; nextSort: number }) {
-  const [tab, setTab] = useState<Tab>("thong-tin");
+export function CourseForm({
+  course,
+  nextSort,
+}: {
+  course: CourseAdmin | null;
+  nextSort: number;
+}) {
   const [v, setV] = useState({
     id: course?.id ?? "",
     title: course?.title ?? "",
@@ -32,26 +41,30 @@ export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin |
     price_full: str(course?.price_full),
     price_single: str(course?.price_single),
     price_note: course?.price_note ?? "",
-    curriculum: (course?.curriculum ?? []).map((s) => ({ title: s.title ?? "", content: s.content ?? "" })),
+    curriculum: (course?.curriculum ?? []).map((s) => ({
+      title: s.title ?? "",
+      content: s.content ?? "",
+    })),
     commitments: [...(course?.commitments ?? [])],
     outcomes: [...(course?.outcomes ?? [])],
+    durations: { ...(course?.durations ?? {}) } as Record<string, number[]>,
+    skills: [...(course?.skills ?? [])],
     is_public: course?.is_public ?? false,
     sort: String(course?.sort ?? nextSort),
   });
   const save = useSave(saveCourse, v);
   type V = typeof v;
-  const set = <K extends keyof V>(k: K, val: V[K]) => setV((p) => ({ ...p, [k]: val }));
+  const set = <K extends keyof V>(k: K, val: V[K]) =>
+    setV((p) => ({ ...p, [k]: val }));
   type TextKey = { [K in keyof V]: V[K] extends string ? K : never }[keyof V];
   const txt = (k: TextKey) => ({
     value: v[k] as string,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => set(k, e.target.value as V[typeof k]),
+    onChange: (
+      e: React.ChangeEvent<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+      >,
+    ) => set(k, e.target.value as V[typeof k]),
   });
-  const infoError = INFO_FIELDS.some((k) => save.err(k));
-  const tabs: { value: Tab; label: string }[] = [
-    { value: "thong-tin", label: "Thông tin" },
-    { value: "cam-ket", label: "Cam kết" },
-    { value: "ket-qua", label: "Kết quả" },
-  ];
 
   return (
     <div className="card min-w-0">
@@ -59,108 +72,138 @@ export function CourseForm({ course, venues, nextSort }: { course: CourseAdmin |
         <h2 className="h2">
           <span className="min-w-0 truncate">{v.title || "Khoá học mới"}</span>
           <span className="flex flex-none items-center gap-2">
-            <Switch checked={v.is_public} onChange={(b) => set("is_public", b)} label="Công khai" />
-            <span className="text-[13px] font-medium">{v.is_public ? "Công khai" : "Nháp"}</span>
+            <Switch
+              checked={v.is_public}
+              onChange={(b) => set("is_public", b)}
+              label="Công khai"
+            />
+            <span className="text-[13px] font-medium">
+              {v.is_public ? "Công khai" : "Nháp"}
+            </span>
           </span>
         </h2>
-        <div className="mb-3.5">
-          <SegPick label="Phần của khoá học" options={tabs} value={tab} onChange={setTab} />
-        </div>
-        <div className="grid gap-3">
-          <SaveError save={save} />
-          {infoError && tab !== "thong-tin" && <div className="err">Phần Thông tin còn ô chưa đúng.</div>}
-        </div>
-
-        {tab === "thong-tin" && (
+        <p className="sub -mt-2 mb-3.5">
+          Thông tin khoá học hiển thị trên trang chủ Academy.
+        </p>
+        <SaveError save={save} />
+        <div className="grid gap-3.5">
+          <Field
+            label="Tên khoá học"
+            error={save.err("title")}
+            hint={`/khoa-hoc/${course?.slug ?? (slugify(v.title) || "…")}`}
+          >
+            <input
+              className="input"
+              maxLength={120}
+              placeholder="Ví dụ: Cơ bản"
+              {...txt("title")}
+            />
+          </Field>
+          <Field label="Mô tả" error={save.err("summary")}>
+            <textarea
+              className="input"
+              maxLength={300}
+              style={{ minHeight: 72 }}
+              placeholder="Khoá học dạy gì, học thế nào"
+              {...txt("summary")}
+            />
+          </Field>
           <div className="grid gap-3.5 md:grid-cols-2">
-            <Field label="Tên khoá" className="md:col-span-2" error={save.err("title")} hint={`/khoa-hoc/${course?.slug ?? (slugify(v.title) || "…")}`}>
-              <input className="input" maxLength={120} placeholder="Ví dụ: Khoá Cơ bản cho người mới" {...txt("title")} />
-            </Field>
-            <Field label="Loại khoá" error={save.err("kind")}>
-              <select className="input" {...txt("kind")}>
-                {COURSE_KINDS.map((k) => (
-                  <option key={k.value} value={k.value}>
-                    {k.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Sân dạy" error={save.err("venue_id")}>
-              <select className="input" {...txt("venue_id")}>
-                <option value="">Chưa chọn sân</option>
-                {venues.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Mô tả ngắn" className="md:col-span-2" error={save.err("summary")}>
-              <textarea className="input" maxLength={300} style={{ minHeight: 64 }} {...txt("summary")} />
-            </Field>
             <Field label="Dành cho ai" error={save.err("audience")}>
-              <input className="input" maxLength={300} placeholder="Ví dụ: Chưa từng cầm vợt" {...txt("audience")} />
+              <input
+                className="input"
+                maxLength={300}
+                placeholder="Ví dụ: Người mới, chưa từng cầm vợt"
+                {...txt("audience")}
+              />
             </Field>
-            <Field label="Mục tiêu" error={save.err("goal")}>
-              <input className="input" maxLength={300} placeholder="Ví dụ: Chơi được trận đôi" {...txt("goal")} />
+            <Field label="Mục tiêu sau khoá" error={save.err("goal")}>
+              <input
+                className="input"
+                maxLength={300}
+                placeholder="Ví dụ: Chơi được trận đôi đúng luật"
+                {...txt("goal")}
+              />
             </Field>
-            <div className="grid grid-cols-3 gap-3 md:col-span-2">
-              <Field label="Số buổi" error={save.err("session_count")}>
-                <UnitInput unit="buổi" inputMode="numeric" maxLength={3} {...txt("session_count")} />
-              </Field>
-              <Field label="Mỗi buổi" error={save.err("minutes_per_session")}>
-                <UnitInput unit="phút" inputMode="numeric" maxLength={3} {...txt("minutes_per_session")} />
-              </Field>
-              <Field label="Sĩ số" error={save.err("max_students")}>
-                <UnitInput unit="người" inputMode="numeric" maxLength={3} {...txt("max_students")} />
-              </Field>
+          </div>
+          <div className="field">
+            <span className="label">Thời lượng mỗi buổi theo size lớp</span>
+            <div className="overflow-x-auto rounded-[14px] bg-[var(--color-soft)] p-1">
+              <table className="w-full text-[14px]">
+                <tbody>
+                  {FORMATS.map((f) => (
+                    <tr key={f.value}>
+                      <td className="px-3 py-2 font-semibold whitespace-nowrap">
+                        Lớp {f.label}
+                      </td>
+                      {COURSE_MINUTES.map((m) => {
+                        const on = (v.durations[f.value] ?? []).includes(m);
+                        return (
+                          <td key={m} className="px-3 py-2">
+                            <label className="flex items-center gap-2 whitespace-nowrap">
+                              <input
+                                type="checkbox"
+                                className="size-4 accent-[var(--color-navy)]"
+                                checked={on}
+                                onChange={() => {
+                                  const cur = v.durations[f.value] ?? [];
+                                  set("durations", {
+                                    ...v.durations,
+                                    [f.value]: on
+                                      ? cur.filter((x) => x !== m)
+                                      : [...cur, m].sort((a, b) => a - b),
+                                  });
+                                }}
+                              />
+                              {m} phút
+                            </label>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <Field label="Học phí trọn khoá" error={save.err("price_full")}>
-              <UnitInput unit="đ" inputMode="numeric" maxLength={13} {...txt("price_full")} />
-            </Field>
-            <Field label="Giá mỗi buổi" error={save.err("price_single")}>
-              <UnitInput unit="đ" inputMode="numeric" maxLength={13} {...txt("price_single")} />
-            </Field>
-            <Field label="Ghi chú học phí" error={save.err("price_note")}>
-              <input className="input" maxLength={200} placeholder="Ví dụ: Nhóm 2 người giảm 10%" {...txt("price_note")} />
-            </Field>
-            <Field label="Lịch học thường mở" error={save.err("schedule_text")}>
-              <input className="input" maxLength={120} placeholder="Ví dụ: T3, T5 18:00" {...txt("schedule_text")} />
-            </Field>
-            <Field label="Link ảnh bìa" error={save.err("cover_url")}>
-              <input className="input" inputMode="url" placeholder="https://…" {...txt("cover_url")} />
-            </Field>
-            <Field label="Thứ tự hiện" error={save.err("sort")}>
-              <input className="input num" inputMode="numeric" maxLength={4} {...txt("sort")} />
-            </Field>
           </div>
-        )}
-
-        {tab === "cam-ket" && (
           <div className="field">
-            <span className="label">Cam kết với học viên</span>
-            <LinesEditor label="Cam kết" items={v.commitments} onChange={(a) => set("commitments", a)} addLabel="Thêm cam kết" max={20} placeholder="Ví dụ: Học bù nếu báo nghỉ trước 12 giờ" />
-            {save.err("commitments") && <span className="err">{save.err("commitments")}</span>}
+            <span className="label">Nội dung / kỹ thuật được học</span>
+            <LinesEditor
+              label="Kỹ năng"
+              items={v.skills}
+              onChange={(a) => set("skills", a)}
+              addLabel="Thêm kỹ năng"
+              max={40}
+              placeholder="Ví dụ: Giao bóng và trả giao bóng"
+            />
+            {save.err("skills") && (
+              <span className="err">{save.err("skills")}</span>
+            )}
           </div>
-        )}
-
-        {tab === "ket-qua" && (
-          <div className="field">
-            <span className="label">Kết quả sau khoá</span>
-            <LinesEditor label="Kết quả" items={v.outcomes} onChange={(a) => set("outcomes", a)} addLabel="Thêm kết quả" max={20} placeholder="Ví dụ: Chơi trọn một trận đôi đúng luật" />
-            {save.err("outcomes") && <span className="err">{save.err("outcomes")}</span>}
-          </div>
-        )}
+        </div>
 
         <div className="mt-4">
-          <SaveBar save={save} label={course ? "Lưu khoá học" : "Tạo khoá học"} />
+          <SaveBar
+            save={save}
+            label={course ? "Lưu khoá học" : "Tạo khoá học"}
+          />
         </div>
       </form>
       {course && (
-        <form action={deleteCourse} className="divide-row mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-3.5">
+        <form
+          action={deleteCourse}
+          className="divide-row mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-3.5"
+        >
           <input type="hidden" name="id" value={course.id} />
-          <span className="min-w-0 text-[13px] text-faint">Xoá khoá học: lớp, nhu cầu, video đang gắn khoá này sẽ để trống phần khoá.</span>
-          <ConfirmButton message={`Xoá khoá học "${course.title}"? Việc này không hoàn tác được.`}>Xoá khoá học</ConfirmButton>
+          <span className="min-w-0 text-[13px] text-faint">
+            Xoá khoá học: lớp, nhu cầu, video đang gắn khoá này sẽ để trống phần
+            khoá.
+          </span>
+          <ConfirmButton
+            message={`Xoá khoá học "${course.title}"? Việc này không hoàn tác được.`}
+          >
+            Xoá khoá học
+          </ConfirmButton>
         </form>
       )}
     </div>

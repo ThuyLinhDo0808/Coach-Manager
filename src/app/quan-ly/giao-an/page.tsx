@@ -25,7 +25,7 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
         <div className="card text-muted">
           Chưa có khoá học nào. Tạo khoá học ở{" "}
           <Link href={`${Z}/cai-dat/mau-khoa`} className="font-semibold text-ink underline">
-            Lớp & khoá học › Khoá học
+            Đào tạo › Khoá học
           </Link>
           .
         </div>

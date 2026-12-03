@@ -58,9 +58,8 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
-    key: "lop", label: "Lớp & khoá học", short: "Lớp", icon: "book", color: "indigo", section: "hang-ngay",
+    key: "lop", label: "Đào tạo", short: "Đào tạo", icon: "book", color: "indigo", section: "hang-ngay",
     children: [
-      { label: "Lớp", href: `${Q}/lop`, perm: "lop" },
       { label: "Khoá học", href: `${Q}/cai-dat/mau-khoa`, perm: "goi-buoi" },
       { label: "Chi phí đào tạo", href: `${Q}/cai-dat/gia-day`, perm: "cai-dat" },
       { label: "Giáo án", href: `${Q}/giao-an`, perm: "giao-an" },
