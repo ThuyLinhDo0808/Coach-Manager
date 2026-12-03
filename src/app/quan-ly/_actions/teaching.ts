@@ -170,16 +170,24 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
         curriculum = (course?.curriculum as typeof curriculum) ?? [];
       }
     }
+    // Mọi dòng phải cùng các cột: gửi is_free cho cả buổi thường (false) — thiếu cột ở vài dòng thì PostgREST điền null
+    // và cả lô bị từ chối (is_free not null), lớp có ưu đãi tặng buổi bị tạo ra mà không có buổi nào.
+    const anyFree = planned.some((x) => x.is_free);
     const rows = planned.map(({ is_free, ...s }, i) => ({
       ...s,
-      ...(is_free ? { is_free: true } : {}),
+      ...(anyFree ? { is_free: Boolean(is_free) } : {}),
       coach_id: coachId,
       class_id: cls.id,
       venue_id: opt(f, "venue_id"),
       topic: curriculum[i]?.content ?? null,
     }));
     const { error: e2 } = await db.from("class_sessions").insert(rows);
-    if (e2) console.error("createClass sessions", e2);
+    if (e2) {
+      // Không để lại lớp rỗng: xoá lớp vừa tạo và báo lỗi để tạo lại.
+      console.error("createClass sessions", e2);
+      await db.from("classes").delete().eq("id", cls.id).eq("coach_id", coachId);
+      return { message: /is_free/.test(e2.message ?? "") ? "Database chưa có cột buổi tặng — cần chạy migration 20261218000000_class_pricing.sql." : "Chưa tạo được các buổi học, lớp chưa được tạo — bạn thử lại nhé." };
+    }
   }
   refresh();
   redirect(`${await zoneBase()}/khoa-hoc/${cls.id}`);
