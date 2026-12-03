@@ -5,7 +5,6 @@ import { courtCost, type PriceRule } from "./venue-price";
 /** Các mục có thể đã gồm trong học phí, hoặc báo giá thêm (Chi phí dịch vụ). */
 export const SERVICES = [
   { key: "ball", label: "Bóng" },
-  { key: "water", label: "Nước" },
   { key: "court", label: "Tiền sân" },
   { key: "picker", label: "Nhặt bóng" },
   { key: "assistant", label: "Trợ giảng" },
@@ -23,7 +22,7 @@ export type TeachPrice = {
   format: string;
   /** Học phí 1 giờ cho 1 học viên (đồng). */
   price: number;
-  /** Đã gồm trong học phí: bóng, nước, tiền sân, nhặt bóng, trợ giảng. */
+  /** Đã gồm trong học phí: bóng, tiền sân, nhặt bóng, trợ giảng. */
   includes: ServiceKey[];
 };
 
