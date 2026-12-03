@@ -1,12 +1,28 @@
 import { addDays, addMinutes, vnIso, weekdayOf } from "@/lib/time";
 
 export type ClassStatus = "sap-dien-ra" | "dang-dien-ra" | "da-ket-thuc" | "huy";
+/** Trạng thái chọn được (03/12/2026): gộp "Sắp diễn ra" vào "Đang diễn ra" — mã sap-dien-ra cũ chỉ còn để đọc dữ liệu. */
 export const CLASS_STATUSES: { value: ClassStatus; label: string }[] = [
   { value: "dang-dien-ra", label: "Đang diễn ra" },
-  { value: "sap-dien-ra", label: "Sắp diễn ra" },
   { value: "da-ket-thuc", label: "Đã kết thúc" },
   { value: "huy", label: "Đã huỷ" },
 ];
+
+/**
+ * Trạng thái hiển thị của một lớp: Đã huỷ / Đã kết thúc (chọn tay, hoặc đã qua hết các buổi) / còn lại là Đang diễn ra.
+ * `sessions`: các buổi của lớp (bỏ qua buổi huỷ).
+ */
+export function classPhase(
+  status: ClassStatus,
+  sessions: { status: string; ends_at: string }[],
+  now: number,
+): "dang-dien-ra" | "da-ket-thuc" | "huy" {
+  if (status === "huy") return "huy";
+  if (status === "da-ket-thuc") return "da-ket-thuc";
+  const live = sessions.filter((s) => s.status !== "huy");
+  if (live.length > 0 && live.every((s) => s.status === "da-day" || new Date(s.ends_at).getTime() < now)) return "da-ket-thuc";
+  return "dang-dien-ra";
+}
 export const CLASS_KINDS = [
   { value: "lop", label: "Lớp cố định" },
   { value: "kem-1-1", label: "Kèm 1-1" },

@@ -22,7 +22,7 @@ type View = (typeof VIEWS)[number][0];
 
 /**
  * Lịch dạy (khu Quản lý): toàn bộ buổi dạy của mọi coach, trình bày như "Lịch chơi" của NexusZone Play — số liệu trên cùng,
- * xem Danh sách (theo khoá học: Đang diễn ra / Sắp diễn ra / Đã xong khi hết buổi) · Ngày · Tuần · Tháng, lọc coach, trạng thái, tìm theo tên / sân.
+ * xem Danh sách (theo khoá học: Đang diễn ra / Đã xong khi hết buổi) · Ngày · Tuần · Tháng, lọc coach, trạng thái, tìm theo tên / sân.
  */
 export default async function LichDayPage({
   searchParams,
@@ -101,7 +101,7 @@ export default async function LichDayPage({
   const toMark = shown.filter((s) => s.status === "du-kien" && new Date(s.ends_at).getTime() < now);
 
   // Danh sách theo khoá học (03/12/2026): mỗi lớp là một khoá N buổi — chỉ "Đã xong" khi đã qua hết các buổi.
-  const tt = sp.tt === "dang" || sp.tt === "sap" || sp.tt === "xong" ? sp.tt : null;
+  const tt = sp.tt === "dang" || sp.tt === "xong" ? sp.tt : null;
   const liveClasses = classes.filter(
     (c) =>
       c.status !== "huy" &&
@@ -115,20 +115,19 @@ export default async function LichDayPage({
     const done = rows.filter((s) => s.status === "da-day" || new Date(s.ends_at).getTime() < now).length;
     const nextRow = rows.find((s) => !(s.status === "da-day" || new Date(s.ends_at).getTime() < now)) ?? null;
     const live = rows.some((s) => s.status !== "da-day" && new Date(s.starts_at).getTime() <= now && new Date(s.ends_at).getTime() >= now);
-    const key: "dang" | "sap" | "xong" = rows.length > 0 && done === rows.length ? "xong" : done > 0 || live ? "dang" : "sap";
+    const key: "dang" | "xong" = rows.length > 0 && done === rows.length ? "xong" : "dang";
     return { c, rows, done, next: nextRow, live, key, last: rows.at(-1) ?? null };
   });
   const byNext = (a: (typeof courses)[number], b: (typeof courses)[number]) => (a.next?.starts_at ?? "9").localeCompare(b.next?.starts_at ?? "9");
   const groups = {
     dang: courses.filter((x) => x.key === "dang").sort(byNext),
-    sap: courses.filter((x) => x.key === "sap").sort(byNext),
     xong: courses.filter((x) => x.key === "xong").sort((a, b) => (b.last?.starts_at ?? "").localeCompare(a.last?.starts_at ?? "")),
   };
   const trials = shown.filter((s) => s.kind === "hoc-thu" && s.status !== "huy" && new Date(s.ends_at).getTime() >= now && vnDate(s.starts_at) < addDays(today, 14));
   const courseCard = (x: (typeof courses)[number]) => {
     const d = x.next ? vnDate(x.next.starts_at) : x.last ? vnDate(x.last.starts_at) : null;
-    const cls = x.key === "xong" ? "is-done" : x.live ? "is-live" : x.key === "dang" ? "" : "is-soon";
-    const label = x.key === "xong" ? "Đã xong" : x.live ? "Đang dạy" : x.key === "dang" ? "Đang diễn ra" : "Sắp diễn ra";
+    const cls = x.key === "xong" ? "is-done" : x.live ? "is-live" : "";
+    const label = x.key === "xong" ? "Đã xong" : x.live ? "Đang dạy" : "Đang diễn ra";
     const total = x.rows.length;
     return (
       <Link key={x.c.id} href={`${Z}/khoa-hoc/${x.c.id}`} className={`evt ${cls}`}>
@@ -274,9 +273,8 @@ export default async function LichDayPage({
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {(
               [
-                [null, "Tất cả khoá", groups.dang.length + groups.sap.length + groups.xong.length],
+                [null, "Tất cả khoá", groups.dang.length + groups.xong.length],
                 ["dang", "Đang diễn ra", groups.dang.length],
-                ["sap", "Sắp diễn ra", groups.sap.length],
                 ["xong", "Đã xong", groups.xong.length],
               ] as const
             ).map(([k, label, n]) => (
@@ -308,7 +306,6 @@ export default async function LichDayPage({
           {(
             [
               ["dang", "Đang diễn ra", "bg-[#1f7a4a]"],
-              ["sap", "Sắp diễn ra", "bg-[#2563eb]"],
               ["xong", "Đã xong", "bg-[var(--color-faint)]"],
             ] as const
           )
