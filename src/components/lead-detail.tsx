@@ -8,9 +8,10 @@ import { addLeadNote, assignLead, changeStatus, confirmPlacement, deleteLead, up
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { GENDERS } from "@/lib/labels";
 import { CloserSelect } from "@/components/closer-select";
-import { addSession, closeLead } from "@/app/quan-ly/_actions/teaching";
+import { addSession, closeLead, markTrial, recordTrialFee } from "@/app/quan-ly/_actions/teaching";
+import { trialTag, type Trial } from "@/components/lead-card";
 import { ActionForm, Submit } from "@/components/action-form";
-import { vnDate } from "@/lib/time";
+import { dmy, vnDate, vnTime } from "@/lib/time";
 
 const KIND_LABEL: Record<string, string> = { "ghi-chu": "Ghi chú", goi: "Gọi", nhan: "Nhắn", hen: "Hẹn", "trang-thai": "Trạng thái", "he-thong": "Hệ thống" };
 const when = (iso: string) =>
@@ -28,7 +29,37 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 type Choice = { id: string; label: string; price?: number | null };
 
-export function LeadDetail({ lead, notes, members, courseTitle, closeHref, classes, venues, studentId, offers, meId, canConfirm }: { lead: Lead; notes: LeadNote[]; members: Member[]; courseTitle?: string; closeHref: string; classes: Choice[]; venues: Choice[]; studentId: string | null; offers: React.ReactNode; meId: string; canConfirm: boolean }) {
+export function LeadDetail({
+  lead,
+  notes,
+  members,
+  courseTitle,
+  closeHref,
+  classes,
+  venues,
+  studentId,
+  offers,
+  meId,
+  canConfirm,
+  trials = [],
+  trialFee = 0,
+}: {
+  lead: Lead;
+  notes: LeadNote[];
+  members: Member[];
+  courseTitle?: string;
+  closeHref: string;
+  classes: Choice[];
+  venues: Choice[];
+  studentId: string | null;
+  offers: React.ReactNode;
+  meId: string;
+  canConfirm: boolean;
+  /** Các buổi học thử của nhu cầu này. */
+  trials?: Trial[];
+  /** Phí học thử (0 = miễn phí / không thu). */
+  trialFee?: number;
+}) {
   const status = LEAD_STATUSES.find((s) => s.value === lead.status)!;
   const overdue = isOverdue(lead);
   const memberName = (id: string | null) => {
@@ -181,9 +212,57 @@ export function LeadDetail({ lead, notes, members, courseTitle, closeHref, class
           <button className="btn ghost">Giao</button>
         </form>
         {offers}
+        {trials.length > 0 && (
+          <>
+            <h2 className="h2 mt-5" style={{ fontSize: 15 }}>Buổi học thử</h2>
+            <div className="grid gap-2">
+              {trials.map((t) => {
+                const tag = trialTag(t)!;
+                const venue = venues.find((v) => v.id === t.venue_id)?.label;
+                return (
+                  <div key={t.id} className="grid gap-2 rounded-[14px] bg-[var(--color-soft)] p-3 text-[13px]">
+                    <div className="flex items-center justify-between gap-2">
+                      <b className="num">
+                        {vnTime(t.starts_at)} · {dmy(vnDate(t.starts_at), true)}
+                        {venue ? <span className="font-normal text-faint"> · {venue}</span> : null}
+                      </b>
+                      <span className={`pill ${tag.cls}`}>{tag.short}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {t.status === "du-kien" && (
+                        <>
+                          <form action={markTrial}>
+                            <input type="hidden" name="session_id" value={t.id} />
+                            <input type="hidden" name="result" value="xong" />
+                            <button className="btn sm primary">Đã học xong</button>
+                          </form>
+                          <form action={markTrial}>
+                            <input type="hidden" name="session_id" value={t.id} />
+                            <input type="hidden" name="result" value="vang" />
+                            <button className="btn sm">Không đến</button>
+                          </form>
+                        </>
+                      )}
+                      {t.trial_fee_paid ? (
+                        <span className="pill good">Đã thu {t.trial_fee_paid.toLocaleString("vi-VN")} đ</span>
+                      ) : trialFee > 0 && t.status !== "huy" ? (
+                        <form action={recordTrialFee}>
+                          <input type="hidden" name="session_id" value={t.id} />
+                          <button className="btn sm" title="Ghi vào Sổ thu chi; trừ vào học phí khi gửi offer">
+                            Đã thu {trialFee.toLocaleString("vi-VN")} đ
+                          </button>
+                        </form>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
         {lead.status !== "da-chot" && (
           <>
-            <h2 className="h2 mt-5" style={{ fontSize: 15 }}>Hẹn học thử</h2>
+            <h2 className="h2 mt-5" style={{ fontSize: 15 }}>{trials.some((t) => t.status === "du-kien") ? "Đổi / thêm lịch học thử" : "Hẹn học thử"}</h2>
             <ActionForm action={addSession} className="grid gap-2">
               <input type="hidden" name="lead_id" value={lead.id} />
               <input type="hidden" name="title" value={lead.full_name} />

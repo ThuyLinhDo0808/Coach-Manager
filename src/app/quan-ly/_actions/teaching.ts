@@ -13,7 +13,7 @@ import { tuition } from "@/lib/teach-price";
 import { pickPlan } from "@/lib/course-plans";
 import { serverClient } from "@/lib/supabase/server";
 import { classCode, FORMATS, generateSessions, PROGRAMS, SKILLS, type AttendanceStatus } from "@/lib/teaching";
-import { addMinutes, isDate, isTime, vnIso } from "@/lib/time";
+import { addMinutes, dmy, isDate, isTime, vnDate, vnIso, vnTime } from "@/lib/time";
 
 export type FormState = { ok?: boolean; message: string } | null;
 
@@ -762,6 +762,33 @@ export async function recordTrialFee(f: FormData) {
   }
   refresh();
   revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
+}
+
+/** Kết quả buổi học thử (chi tiết nhu cầu): đã học xong / không đến — ghi trạng thái buổi và một dòng nhật ký của nhu cầu. */
+export async function markTrial(f: FormData) {
+  const { session: me, coachId, db } = await ctx("tuyen-sinh");
+  const id = str(f, "session_id");
+  const result = str(f, "result");
+  if (!["xong", "vang"].includes(result)) return;
+  const { data: s } = await db.from("class_sessions").select("id, lead_id, starts_at, kind").eq("id", id).eq("coach_id", coachId).maybeSingle();
+  if (!s || s.kind !== "hoc-thu") return;
+  const { error } = await db
+    .from("class_sessions")
+    .update(result === "xong" ? { status: "da-day", completed_at: new Date().toISOString() } : { status: "huy" })
+    .eq("id", id)
+    .eq("coach_id", coachId);
+  if (error) throw error;
+  if (s.lead_id) {
+    const when = `${vnTime(s.starts_at)} ngày ${dmy(vnDate(s.starts_at), true)}`;
+    await db.from("lead_notes").insert({
+      coach_id: coachId,
+      lead_id: s.lead_id,
+      author_id: me.userId,
+      kind: "hen",
+      body: result === "xong" ? `Đã học xong buổi học thử (${when})` : `Không đến buổi học thử (${when})`,
+    });
+  }
+  refresh();
 }
 
 /** Hoàn phí một đăng ký theo Quy định lớp học (ghi chi Hoàn tiền, đăng ký chuyển sang nghỉ). */

@@ -1,9 +1,25 @@
 import Link from "next/link";
+import { dmy, vnDate, vnTime } from "@/lib/time";
 import { availabilityText } from "@/lib/labels";
 import { ageText, isOverdue } from "@/lib/leads";
 import type { Lead } from "@/lib/types";
 
-export function LeadCard({ lead, courseTitle, assignee, href, selected }: { lead: Lead; courseTitle?: string; assignee?: string | null; href: string; selected?: boolean }) {
+/** Buổi học thử của một nhu cầu (class_sessions kind = hoc-thu). */
+export type Trial = { id: string; lead_id: string | null; starts_at: string; venue_id: string | null; status: "du-kien" | "da-day" | "huy"; trial_fee_paid?: number | null };
+
+/** Nhãn học thử trên thẻ: lịch sắp tới / chờ xác nhận / đã học / không đến. */
+export function trialTag(t: Trial | undefined): { text: string; short: string; cls: string } | null {
+  if (!t) return null;
+  const when = `${dmy(vnDate(t.starts_at))} · ${vnTime(t.starts_at)}`;
+  if (t.status === "da-day") return { text: "Đã học thử", short: "Đã học xong", cls: "good" };
+  if (t.status === "huy") return { text: "Không đến học thử", short: "Không đến", cls: "bad" };
+  return new Date(t.starts_at).getTime() > Date.now()
+    ? { text: `Học thử ${when}`, short: "Đã xếp lịch", cls: "warn" }
+    : { text: "Chờ xác nhận học thử", short: "Chờ xác nhận", cls: "warn" };
+}
+
+export function LeadCard({ lead, courseTitle, assignee, href, selected, trial }: { lead: Lead; courseTitle?: string; assignee?: string | null; href: string; selected?: boolean; trial?: Trial }) {
+  const tag = trialTag(trial);
   const overdue = isOverdue(lead);
   const age = lead.birth_year ? `${new Date().getFullYear() - lead.birth_year} tuổi` : null;
   const avail = availabilityText(lead.availability);
@@ -25,6 +41,7 @@ export function LeadCard({ lead, courseTitle, assignee, href, selected }: { lead
         {overdue && <span className="pill bad flex-none">24h+</span>}
       </div>
       <div className="text-[13px] text-faint">{[age, lead.area].filter(Boolean).join(" · ") || "—"}</div>
+      {tag && <div className={`pill ${tag.cls} mt-2 max-w-full truncate`}>{tag.text}</div>}
       {(courseTitle || avail) && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {courseTitle && <span className="pill n max-w-full truncate">{courseTitle}</span>}
