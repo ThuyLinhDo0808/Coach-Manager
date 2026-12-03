@@ -64,6 +64,8 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
   const canMark = perms.includes("diem-danh");
   const canReschedule = perms.includes("lich-trung-tam");
   const canAssign = perms.includes("phan-cong");
+  // Khu Coach: màn hình dạy học (điểm danh, QR, nhận xét). Khu Quản lý: màn hình tổng hợp — điểm danh hộ coach, không nhận xét.
+  const coachZone = session.zone === "coach";
   const closerMembers = members.map((m) => ({ ...m, role: m.role as Member["role"], roles: m.roles ?? undefined }));
   const here = `${Z}/khoa-hoc/${id}`;
   const now = nowMs();
@@ -318,7 +320,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
       {ddS && (
         <Popup
           closeHref={here}
-          title={`Điểm danh ${n(ddS).toLowerCase()} · ${vnDate(ddS.starts_at) === today ? "Hôm nay" : dayLabel(vnDate(ddS.starts_at))} ${vnTime(ddS.starts_at)}–${vnTime(ddS.ends_at)}`}
+          title={`${coachZone ? "Điểm danh" : "Điểm danh hộ coach ·"} ${n(ddS).toLowerCase()} · ${vnDate(ddS.starts_at) === today ? "Hôm nay" : dayLabel(vnDate(ddS.starts_at))} ${vnTime(ddS.starts_at)}–${vnTime(ddS.ends_at)}`}
           sub={ddS.topic || undefined}
         >
           {roster.length === 0 ? (
@@ -348,6 +350,8 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
               })}
             </div>
           )}
+          {!coachZone && <p className="mt-2.5 text-[13px] text-faint">Trung tâm điểm danh hộ coach; nhận xét học viên do coach viết ở khu Coach.</p>}
+          {coachZone && (
           <div className="mt-3">
             <CheckinQr
               sessionId={ddS.id}
@@ -358,10 +362,13 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
               active={new Date(ddS.ends_at).getTime() + 30 * 60_000 > now}
             />
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Link href={`${Z}/lich-day/${ddS.id}?nx=1#nhan-xet`} className="btn sm ghost mr-auto">
-              <Icon name="pen" size={14} /> Nhận xét học viên
-            </Link>
+          )}
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+            {coachZone && (
+              <Link href={`${Z}/lich-day/${ddS.id}?nx=1#nhan-xet`} className="btn sm ghost mr-auto">
+                <Icon name="pen" size={14} /> Nhận xét học viên
+              </Link>
+            )}
             {ddS.status === "da-day" ? (
               <span className="pill good">Buổi đã hoàn tất</span>
             ) : ddS.status !== "huy" && roster.length > 0 && new Date(ddS.starts_at).getTime() <= now ? (

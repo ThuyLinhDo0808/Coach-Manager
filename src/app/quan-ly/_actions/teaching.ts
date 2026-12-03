@@ -450,6 +450,8 @@ export async function markAttendance(f: FormData) {
 
 export async function saveFeedback(_p: FormState, f: FormData): Promise<FormState> {
   const { session, coachId, db } = await ctx("diem-danh");
+  // Nhận xét học viên là việc của coach (khu Coach); trung tâm chỉ điểm danh hộ (03/12/2026).
+  if (session.zone !== "coach") return { message: "Nhận xét học viên do coach viết ở khu Coach." };
   const sessionId = str(f, "session_id");
   const studentId = str(f, "student_id");
   const scores: Record<string, number> = {};
