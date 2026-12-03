@@ -15,7 +15,7 @@ describe("giá dạy", () => {
   });
   it("đọc bảng chi phí (cả dạng cũ) và kiểm tra trùng", () => {
     const list = readTeachPrices([
-      { programs: ["Cơ bản", "Sửa lỗi"], format: "1:1", price: 300000, includes: ["ball", "xyz"] },
+      { programs: ["Cơ bản", "Sửa lỗi"], format: "1:1", price: 300000, includes: ["ball", "water", "xyz"] },
       { program: "Nâng cao", format: "1:2", minutes: 90, price: 600000, court_included: true },
       { bad: 1 },
     ]);
@@ -27,6 +27,6 @@ describe("giá dạy", () => {
     expect(sessionPrice(300000, 90)).toBe(450000);
     expect(teachPricesError(list)).toBeNull();
     expect(teachPricesError([...list, { programs: ["Cơ bản"], format: "1:1", price: 1, includes: [] }])).toMatch(/hai dòng/);
-    expect(readServicePrices({ ball: 20000, court: "x" })).toMatchObject({ ball: 20000, court: null, water: null });
+    expect(readServicePrices({ ball: 20000, court: "x", water: 10000 })).toEqual({ ball: 20000, court: null, picker: null, assistant: null });
   });
 });

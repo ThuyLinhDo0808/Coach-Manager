@@ -16,7 +16,7 @@ const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x
 /**
  * Cài đặt → Chi phí đào tạo (03/12/2026).
  * Bảng 1: mỗi dòng áp cho nhiều khoá học cùng lúc (ví dụ Cơ bản + Sửa lỗi cùng giá) × một hình thức lớp; học phí 1 giờ / học viên;
- * tick các mục đã gồm (bóng, nước, tiền sân, nhặt bóng, trợ giảng). Bảng 2: chi phí dịch vụ báo giá thêm khi khoá không gồm.
+ * tick các mục đã gồm (bóng, tiền sân, nhặt bóng, trợ giảng). Bảng 2: chi phí dịch vụ báo giá thêm khi khoá không gồm.
  */
 export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPrice[]; services: ServicePrices; matrix?: React.ReactNode }) {
   const [rows, setRows] = useState<Row[]>(prices.map((p) => ({ ...p, price: String(p.price) })));
@@ -131,7 +131,7 @@ export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPric
               <span className="sub mt-0.5 block font-normal">Báo giá thêm khi khoá học không gồm mà học viên muốn dùng — tính theo buổi, mỗi học viên.</span>
             </span>
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {SERVICES.map((x) => (
               <div key={x.key} className="field">
                 <label htmlFor={`sv_${x.key}`}>{x.label}</label>

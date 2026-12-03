@@ -111,7 +111,7 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       ...(() => {
         let svc: string[] = [];
         try {
-          svc = (JSON.parse(str(f, "services", 200) || "[]") as unknown[]).filter((x): x is string => typeof x === "string" && ["ball", "water", "picker", "assistant"].includes(x));
+          svc = (JSON.parse(str(f, "services", 200) || "[]") as unknown[]).filter((x): x is string => typeof x === "string" && ["ball", "picker", "assistant"].includes(x));
         } catch {
           svc = [];
         }
