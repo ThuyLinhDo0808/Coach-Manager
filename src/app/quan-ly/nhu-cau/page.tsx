@@ -18,7 +18,7 @@ import { LEAD_STATUSES, ROLE_LABEL, type LeadStatus } from "@/lib/types";
 
 export const metadata = { title: "Nhu cầu & chốt khoá" };
 
-type Search = { id?: string; cot?: string; sale?: string; them?: string };
+type Search = { id?: string; cot?: string; sale?: string; them?: string; xem?: string };
 
 export default async function NhuCauPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -65,7 +65,7 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   };
   const href = (patch: Partial<Search>) => {
     const q = new URLSearchParams();
-    const merged = { cot: sp.cot, sale: sp.sale, id: sp.id, ...patch };
+    const merged = { cot: sp.cot, sale: sp.sale, id: sp.id, xem: sp.xem, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) q.set(k, v);
     const s = q.toString();
     return `/quan-ly/nhu-cau${s ? `?${s}` : ""}`;
@@ -76,6 +76,8 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
     <LeadCard key={l.id} lead={l} trial={lastTrial(l.id)} courseTitle={courseTitle(l.course_id)} assignee={memberName(l.assigned_to)} href={href({ id: l.id }) + "#chi-tiet"} selected={l.id === selected?.id} />
   );
   const sideStatuses: LeadStatus[] = ["danh-sach-cho", "khong-thanh"];
+  // Danh sách chờ / Không thành: hai nút gọn cạnh bộ lọc, bấm mới mở danh sách (không chiếm chỗ khi trống).
+  const sideOpen = (sp.xem === "danh-sach-cho" || sp.xem === "khong-thanh" ? sp.xem : selected && sideStatuses.includes(selected.status) ? selected.status : null) as LeadStatus | null;
   const STATUS_DOT: Record<LeadStatus, string> = {
     moi: "#3b82f6",
     "da-lien-he": "#06b6d4",
@@ -93,20 +95,32 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
       </PageHead>
 
 
-      {members.length > 1 && (
-        <div className={`mb-3 flex gap-2 overflow-x-auto [scrollbar-width:none] ${selected ? "hide-m" : ""}`}>
-          <Link href={href({ sale: undefined })} className={`chip ${!sp.sale ? "on" : ""}`}>Tất cả</Link>
-          {members.map((m) => (
-            <Link key={m.user_id} href={href({ sale: m.user_id })} className={`chip ${sp.sale === m.user_id ? "on" : ""}`}>
-              {memberName(m.user_id)}
+      <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 ${selected ? "hide-m" : ""}`}>
+        {members.length > 1 ? (
+          <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+            <Link href={href({ sale: undefined })} className={`chip ${!sp.sale ? "on" : ""}`}>Tất cả</Link>
+            {members.map((m) => (
+              <Link key={m.user_id} href={href({ sale: m.user_id })} className={`chip ${sp.sale === m.user_id ? "on" : ""}`}>
+                {memberName(m.user_id)}
+              </Link>
+            ))}
+            <Link href={href({ sale: "chua-giao" })} className={`chip ${sp.sale === "chua-giao" ? "on" : ""}`}>Chưa giao</Link>
+          </div>
+        ) : (
+          <span />
+        )}
+        <div className="hide-m flex gap-2">
+          {sideStatuses.map((st) => (
+            <Link key={st} href={href({ xem: sideOpen === st ? undefined : st })} scroll={false} className={`chip ${sideOpen === st ? "on" : ""}`}>
+              <i className="size-2 rounded-full" style={{ background: STATUS_DOT[st] }} />
+              {LEAD_STATUSES.find((x) => x.value === st)!.label} {counts[st]}
             </Link>
           ))}
-          <Link href={href({ sale: "chua-giao" })} className={`chip ${sp.sale === "chua-giao" ? "on" : ""}`}>Chưa giao</Link>
         </div>
-      )}
+      </div>
 
       {/* Máy tính: bảng Kanban — mỗi cột một thẻ: chấm màu trạng thái, tên, số lượng */}
-      <div className="hide-m grid items-start gap-3" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+      <div className="hide-m grid items-stretch gap-3" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
         {BOARD_STATUSES.map((s) => (
           <section key={s} className="lcol">
             <header>
@@ -119,20 +133,20 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
           </section>
         ))}
       </div>
-      <div className="hide-m mt-3 grid grid-cols-2 gap-3">
-        {sideStatuses.map((s) => (
-          <details key={s} className="lcol" open={selected?.status === s || (counts[s] > 0 && counts[s] <= 4)}>
-            <summary>
-              <header>
-                <i style={{ background: STATUS_DOT[s] }} />
-                <b>{LEAD_STATUSES.find((x) => x.value === s)!.label}</b>
-                <span>{counts[s]}</span>
-              </header>
-            </summary>
-            {counts[s] === 0 ? <div className="lempty">Chưa có</div> : <div className="grid grid-cols-2 gap-x-2">{sortLeads(s).slice(0, 30).map(card)}</div>}
-          </details>
-        ))}
-      </div>
+      {sideOpen && (
+        <section className="lcol lside hide-m mt-3">
+          <header>
+            <i style={{ background: STATUS_DOT[sideOpen] }} />
+            <b>{LEAD_STATUSES.find((x) => x.value === sideOpen)!.label}</b>
+            <span>{counts[sideOpen]}</span>
+          </header>
+          {counts[sideOpen] === 0 ? (
+            <div className="lempty">Chưa có</div>
+          ) : (
+            <div className="grid grid-cols-5 gap-2 [&>a]:mb-0">{sortLeads(sideOpen).slice(0, 30).map(card)}</div>
+          )}
+        </section>
+      )}
 
       {/* Điện thoại: nhóm nút trạng thái + danh sách */}
       {!selected && (
