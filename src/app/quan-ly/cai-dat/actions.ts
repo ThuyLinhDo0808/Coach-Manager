@@ -16,6 +16,7 @@ import {
   venueSchema,
 } from "@/lib/settings-schema";
 import type { FormState } from "@/lib/settings-types";
+import { fitLessons, PLAN_AUDIENCES, PLAN_MINUTES } from "@/lib/course-plans";
 import { readServicePrices, readTeachPrices, teachPricesError } from "@/lib/teach-price";
 import { FORMATS, PROGRAMS } from "@/lib/teaching";
 import { uniqueSlug } from "@/lib/slug";
@@ -137,16 +138,74 @@ export async function seedPrograms() {
   redirect(`${BASE}/mau-khoa`);
 }
 
-/** Giáo án của một khoá học (Đào tạo › Giáo án). */
-export async function saveCurriculum(_prev: FormState, payload: unknown): Promise<FormState> {
+// ---------------------------------------------------------------- giáo án (nhiều phiên bản / khoá)
+const lessonList = courseSchema.shape.curriculum;
+
+/** Tạo giáo án mới cho một khoá: số buổi × thời lượng × đối tượng; có thể chép nội dung từ giáo án khác rồi sửa. */
+export async function createPlan(form: FormData) {
   const session = await requireOwner();
-  const parsed = courseSchema.pick({ id: true, curriculum: true }).safeParse(payload);
-  if (!parsed.success || !parsed.data.id) return parsed.success ? { ok: false, message: "Chọn khoá học." } : invalid(parsed.error);
+  const courseId = String(form.get("course_id") ?? "");
+  const sessions = Number(form.get("sessions_other") || form.get("sessions"));
+  const minutes = Number(form.get("minutes"));
+  const audience = String(form.get("audience") ?? "moi");
+  const from = String(form.get("copy_from") ?? "");
+  const base = `${BASE.replace("/cai-dat", "")}/giao-an?id=${courseId}`;
+  if (!Number.isInteger(sessions) || sessions < 1 || sessions > 60 || !PLAN_MINUTES.includes(minutes) || !PLAN_AUDIENCES.some((a) => a.value === audience)) {
+    redirect(`${base}&loi=thong-tin`);
+  }
   const supabase = await serverClient();
-  const { data, error } = await supabase.from("courses").update({ curriculum: parsed.data.curriculum }).eq("id", parsed.data.id).eq("coach_id", session.coach.id).select("id");
-  if (error || !data.length) return failed("saveCurriculum", error);
+  const { data: course } = await supabase.from("courses").select("id").eq("id", courseId).eq("coach_id", session.coach.id).maybeSingle();
+  if (!course) redirect(base);
+  let lessons: { title: string; content: string }[] = [];
+  if (from) {
+    const { data: src } = await supabase.from("course_plans").select("lessons").eq("id", from).eq("coach_id", session.coach.id).maybeSingle();
+    lessons = ((src?.lessons as typeof lessons) ?? []).slice();
+  }
+  const { data, error } = await supabase
+    .from("course_plans")
+    .insert({ coach_id: session.coach.id, course_id: courseId, sessions, minutes, audience, lessons: fitLessons(lessons, sessions) })
+    .select("id")
+    .single();
+  if (error) {
+    if (error.code === "23505") redirect(`${base}&loi=trung`);
+    console.error("createPlan", error);
+    redirect(`${base}&loi=luu`);
+  }
+  refresh();
+  redirect(`${base}&p=${data.id}`);
+}
+
+/** Lưu nội dung từng buổi của một giáo án. Giáo án mẫu (chưa chơi thể thao, 120 phút, ít buổi nhất) chép sang khoá học để trang công khai hiện. */
+export async function savePlan(_prev: FormState, payload: unknown): Promise<FormState> {
+  const session = await requireOwner();
+  const p = (payload && typeof payload === "object" ? payload : {}) as { id?: unknown; lessons?: unknown; note?: unknown };
+  const parsed = lessonList.safeParse(p.lessons);
+  if (typeof p.id !== "string" || !parsed.success) return { ok: false, message: "Nội dung giáo án chưa đúng, bạn xem lại nhé." };
+  const note = typeof p.note === "string" ? p.note.trim().slice(0, 200) || null : null;
+  const supabase = await serverClient();
+  const { data, error } = await supabase
+    .from("course_plans")
+    .update({ lessons: parsed.data, note, sessions: Math.max(1, parsed.data.length) })
+    .eq("id", p.id)
+    .eq("coach_id", session.coach.id)
+    .select("course_id, minutes, audience, sessions");
+  if (error || !data?.length) return failed("savePlan", error, error?.code === "23505" ? "Đã có giáo án cùng số buổi, thời lượng và đối tượng." : undefined);
+  const row = data[0] as { course_id: string; minutes: number; audience: string; sessions: number };
+  if (row.minutes === 120 && row.audience === "moi") {
+    const { data: same } = await supabase.from("course_plans").select("id, sessions").eq("course_id", row.course_id).eq("minutes", 120).eq("audience", "moi").order("sessions").limit(1);
+    if (same?.[0]?.id === p.id) await supabase.from("courses").update({ curriculum: parsed.data }).eq("id", row.course_id).eq("coach_id", session.coach.id);
+  }
   refresh();
   return SAVED;
+}
+
+export async function deletePlan(form: FormData) {
+  const session = await requireOwner();
+  const supabase = await serverClient();
+  const id = String(form.get("id") ?? "");
+  const { data } = await supabase.from("course_plans").delete().eq("id", id).eq("coach_id", session.coach.id).select("course_id");
+  refresh();
+  redirect(`${BASE.replace("/cai-dat", "")}/giao-an${data?.[0] ? `?id=${(data[0] as { course_id: string }).course_id}` : ""}`);
 }
 
 export async function deleteCourse(form: FormData) {
