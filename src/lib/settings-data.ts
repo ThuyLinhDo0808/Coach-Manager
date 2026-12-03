@@ -28,16 +28,6 @@ export async function getCourseTemplates(coachId: string): Promise<CourseAdmin[]
   return data as CourseAdmin[];
 }
 
-/** Số lớp đã mở (trừ lớp huỷ) theo từng mẫu khoá. */
-export async function getClassCounts(coachId: string): Promise<Record<string, number>> {
-  const supabase = await serverClient();
-  const { data, error } = await supabase.from("classes").select("course_id").eq("coach_id", coachId).neq("status", "huy");
-  if (error) throw error;
-  const out: Record<string, number> = {};
-  for (const row of data) if (row.course_id) out[row.course_id] = (out[row.course_id] ?? 0) + 1;
-  return out;
-}
-
 export async function getCourseOptions(coachId: string): Promise<CourseOption[]> {
   const supabase = await serverClient();
   const { data, error } = await supabase.from("courses").select("id, title").eq("coach_id", coachId).order("sort").order("created_at");

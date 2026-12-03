@@ -106,6 +106,10 @@ export type Course = {
   curriculum: { title: string; content: string }[];
   commitments: string[];
   outcomes: string[];
+  /** Thời lượng mỗi buổi (phút) theo size lớp, ví dụ {"1:1": [60, 90]} (20261222000000_course_info.sql). */
+  durations?: Record<string, number[]>;
+  /** Nội dung / kỹ thuật được học. */
+  skills?: string[];
 };
 
 export type OpenClass = {

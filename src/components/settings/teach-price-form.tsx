@@ -18,7 +18,7 @@ const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x
  * Bảng 1: mỗi dòng áp cho nhiều khoá học cùng lúc (ví dụ Cơ bản + Sửa lỗi cùng giá) × một hình thức lớp; học phí 1 giờ / học viên;
  * tick các mục đã gồm (bóng, nước, tiền sân, nhặt bóng, trợ giảng). Bảng 2: chi phí dịch vụ báo giá thêm khi khoá không gồm.
  */
-export function TeachPriceForm({ prices, services }: { prices: TeachPrice[]; services: ServicePrices }) {
+export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPrice[]; services: ServicePrices; matrix?: React.ReactNode }) {
   const [rows, setRows] = useState<Row[]>(prices.map((p) => ({ ...p, price: String(p.price) })));
   const [svc, setSvc] = useState<Record<ServiceKey, string>>(
     Object.fromEntries(SERVICES.map((x) => [x.key, services[x.key] != null ? String(services[x.key]) : ""])) as Record<ServiceKey, string>,
@@ -122,6 +122,7 @@ export function TeachPriceForm({ prices, services }: { prices: TeachPrice[]; ser
           </div>
           <Hint>Thời lượng mỗi buổi chọn khi Tạo lịch dạy: học phí buổi = học phí 1 giờ × số giờ. Lớp học ghép mặc định đã gồm tiền sân.</Hint>
         </div>
+        {matrix}
 
         <div className="card">
           <h2 className="h2">

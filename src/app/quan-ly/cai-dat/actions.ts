@@ -17,7 +17,6 @@ import {
 } from "@/lib/settings-schema";
 import type { FormState } from "@/lib/settings-types";
 import { readServicePrices, readTeachPrices, teachPricesError } from "@/lib/teach-price";
-import { readClassFormats } from "@/lib/class-formats";
 import { FORMATS, PROGRAMS } from "@/lib/teaching";
 import { uniqueSlug } from "@/lib/slug";
 import { serverClient } from "@/lib/supabase/server";
@@ -138,7 +137,7 @@ export async function seedPrograms() {
   redirect(`${BASE}/mau-khoa`);
 }
 
-/** Giáo án của một khoá học (Lớp & khoá học › Giáo án). */
+/** Giáo án của một khoá học (Đào tạo › Giáo án). */
 export async function saveCurriculum(_prev: FormState, payload: unknown): Promise<FormState> {
   const session = await requireOwner();
   const parsed = courseSchema.pick({ id: true, curriculum: true }).safeParse(payload);
@@ -147,15 +146,6 @@ export async function saveCurriculum(_prev: FormState, payload: unknown): Promis
   const { data, error } = await supabase.from("courses").update({ curriculum: parsed.data.curriculum }).eq("id", parsed.data.id).eq("coach_id", session.coach.id).select("id");
   if (error || !data.length) return failed("saveCurriculum", error);
   refresh();
-  return SAVED;
-}
-
-/** Thông tin từng hình thức lớp 1:1 … 1:4 (Lớp & khoá học › Lớp), lưu ở coaches.settings.class_formats. */
-export async function saveClassFormats(_prev: FormState, payload: unknown): Promise<FormState> {
-  const session = await requireOwner();
-  const formats = readClassFormats(payload);
-  if (!(await saveSettings(session.coach.id, { class_formats: formats }))) return failed("saveClassFormats", null);
-  revalidatePath("/", "layout");
   return SAVED;
 }
 

@@ -90,8 +90,6 @@ export type CoachSettings = {
   teach_prices?: unknown;
   /** Chi phí dịch vụ báo giá thêm (readServicePrices). */
   service_prices?: unknown;
-  /** Thông tin hình thức lớp 1:1 … 1:4 (src/lib/class-formats.ts). */
-  class_formats?: unknown;
 };
 
 export const DEFAULT_SETTINGS: CoachSettings = {
