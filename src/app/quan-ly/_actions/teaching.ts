@@ -12,8 +12,10 @@ import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
 import { tuition } from "@/lib/teach-price";
 import { pickPlan } from "@/lib/course-plans";
 import { serverClient } from "@/lib/supabase/server";
-import { classCode, FORMATS, generateSessions, PROGRAMS, SKILLS, type AttendanceStatus } from "@/lib/teaching";
-import { addMinutes, dmy, isDate, isTime, vnDate, vnIso, vnTime } from "@/lib/time";
+import { classCode, FORMATS, generateSessions, overlaps, PROGRAMS, renumberSessions, SKILLS, type AttendanceStatus, type SessionRow } from "@/lib/teaching";
+import { addDays, addMinutes, dmy, isDate, isTime, vnDate, vnIso, vnTime } from "@/lib/time";
+
+const addDaysIso = (d: string) => addDays(d, 1);
 
 export type FormState = { ok?: boolean; message: string } | null;
 
@@ -36,9 +38,15 @@ const refresh = () => {
   revalidateZones();
 };
 
+/** Địa chỉ quay về sau khi lưu (popup ở trang khoá học): chỉ nhận đường dẫn trong web. */
+const backTo = (f: FormData) => {
+  const b = str(f, "back", 300);
+  return b.startsWith("/") && !b.startsWith("//") ? b : null;
+};
+
 // ---------------------------------------------------------------- lớp
 export async function createClass(_p: FormState, f: FormData): Promise<FormState> {
-  const { coachId, db } = await ctx("lop-sua");
+  const { session: me, coachId, db } = await ctx("lop-sua");
   // Mã lớp tự ghép từ Khoá học + Hình thức + số thứ tự (Cơ bản_1:1_K01); không có thì lấy ô tên lớp (cách cũ).
   const program = str(f, "program", 60);
   const format = str(f, "format");
@@ -189,8 +197,43 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       return { message: /is_free/.test(e2.message ?? "") ? "Database chưa có cột buổi tặng — cần chạy migration 20261218000000_class_pricing.sql." : "Chưa tạo được các buổi học, lớp chưa được tạo — bạn thử lại nhé." };
     }
   }
+  // Học viên của khoá (chọn ngay trong form): học viên có sẵn ghi danh luôn, học viên mới tạo hồ sơ rồi ghi danh.
+  const failed = await enrollFromForm(db, coachId, cls.id, str(f, "students_json", 20000), me.userId);
   refresh();
-  redirect(`${await zoneBase()}/khoa-hoc/${cls.id}`);
+  redirect(`${await zoneBase()}/khoa-hoc/${cls.id}${failed.length ? `?loi=${encodeURIComponent(`Chưa thêm được: ${failed.join(", ")} — thêm lại ở mục Học viên.`)}` : ""}`);
+}
+
+/** Ghi danh danh sách học viên gửi từ form Tạo khoá học; trả về tên những người chưa thêm được. */
+async function enrollFromForm(db: Db, coachId: string, classId: string, raw: string, meId: string): Promise<string[]> {
+  if (!raw) return [];
+  let list: { id?: unknown; name?: unknown; phone?: unknown; gender?: unknown; closer?: unknown }[] = [];
+  try {
+    const v = JSON.parse(raw);
+    list = Array.isArray(v) ? v.slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+  const failed: string[] = [];
+  for (const x of list) {
+    const name = typeof x.name === "string" ? x.name.trim().slice(0, 80) : "";
+    const closer = typeof x.closer === "string" ? x.closer : "";
+    try {
+      let studentId = typeof x.id === "string" ? x.id : "";
+      if (!studentId) {
+        if (name.length < 2) continue;
+        const phone = typeof x.phone === "string" && x.phone ? normalizePhone(x.phone) : null;
+        const gender = typeof x.gender === "string" && ["nam", "nu", "khac"].includes(x.gender) ? x.gender : null;
+        const { data, error } = await db.from("students").insert({ coach_id: coachId, full_name: name, phone, gender }).select("id").single();
+        if (error) throw error;
+        studentId = data.id;
+      }
+      await enrollInternal(db, coachId, classId, studentId, closer || meId);
+    } catch (e) {
+      console.error("enrollFromForm", e);
+      failed.push(name || "1 học viên");
+    }
+  }
+  return failed;
 }
 
 /**
@@ -244,6 +287,8 @@ export async function updateClass(f: FormData) {
     if (e2) throw e2;
   }
   refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
 }
 
 export async function addSession(_p: FormState, f: FormData): Promise<FormState> {
@@ -280,6 +325,7 @@ export async function addSession(_p: FormState, f: FormData): Promise<FormState>
     console.error("addSession", error);
     return { message: "Chưa tạo được buổi, bạn thử lại nhé." };
   }
+  if (classId) await renumberClass(db, coachId, classId);
   if (leadId) {
     await db.from("leads").update({ status: "hen-hoc-thu", contacted_at: new Date().toISOString() }).eq("id", leadId).eq("coach_id", coachId).in("status", ["moi", "da-lien-he"]);
     await db.from("lead_notes").insert({
@@ -308,10 +354,41 @@ export async function updateSession(f: FormData) {
   if (f.has("venue_id")) patch.venue_id = opt(f, "venue_id");
   if (f.has("teacher_id")) patch.teacher_id = opt(f, "teacher_id");
   if (f.has("assistant_id")) patch.assistant_id = opt(f, "assistant_id");
+  const { data: cur } = await db.from("class_sessions").select("id, class_id, kind, seq, starts_at, ends_at, teacher_id, status").eq("id", id).eq("coach_id", coachId).maybeSingle();
+  const row = cur as Pick<SessionRow, "id" | "class_id" | "kind" | "seq" | "starts_at" | "ends_at" | "teacher_id" | "status"> | null;
+  const base = await zoneBase();
+  const fail = (msg: string): never => {
+    if (row?.class_id) redirect(`${base}/khoa-hoc/${row.class_id}?sua=${id}&loi=${encodeURIComponent(msg)}`);
+    throw new Error(msg);
+  };
+  let moved = false;
   if (isDate(date) && isTime(time)) {
     const minutes = int(f, "minutes") ?? 90;
     patch.starts_at = vnIso(date, time);
     patch.ends_at = vnIso(date, addMinutes(time, minutes));
+    moved = !row || new Date(row.starts_at).getTime() !== new Date(patch.starts_at as string).getTime() || new Date(row.ends_at).getTime() !== new Date(patch.ends_at as string).getTime();
+  }
+  // Dời buổi: không cho trùng giờ với buổi khác của lớp hoặc của người dạy.
+  if (moved && row) {
+    const slot = { starts_at: patch.starts_at as string, ends_at: patch.ends_at as string };
+    const teacher = (f.has("teacher_id") ? (patch.teacher_id as string | null) : row.teacher_id) ?? null;
+    const dayStart = vnIso(date, "00:00");
+    const dayEnd = vnIso(addDaysIso(date), "00:00");
+    const { data: same } = await db
+      .from("class_sessions")
+      .select("id, class_id, seq, starts_at, ends_at, teacher_id, status")
+      .eq("coach_id", coachId)
+      .neq("status", "huy")
+      .neq("id", id)
+      .gte("starts_at", dayStart)
+      .lt("starts_at", dayEnd);
+    const clash = ((same ?? []) as Pick<SessionRow, "id" | "class_id" | "seq" | "starts_at" | "ends_at" | "teacher_id">[]).find(
+      (x) => overlaps(slot, x) && ((row.class_id && x.class_id === row.class_id) || (teacher && x.teacher_id === teacher)),
+    );
+    if (clash) {
+      const what = clash.class_id === row.class_id ? `buổi ${clash.seq ?? ""} của lớp`.replace("  ", " ") : "một buổi khác của người dạy";
+      fail(`Trùng giờ với ${what} (${dmy(vnDate(clash.starts_at))} ${vnTime(clash.starts_at)}–${vnTime(clash.ends_at)}). Chọn ngày hoặc giờ khác.`);
+    }
   }
   const status = str(f, "status");
   if (["du-kien", "da-day", "huy"].includes(status)) {
@@ -320,7 +397,26 @@ export async function updateSession(f: FormData) {
   }
   const { error } = await db.from("class_sessions").update(patch).eq("id", id).eq("coach_id", coachId);
   if (error) throw error;
+  // Dời buổi của lớp: đánh số lại theo ngày, nội dung đi theo thứ tự buổi (không đi theo ngày).
+  if (row?.class_id && row.kind === "day" && moved) await renumberClass(db, coachId, row.class_id);
   refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
+}
+
+/** Đánh số lại các buổi của lớp sau khi dời (xem renumberSessions). */
+async function renumberClass(db: Db, coachId: string, classId: string) {
+  const { data } = await db.from("class_sessions").select("*").eq("class_id", classId).eq("coach_id", coachId);
+  const fixes = renumberSessions((data ?? []) as SessionRow[]);
+  const anyFree = ((data ?? []) as SessionRow[]).some((x) => x.is_free);
+  for (const x of fixes) {
+    const { error } = await db
+      .from("class_sessions")
+      .update({ seq: x.seq, topic: x.topic, plan: x.plan, ...(anyFree ? { is_free: x.is_free } : {}) })
+      .eq("id", x.id)
+      .eq("coach_id", coachId);
+    if (error) console.error("renumberClass", error);
+  }
 }
 
 // ---------------------------------------------------------------- điểm danh + nhận xét
@@ -338,8 +434,8 @@ export async function markAttendance(f: FormData) {
       .upsert({ session_id: sessionId, student_id: studentId, coach_id: coachId, status, marked_by: session.userId, marked_at: new Date().toISOString() });
     if (error) throw error;
   }
-  // Bảng điểm danh cả khoá điểm danh được buổi khác từ trang một buổi: làm mới mọi trang buổi học.
-  revalidatePath(`${await zoneBase()}/lich-day`, "layout");
+  // Điểm danh từ trang khoá học (popup) hoặc trang buổi: làm mới cả hai khu.
+  refresh();
 }
 
 export async function saveFeedback(_p: FormState, f: FormData): Promise<FormState> {
@@ -552,6 +648,8 @@ export async function enrollStudent(f: FormData) {
   if (!classId || !studentId) return;
   await enrollInternal(db, coachId, classId, studentId, opt(f, "closer_id") ?? me.userId);
   refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
 }
 
 /** Sửa học phí, số buổi, phí buổi, người chốt của một đăng ký. Database tự tính lại bút toán chia tiền (tháng chưa chốt). */
@@ -570,6 +668,8 @@ export async function updateEnrollment(f: FormData) {
     .eq("coach_id", coachId);
   if (error) throw error;
   refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
 }
 
 /** Đổi trạng thái gói (Gói đã mua): Đang học · Bảo lưu · Đã nghỉ (tốt nghiệp đi qua nút Tốt nghiệp khoá). */
@@ -587,6 +687,8 @@ export async function unenroll(f: FormData) {
   const { error } = await db.from("enrollments").update({ status: "nghi" }).eq("id", str(f, "id")).eq("coach_id", coachId);
   if (error) throw error;
   refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
 }
 
 export async function updateStudent(_p: FormState, f: FormData): Promise<FormState> {
@@ -775,11 +877,18 @@ export async function removeMakeup(f: FormData) {
 
 /** Huỷ buổi do mưa / sân đóng và thêm buổi thay cùng giờ tuần sau (hoặc sau buổi cuối của lớp). */
 export async function rainReschedule(f: FormData) {
-  const { db } = await ctx("lop-sua");
-  const { data, error } = await db.rpc("rain_reschedule", { p_session: str(f, "session_id"), p_reason: opt(f, "reason", 200) });
+  const { coachId, db } = await ctx("lop-sua");
+  const sessionId = str(f, "session_id");
+  const { data: old } = await db.from("class_sessions").select("seq, class_id").eq("id", sessionId).eq("coach_id", coachId).maybeSingle();
+  const { data, error } = await db.rpc("rain_reschedule", { p_session: sessionId, p_reason: opt(f, "reason", 200) });
   if (error) throw new Error(makeupError(error.message));
+  // Buổi thay mang số của buổi bị huỷ để nội dung đi đúng thứ tự, rồi đánh số lại theo ngày.
+  if (old?.class_id) {
+    await db.from("class_sessions").update({ seq: old.seq }).eq("id", String(data)).eq("coach_id", coachId);
+    await renumberClass(db, coachId, old.class_id);
+  }
   refresh();
-  redirect(`${await zoneBase()}/lich-day/${String(data)}?doi=1`);
+  redirect(old?.class_id ? `${await zoneBase()}/khoa-hoc/${old.class_id}?doi=1` : `${await zoneBase()}/lich-day/${String(data)}?doi=1`);
 }
 
 /** Ghi đã thu phí học thử của buổi học thử (vào sổ thu chi, mục Phí học thử). */
@@ -844,6 +953,7 @@ export async function checkinCode(f: FormData) {
   const sessionId = str(f, "session_id");
   const { error } = await db.rpc("session_checkin_code", { p_session: sessionId, p_rotate: str(f, "rotate") === "1" });
   if (error) throw new Error(error.message.includes("not_allowed") ? "Chỉ người dạy, trợ giảng của buổi hoặc quản lý tạo được mã." : "Chưa tạo được mã. Bạn đã chạy migration 20261208000000_qr_checkin.sql chưa?");
+  refresh();
   revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
 }
 

@@ -1,52 +1,108 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
+import { ATT_CHOICES, AttPick } from "@/components/attendance-board";
 import { Avatar } from "@/components/avatar";
+import { CheckinQr } from "@/components/checkin-qr";
+import { CloserSelect } from "@/components/closer-select";
 import { ConfirmButton } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
-import { addSession, createStudent, deleteClass, enrollStudent, unenroll, updateClass, updateEnrollment } from "@/app/quan-ly/_actions/teaching";
+import { Popup } from "@/components/popup";
+import {
+  addSession,
+  createStudent,
+  deleteClass,
+  enrollStudent,
+  rainReschedule,
+  unenroll,
+  updateClass,
+  updateEnrollment,
+  updateSession,
+} from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { GENDERS } from "@/lib/labels";
-import { attendanceOf, CLASS_STATUSES, sessionsLeft } from "@/lib/teaching";
-import { CloserSelect } from "@/components/closer-select";
+import { attendanceOf, CLASS_STATUSES, sessionsLeft, type SessionRow } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
 
-export const metadata = { title: "Lớp học" };
+export const metadata = { title: "Khoá học" };
 
-export default async function LopPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loi?: string }> }) {
+type SP = { loi?: string; dd?: string; sua?: string; them?: string; hv?: string; info?: string; buoi?: string; doi?: string };
+
+const ENROLL_LABEL: Record<string, [string, string]> = {
+  "dang-hoc": ["Đang học", "good"],
+  "tot-nghiep": ["Tốt nghiệp", "lime"],
+  "bao-luu": ["Bảo lưu", "warn"],
+};
+
+/**
+ * Trang khoá học (03/12/2026) — một trang làm hết việc của khoá: số liệu (tiến độ, buổi tới, có mặt, học phí),
+ * học viên, danh sách buổi (mỗi buổi một dòng + tình hình điểm danh). Điểm danh, sửa / dời buổi, thêm học viên,
+ * sửa đăng ký, sửa thông tin lớp, thêm buổi đều mở bằng popup (?dd=, ?sua=, ?them=, ?hv=, ?info=, ?buoi=).
+ */
+export default async function KhoaHocPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<SP> }) {
   const { id } = await params;
-  const { loi } = await searchParams;
+  const sp = await searchParams;
   const session = await requirePerm("lop");
   const Z = session.base;
   const t = await teachingFor(session);
   const cls = await t.classById(id);
   if (!cls) notFound();
-  const [sessions, enrollments, venues, courses, allStudents, attendance, members] = await Promise.all([
-    t.sessionsOfClass(id), t.enrollmentsOfClass(id), t.venues(), t.courses(), t.students(), t.attendanceAll(), t.members(),
+  const [sessions, enrollments, venues, courses, allStudents, members] = await Promise.all([
+    t.sessionsOfClass(id), t.enrollmentsOfClass(id), t.venues(), t.courses(), t.students(), t.members(),
   ]);
+  const attendance = await t.attendanceOfSessions(sessions.map((s) => s.id));
   const people = peopleOf(members);
   const personName = (uid: string | null) => people.find((p) => p.id === uid)?.name ?? null;
-  const canEdit = session.perms.includes("lop-sua");
+  const perms = session.perms;
+  const canEdit = perms.includes("lop-sua");
+  const canMark = perms.includes("diem-danh");
+  const canReschedule = perms.includes("lich-trung-tam");
+  const canAssign = perms.includes("phan-cong");
   const closerMembers = members.map((m) => ({ ...m, role: m.role as Member["role"], roles: m.roles ?? undefined }));
+  const here = `${Z}/khoa-hoc/${id}`;
+  const now = nowMs();
+  const today = vnDate();
+
   const active = enrollments.filter((e) => e.status !== "nghi");
   const studentOf = (sid: string) => allStudents.find((s) => s.id === sid);
-  const notEnrolled = allStudents.filter((s) => !active.some((e) => e.student_id === s.id));
-  const live = sessions.filter((s) => s.status !== "huy");
+  const classStudents = active.map((e) => studentOf(e.student_id)).filter((s): s is NonNullable<typeof s> => Boolean(s));
+  const notEnrolled = allStudents.filter((s) => !active.some((e) => e.student_id === s.id) && s.status !== "da-nghi");
+  const daySessions = sessions.filter((s) => s.kind === "day");
+  const live = daySessions.filter((s) => s.status !== "huy");
   const done = live.filter((s) => s.status === "da-day").length;
+  const free = live.filter((s) => s.is_free).length;
   const venue = venues.find((v) => v.id === cls.venue_id);
   const course = courses.find((c) => c.id === cls.course_id);
   const sessionIds = new Set(sessions.map((s) => s.id));
-  const today = vnDate();
-  // Học viên vào giữa chừng: gói mặc định (số buổi của khoá) có thể nhiều hơn số buổi lớp còn lại.
-  const remaining = live.filter((s) => s.status === "du-kien" && new Date(s.ends_at).getTime() > nowMs()).length;
+  const marks = attendance.filter((a) => sessionIds.has(a.session_id));
+  const present = marks.filter((a) => a.status === "co-mat").length;
+  const counted = marks.filter((a) => a.status === "co-mat" || a.status === "vang").length;
+  const isOpen = (s: SessionRow) => s.status !== "huy" && vnDate(s.starts_at) <= today;
+  const ongoing = live.find((s) => new Date(s.starts_at).getTime() <= now && new Date(s.ends_at).getTime() >= now);
+  const next = ongoing ?? live.find((s) => new Date(s.ends_at).getTime() > now && s.status !== "da-day");
+  const todays = live.find((s) => vnDate(s.starts_at) === today);
+  const remaining = live.filter((s) => s.status === "du-kien" && new Date(s.ends_at).getTime() > now).length;
   const packageSize = course?.session_count ?? live.length;
-  const shortBy = packageSize - remaining;
-  // Xoá khoá học: chỉ khi chưa dạy buổi nào, chưa điểm danh (thu chi gắn lớp kiểm tra thêm khi bấm xoá).
-  const used = done > 0 || attendance.some((a) => sessionIds.has(a.session_id));
+  const used = done > 0 || marks.length > 0;
+  const n = (s: SessionRow) => (s.seq ? `Buổi ${s.seq}` : "Buổi");
+  const coach = personName(cls.main_coach_id);
+
+  // Popup đang mở.
+  const ddS = sp.dd ? sessions.find((s) => s.id === sp.dd) : undefined;
+  const suaS = sp.sua ? sessions.find((s) => s.id === sp.sua) : undefined;
+  const hvE = sp.hv ? active.find((e) => e.id === sp.hv) : undefined;
+  const roster = ddS ? await t.roster(ddS.id) : [];
+  let checkinUrl: string | null = null;
+  if (ddS?.checkin_code) {
+    const h = await headers();
+    const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "coach.nexuszone.vn"}`;
+    checkinUrl = `${origin}/hoc-vien/diem-danh/${ddS.id}?ma=${ddS.checkin_code}`;
+  }
 
   return (
     <>
@@ -54,223 +110,560 @@ export default async function LopPage({ params, searchParams }: { params: Promis
         icon="book"
         color="indigo"
         title={cls.title}
-        sub={[course?.title, personName(cls.main_coach_id) ? `coach ${personName(cls.main_coach_id)}` : null, venue?.name, cls.schedule_text, `buổi ${done}/${live.length}`].filter(Boolean).join(" · ")}
+        sub={[course?.title, coach ? `Coach ${coach}` : null, venue?.name, cls.schedule_text].filter(Boolean).join(" · ")}
       >
-        <Link href={`${Z}/khoa-hoc`} className="btn sm glass">
-          <Icon name="left" size={16} /> Danh sách lớp
-        </Link>
+        {canEdit && (
+          <Link href={`${here}?info=1`} scroll={false} className="btn sm glass">
+            <Icon name="pen" size={15} /> Sửa thông tin
+          </Link>
+        )}
       </PageHead>
 
-      <div className="grid items-start gap-4 md:grid-cols-[1.3fr_1fr]">
-        <div className="grid gap-4">
-          <section className="card">
-            <h2 className="h2">
-              Các buổi học <span className="text-[13px] font-medium text-faint">{live.length} buổi</span>
-            </h2>
-            {sessions.length === 0 && <div className="mb-3 text-muted">Lớp chưa có buổi nào.</div>}
-            {sessions.map((s, i) => {
-              const d = vnDate(s.starts_at);
-              const past = d < today;
-              return (
-                <Link key={s.id} href={`${Z}/lich-day/${s.id}`} className={`flex items-center gap-3 py-2.5 ${i ? "divide-row" : ""} ${s.status === "huy" ? "opacity-50" : ""}`}>
-                  <span className="num w-[52px] flex-none font-semibold text-faint">{s.seq ? `Buổi ${s.seq}` : "—"}</span>
-                  <div className="min-w-0 flex-1">
-                    <b className={s.status === "huy" ? "line-through" : ""}>{dayLabel(d)} · {vnTime(s.starts_at)}–{vnTime(s.ends_at)}</b>
-                    {(s.topic || (s.teacher_id && s.teacher_id !== cls.main_coach_id)) && (
-                      <div className="truncate text-[13px] text-faint">
-                        {[s.teacher_id && s.teacher_id !== cls.main_coach_id ? `Dạy thay: ${personName(s.teacher_id) ?? "?"}` : null, s.topic].filter(Boolean).join(" · ")}
-                      </div>
-                    )}
-                  </div>
-                  <span className={`pill ${s.status === "da-day" ? "good" : s.status === "huy" ? "n" : past ? "bad" : "warn"}`}>
-                    {s.status === "da-day" ? "Đã dạy" : s.status === "huy" ? "Đã huỷ" : past ? "Chưa điểm danh" : "Sắp tới"}
-                  </span>
-                </Link>
-              );
-            })}
-            {canEdit && (
-            <details className="divide-row mt-2 pt-3">
-              <summary className="cursor-pointer text-[13px] font-semibold text-navy">+ Thêm buổi</summary>
-              <ActionForm action={addSession} resetOnOk className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-                <input type="hidden" name="class_id" value={cls.id} />
-                <input type="hidden" name="venue_id" value={cls.venue_id ?? ""} />
-                <div className="field"><label htmlFor="s_date">Ngày</label><input id="s_date" name="date" type="date" required className="input" defaultValue={today} /></div>
-                <div className="field"><label htmlFor="s_time">Giờ</label><input id="s_time" name="time" type="time" required className="input" defaultValue="18:00" /></div>
-                <div className="field"><label htmlFor="s_min">Phút</label><input id="s_min" name="minutes" inputMode="numeric" className="input" defaultValue={course?.minutes_per_session ?? 90} /></div>
-                <div className="field"><label htmlFor="s_topic">Nội dung</label><input id="s_topic" name="topic" className="input" /></div>
-                <div className="col-span-2 md:col-span-4"><Submit className="btn sm navy">Thêm buổi</Submit></div>
-              </ActionForm>
-            </details>
-            )}
-          </section>
+      {sp.doi && (
+        <div className="card mb-4 text-[13px] font-semibold text-good" role="status">
+          Đã huỷ buổi và thêm buổi thay; các buổi đã đánh số lại theo ngày. Nhớ nhắn nhóm lớp.
         </div>
+      )}
+      {sp.loi && !sp.sua && (
+        <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">
+          {sp.loi === "xoa" ? "Không xoá được: khoá học đã có buổi dạy, điểm danh hoặc thu chi. Đổi trạng thái thành “Đã huỷ” để giữ số liệu." : sp.loi}
+        </div>
+      )}
 
-        <div className="grid gap-4">
-          <section className="card">
-            <h2 className="h2">
-              Học viên <span className="text-[13px] font-medium text-faint">{active.filter((e) => e.status === "dang-hoc").length}</span>
-            </h2>
-            {active.length === 0 && <div className="text-muted">Chưa có học viên.</div>}
-            {active.map((e, i) => {
+      <div className="kpis">
+        <div className="kpi card">
+          <div className="l">Tiến độ</div>
+          <div className="v num">
+            {done}/{live.length}
+          </div>
+          <div className="s">buổi đã dạy{free ? ` · ${free} buổi tặng` : ""}</div>
+        </div>
+        <div className="kpi card">
+          <div className="l">{ongoing ? "Đang dạy" : "Buổi tới"}</div>
+          <div className="v">{next ? n(next) : "—"}</div>
+          <div className="s truncate">{next ? `${vnDate(next.starts_at) === today ? "Hôm nay" : dayLabel(vnDate(next.starts_at))} ${vnTime(next.starts_at)}–${vnTime(next.ends_at)}` : "Đã dạy hết các buổi"}</div>
+        </div>
+        <div className="kpi card">
+          <div className="l">Có mặt</div>
+          <div className="v num">{counted ? `${Math.round((present / counted) * 100)}%` : "—"}</div>
+          <div className="s">
+            {present}/{counted} lượt đã điểm danh
+          </div>
+        </div>
+        <div className="kpi card">
+          <div className="l">Học phí / học viên</div>
+          <div className="v num">{cls.price != null ? formatVnd(cls.price) : "—"}</div>
+          <div className="s truncate">
+            {[cls.price_per_session ? `${formatVnd(cls.price_per_session)} × ${cls.paid_sessions ?? live.length - free} buổi` : null, free ? `tặng ${free} buổi` : null].filter(Boolean).join(" · ") || "—"}
+          </div>
+        </div>
+      </div>
+
+      <section className="card mb-4">
+        <h2 className="h2">
+          <span>
+            Học viên <span className="font-normal text-faint">{active.filter((e) => e.status === "dang-hoc").length}{cls.max_students ? `/${cls.max_students}` : ""}</span>
+          </span>
+          {canEdit && (
+            <Link href={`${here}?them=1`} scroll={false} className="btn sm">
+              <Icon name="plus" size={14} /> Thêm học viên
+            </Link>
+          )}
+        </h2>
+        {active.length === 0 ? (
+          <p className="text-muted">Khoá chưa có học viên.{canEdit ? " Bấm “Thêm học viên” để xếp vào khoá." : ""}</p>
+        ) : (
+          <div className="grid gap-2.5 md:grid-cols-2">
+            {active.map((e) => {
               const st = studentOf(e.student_id);
               if (!st) return null;
               const left = sessionsLeft(e.sessions_total, attendanceOf(e, attendance, (sid) => (sessionIds.has(sid) ? id : null)));
+              const [label, tone] = ENROLL_LABEL[e.status] ?? ["—", "n"];
+              const closer = personName(e.closer_id);
               return (
-                <div key={e.id} className={`py-2.5 ${i ? "divide-row" : ""}`}>
-                <div className="flex items-center gap-2.5">
-                  <Avatar name={st.full_name} soft />
+                <div key={e.id} className="flex items-center gap-3 rounded-[16px] bg-[var(--color-soft)] p-3">
+                  <Avatar name={st.full_name} />
                   <Link href={`${Z}/hoc-vien/${st.id}`} className="min-w-0 flex-1">
-                    <b className="block truncate">{st.full_name}</b>
-                    <div className="text-[13px] text-faint">{e.status === "tot-nghiep" ? "Đã tốt nghiệp" : left != null ? `Còn ${left} buổi` : "Trả theo buổi"}</div>
+                    <b className="block truncate font-semibold">{st.full_name}</b>
+                    <span className="block truncate text-[13px] text-faint">
+                      {[left != null && e.sessions_total ? `Còn ${left}/${e.sessions_total} buổi` : "Trả theo buổi", closer ? `Chốt: ${closer}` : "Chưa có người chốt"].join(" · ")}
+                    </span>
                   </Link>
-                  {e.closer_id && <span className="pill n hide-m">Chốt: {personName(e.closer_id) ?? "?"}</span>}
-                  {e.status === "dang-hoc" && canEdit && (
-                    <form action={unenroll}>
-                      <input type="hidden" name="id" value={e.id} />
-                      <button className="btn sm ghost" aria-label={`Cho ${st.full_name} nghỉ lớp`}>Nghỉ</button>
-                    </form>
+                  <span className={`pill ${tone}`}>{label}</span>
+                  {canEdit && (
+                    <Link href={`${here}?hv=${e.id}`} scroll={false} className="iconbtn" aria-label={`Sửa đăng ký của ${st.full_name}`}>
+                      <Icon name="more" size={16} />
+                    </Link>
                   )}
-                </div>
-                {canEdit && (
-                  <details className="mt-1.5">
-                    <summary className="cursor-pointer text-[13px] text-faint">
-                      {e.price_per_session ? `${formatVnd(e.price_per_session)} / buổi` : e.price != null ? `Học phí ${formatVnd(e.price)}${e.sessions_total ? ` · ${e.sessions_total} buổi` : ""}` : "Chưa có học phí"}
-                      {!e.closer_id && <span className="pill warn ml-1.5">Chưa có người chốt</span>} · sửa
-                    </summary>
-                    <form action={updateEnrollment} className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-[1fr_80px_1fr_1.3fr_auto]">
-                      <input type="hidden" name="id" value={e.id} />
-                      <input name="price" inputMode="numeric" className="input num" style={{ height: 40 }} placeholder="Học phí gói" aria-label="Học phí gói (đồng)" defaultValue={e.price ?? ""} />
-                      <input name="sessions_total" inputMode="numeric" className="input num" style={{ height: 40 }} placeholder="Số buổi" aria-label="Số buổi của gói" defaultValue={e.sessions_total ?? ""} />
-                      <input name="price_per_session" inputMode="numeric" className="input num" style={{ height: 40 }} placeholder="Hoặc phí / buổi" aria-label="Phí mỗi buổi (trả theo buổi)" defaultValue={e.price_per_session ?? ""} />
-                      <CloserSelect members={closerMembers} defaultValue={e.closer_id} />
-                      <button className="btn sm ghost col-span-2 md:col-span-1">Lưu</button>
-                    </form>
-                  </details>
-                )}
                 </div>
               );
             })}
-            {canEdit && (
-            <div className="divide-row mt-2 grid gap-3 pt-3">
-              {notEnrolled.length > 0 && (
-                <form action={enrollStudent} className="grid gap-2">
-                  <CloserSelect members={closerMembers} defaultValue={session.userId} />
-                  <div className="flex gap-2">
-                  <input type="hidden" name="class_id" value={cls.id} />
-                  <select name="student_id" required className="input" style={{ height: 40 }} aria-label="Chọn học viên có sẵn" defaultValue="">
-                    <option value="" disabled>Thêm học viên có sẵn…</option>
-                    {notEnrolled.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
-                  </select>
-                  <button className="btn navy">Thêm</button>
-                  </div>
-                </form>
-              )}
-              <details>
-                <summary className="cursor-pointer text-[13px] font-semibold text-navy">+ Học viên mới</summary>
-                <ActionForm action={createStudent} className="mt-3 grid gap-3">
-                  <input type="hidden" name="class_id" value={cls.id} />
-                  <CloserSelect members={closerMembers} defaultValue={session.userId} />
-                  <div className="field"><label htmlFor="n_name">Họ tên *</label><input id="n_name" name="full_name" required className="input" /></div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="field"><label htmlFor="n_phone">Số điện thoại</label><input id="n_phone" name="phone" type="tel" className="input" /></div>
-                    <div className="field"><label htmlFor="n_birth">Ngày sinh</label><input id="n_birth" name="birth_date" type="date" className="input" /></div>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="n_gender">Giới tính</label>
-                    <select id="n_gender" name="gender" className="input" defaultValue="">
-                      <option value="">Chưa rõ</option>
-                      {GENDERS.map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <Submit className="btn sm navy w-fit">Lưu và thêm vào lớp</Submit>
-                </ActionForm>
-              </details>
-              {done > 0 && shortBy > 0 && (
-                <p className="rounded-[12px] bg-warnbg px-3 py-2 text-[13px] text-warn">
-                  Lớp chỉ còn {remaining} buổi, gói mặc định {packageSize} buổi: học viên vào bây giờ sẽ dư {shortBy} buổi khi lớp kết thúc.
-                  Sửa số buổi của đăng ký sau khi thêm, thêm buổi cho lớp, hoặc xếp học bù.
-                </p>
-              )}
-              <p className="text-xs text-faint">Mọi đăng ký đều cần người chốt: người này nhận 10% mỗi buổi học viên học.</p>
-            </div>
-            )}
-          </section>
+          </div>
+        )}
+      </section>
 
+      <section className="card !p-0" id="buoi-hoc">
+        <h2 className="h2 px-5 pt-5">
+          <span>
+            Buổi học &amp; điểm danh <span className="font-normal text-faint">{done}/{live.length} đã dạy</span>
+          </span>
           {canEdit && (
-          <section className="card">
-            <h2 className="h2">Thông tin lớp</h2>
-            <form action={updateClass} className="grid gap-3">
-              <input type="hidden" name="id" value={cls.id} />
-              <div className="field"><label htmlFor="e_title">Tên lớp</label><input id="e_title" name="title" required className="input" defaultValue={cls.title} /></div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="field">
-                  <label htmlFor="e_status">Trạng thái</label>
-                  <select id="e_status" name="status" className="input" defaultValue={cls.status === "sap-dien-ra" ? "dang-dien-ra" : cls.status}>
-                    {CLASS_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="e_venue">Sân</label>
-                  <select id="e_venue" name="venue_id" className="input" defaultValue={cls.venue_id ?? ""}>
-                    <option value="">Chưa chọn</option>
-                    {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
-                  </select>
-                </div>
-                <div className="field"><label htmlFor="e_price">Học phí (đ)</label><input id="e_price" name="price" inputMode="numeric" className="input" defaultValue={cls.price ?? ""} /></div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="field">
-                  <label htmlFor="e_coach">Coach dạy chính</label>
-                  <select id="e_coach" name="main_coach_id" className="input" defaultValue={cls.main_coach_id ?? ""}>
-                    <option value="">Chưa phân công</option>
-                    {withRole(people, "coach", "chu").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="e_tg">Trợ giảng</label>
-                  <select id="e_tg" name="assistant_id" className="input" defaultValue={cls.assistant_id ?? ""}>
-                    <option value="">Không có</option>
-                    {withRole(people, "tro-giang").map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div className="field"><label htmlFor="e_sched">Lịch (hiện cho học viên)</label><input id="e_sched" name="schedule_text" className="input" defaultValue={cls.schedule_text ?? ""} placeholder="Ví dụ T3, T5 18:00" /></div>
-              <p className="text-xs text-faint">Đổi coach dạy chính chỉ áp cho buổi chưa diễn ra. Dạy thay một buổi: đổi ở trang buổi học hoặc Đội ngũ › Phân công lớp.</p>
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] text-faint">{cls.price != null ? `Học phí ${formatVnd(cls.price)}` : ""}</span>
-                <button className="btn navy">Lưu</button>
-              </div>
-            </form>
-          </section>
+            <Link href={`${here}?buoi=1`} scroll={false} className="btn sm">
+              <Icon name="plus" size={14} /> Thêm buổi
+            </Link>
           )}
+        </h2>
+        {daySessions.length === 0 && <p className="sub px-5 pb-5">Khoá chưa có buổi nào.</p>}
+        <div className="grid">
+          {daySessions.map((s) => {
+            const cur = s.id === todays?.id;
+            const open = isOpen(s);
+            const att = classStudents.map((st) => marks.find((a) => a.session_id === s.id && a.student_id === st.id)?.status);
+            const tally = ATT_CHOICES.map((c) => [c, att.filter((a) => a === c.value).length] as const).filter(([, k]) => k > 0);
+            const missing = att.filter((a) => !a).length;
+            const teacher = s.teacher_id && s.teacher_id !== cls.main_coach_id ? personName(s.teacher_id) : null;
+            return (
+              <div
+                key={s.id}
+                id={`buoi-${s.id}`}
+                className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--color-line)] px-5 py-2.5 ${cur ? "bg-[color-mix(in_oklab,var(--color-lime)_14%,var(--color-card))]" : ""} ${s.status === "huy" ? "text-faint" : ""}`}
+              >
+                <b className="font-semibold md:w-[72px]">{n(s)}</b>
+                <span className={`num text-[13.5px] text-muted md:w-[150px] ${s.status === "huy" ? "line-through" : ""}`}>
+                  {dayLabel(vnDate(s.starts_at))} · {vnTime(s.starts_at)}
+                </span>
+                <span className="min-w-0 basis-full truncate md:flex-1 md:basis-0">
+                  {s.topic || s.title || "—"}
+                  {s.is_free && <span className="pill n ml-1.5">Tặng</span>}
+                  {cur && <span className="pill lime ml-1.5">Hôm nay</span>}
+                  {teacher && <span className="pill warn ml-1.5">Dạy thay: {teacher}</span>}
+                </span>
+                <span className="flex flex-1 flex-wrap gap-1 md:flex-none">
+                  {s.status === "huy" ? (
+                    <span className="text-[13px]">Đã huỷ{s.cancel_reason ? ` · ${s.cancel_reason}` : ""}</span>
+                  ) : !open ? (
+                    <span className="text-[13px] text-faint">Chưa tới buổi</span>
+                  ) : classStudents.length === 0 ? null : (
+                    <>
+                      {tally.map(([c, k]) => (
+                        <span key={c.value} className={`pill ${c.cls}`}>
+                          {k} {c.label.toLowerCase()}
+                        </span>
+                      ))}
+                      {missing > 0 && <span className="pill n">{missing} chưa điểm danh</span>}
+                      {s.status === "da-day" && <span className="pill lime">Đã hoàn tất</span>}
+                    </>
+                  )}
+                </span>
+                <span className="inline-flex gap-1.5">
+                  {open && canMark && (
+                    <Link href={`${here}?dd=${s.id}`} scroll={false} className={`btn sm ${s.status !== "da-day" && (cur || missing > 0) ? "primary" : ""}`}>
+                      Điểm danh
+                    </Link>
+                  )}
+                  {(canReschedule || canAssign) && (
+                    <Link href={`${here}?sua=${s.id}`} scroll={false} className="iconbtn" aria-label={`Sửa ${n(s).toLowerCase()}`}>
+                      <Icon name="pen" size={15} />
+                    </Link>
+                  )}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
-          {canEdit && (
-            <section className="card" id="xoa">
-              <h2 className="h2">Xoá khoá học</h2>
-              {loi === "xoa" && (
-                <p className="mb-2.5 rounded-[12px] bg-[var(--color-soft)] px-3 py-2 text-[13px] text-bad" role="alert">
-                  Không xoá được: khoá học đã có buổi dạy, điểm danh hoặc thu chi. Đổi trạng thái thành “Đã huỷ” để giữ số liệu.
-                </p>
-              )}
-              {used ? (
-                <p className="text-[13px] text-faint">Khoá học đã dạy hoặc đã điểm danh nên không xoá được — đổi trạng thái thành “Đã huỷ” ở phần Thông tin lớp.</p>
-              ) : (
-                <form action={deleteClass} className="flex flex-wrap items-center justify-between gap-2">
-                  <input type="hidden" name="id" value={cls.id} />
-                  <span className="min-w-0 text-[13px] text-faint">Xoá khoá tạo nhầm: xoá luôn {live.length} buổi trên lịch và {active.length} học viên đã xếp vào lớp (hồ sơ học viên vẫn giữ).</span>
-                  <ConfirmButton message={`Xoá khoá học "${cls.title}"? Các buổi trên lịch và danh sách học viên của lớp sẽ bị xoá, không hoàn tác được.`} className="btn sm ghost text-bad">
-                    Xoá khoá học
-                  </ConfirmButton>
-                </form>
-              )}
-            </section>
+      {canEdit && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
+          <span className="text-[13px] text-faint">
+            {used ? "Khoá đã dạy hoặc đã điểm danh nên không xoá được — đổi trạng thái thành “Đã huỷ” ở Sửa thông tin." : `Xoá khoá tạo nhầm: xoá luôn ${live.length} buổi và ${active.length} học viên đã xếp (hồ sơ học viên vẫn giữ).`}
+          </span>
+          {!used && (
+            <form action={deleteClass}>
+              <input type="hidden" name="id" value={cls.id} />
+              <ConfirmButton message={`Xoá khoá học "${cls.title}"? Các buổi trên lịch và danh sách học viên của lớp sẽ bị xoá, không hoàn tác được.`} className="btn sm ghost text-bad">
+                Xoá khoá học
+              </ConfirmButton>
+            </form>
           )}
         </div>
-      </div>
+      )}
+
+      {/* ---------------- Popup: điểm danh một buổi ---------------- */}
+      {ddS && (
+        <Popup
+          closeHref={here}
+          title={`Điểm danh ${n(ddS).toLowerCase()} · ${vnDate(ddS.starts_at) === today ? "Hôm nay" : dayLabel(vnDate(ddS.starts_at))} ${vnTime(ddS.starts_at)}–${vnTime(ddS.ends_at)}`}
+          sub={ddS.topic || undefined}
+        >
+          {roster.length === 0 ? (
+            <p className="text-muted">Buổi này chưa có học viên.</p>
+          ) : (
+            <div className="grid gap-2">
+              {roster.map((r) => {
+                const a = marks.find((x) => x.session_id === ddS.id && x.student_id === r.student_id);
+                return (
+                  <div key={r.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] bg-[var(--color-soft)] p-3">
+                    <Avatar name={r.full_name} />
+                    <div className="min-w-0 flex-1">
+                      <b className="block truncate font-semibold">{r.full_name}</b>
+                      <span className="block text-[12.5px] text-faint">
+                        {[r.sessions_total != null ? `Còn ${Math.max(r.sessions_total - r.used, 0)} buổi` : "Trả theo buổi", r.makeup ? "Học bù" : null, a?.checked_in_at ? `Quét QR ${vnTime(a.checked_in_at)}` : null, a?.by_student && a.status === "bao-nghi" ? "Tự báo nghỉ" : null]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
+                    </div>
+                    {canMark && ddS.status !== "huy" ? (
+                      <AttPick sessionId={ddS.id} studentId={r.student_id} cur={a?.status} disabled={false} />
+                    ) : (
+                      <span>{ATT_CHOICES.find((c) => c.value === a?.status)?.label ?? "—"}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div className="mt-3">
+            <CheckinQr
+              sessionId={ddS.id}
+              code={ddS.checkin_code ?? null}
+              url={checkinUrl}
+              checkedIn={marks.filter((a) => a.session_id === ddS.id && a.checked_in_at).length}
+              total={roster.length}
+              active={new Date(ddS.ends_at).getTime() + 30 * 60_000 > now}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Link href={`${Z}/lich-day/${ddS.id}?nx=1#nhan-xet`} className="btn sm ghost mr-auto">
+              <Icon name="pen" size={14} /> Nhận xét học viên
+            </Link>
+            {ddS.status === "da-day" ? (
+              <span className="pill good">Buổi đã hoàn tất</span>
+            ) : ddS.status !== "huy" && roster.length > 0 && new Date(ddS.starts_at).getTime() <= now ? (
+              <form action={updateSession}>
+                <input type="hidden" name="id" value={ddS.id} />
+                <input type="hidden" name="status" value="da-day" />
+                <input type="hidden" name="back" value={here} />
+                <button className="btn primary">Hoàn tất buổi</button>
+              </form>
+            ) : null}
+          </div>
+        </Popup>
+      )}
+
+      {/* ---------------- Popup: sửa / dời buổi ---------------- */}
+      {suaS && (
+        <Popup closeHref={here} title={`Sửa ${n(suaS).toLowerCase()} · ${dayLabel(vnDate(suaS.starts_at))}`} sub="Dời ngày: các buổi tự đánh số lại theo ngày, nội dung giữ theo thứ tự buổi.">
+          {sp.loi && (
+            <p className="mb-3 rounded-[12px] bg-[var(--color-soft)] px-3 py-2 text-[13px] font-semibold text-bad" role="alert">
+              {sp.loi}
+            </p>
+          )}
+          <form action={updateSession} className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <input type="hidden" name="id" value={suaS.id} />
+            <input type="hidden" name="back" value={here} />
+            {canReschedule && (
+              <>
+                <div className="field">
+                  <label htmlFor="u_date">Ngày</label>
+                  <input id="u_date" name="date" type="date" required className="input" defaultValue={vnDate(suaS.starts_at)} />
+                </div>
+                <div className="field">
+                  <label htmlFor="u_time">Giờ bắt đầu</label>
+                  <input id="u_time" name="time" type="time" required className="input" defaultValue={vnTime(suaS.starts_at)} />
+                </div>
+                <div className="field">
+                  <label htmlFor="u_min">Thời lượng (phút)</label>
+                  <input id="u_min" name="minutes" inputMode="numeric" className="input" defaultValue={Math.round((new Date(suaS.ends_at).getTime() - new Date(suaS.starts_at).getTime()) / 60000)} />
+                </div>
+                <div className="field col-span-2 md:col-span-3">
+                  <label htmlFor="u_venue">Sân</label>
+                  <select id="u_venue" name="venue_id" className="input" defaultValue={suaS.venue_id ?? ""}>
+                    <option value="">Chưa chọn</option>
+                    {venues.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
+            <div className="field col-span-2 md:col-span-3">
+              <label htmlFor="u_topic">Nội dung buổi</label>
+              <input id="u_topic" name="topic" className="input" maxLength={200} defaultValue={suaS.topic ?? ""} />
+            </div>
+            {canAssign && (
+              <>
+                <div className="field">
+                  <label htmlFor="u_teacher">Người dạy</label>
+                  <select id="u_teacher" name="teacher_id" className="input" defaultValue={suaS.teacher_id ?? ""}>
+                    <option value="">Chưa phân công</option>
+                    {withRole(people, "coach", "chu").map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="u_tg">Trợ giảng</label>
+                  <select id="u_tg" name="assistant_id" className="input" defaultValue={suaS.assistant_id ?? ""}>
+                    <option value="">Không có</option>
+                    {withRole(people, "tro-giang").map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
+            <div className="col-span-2 flex items-end justify-end md:col-span-1">
+              <button className="btn primary w-full">Lưu</button>
+            </div>
+          </form>
+          {canReschedule && (
+            <div className="divide-row mt-4 grid gap-2 pt-3">
+              <div className="flex flex-wrap gap-2">
+                {suaS.status !== "huy" ? (
+                  <form action={updateSession}>
+                    <input type="hidden" name="id" value={suaS.id} />
+                    <input type="hidden" name="status" value="huy" />
+                    <input type="hidden" name="back" value={here} />
+                    <button className="btn sm danger">Huỷ buổi</button>
+                  </form>
+                ) : (
+                  <form action={updateSession}>
+                    <input type="hidden" name="id" value={suaS.id} />
+                    <input type="hidden" name="status" value="du-kien" />
+                    <input type="hidden" name="back" value={here} />
+                    <button className="btn sm ghost">Mở lại buổi</button>
+                  </form>
+                )}
+              </div>
+              {suaS.status === "du-kien" && canEdit && (
+                <details>
+                  <summary className="btn sm ghost inline-flex cursor-pointer list-none">Huỷ do mưa / sân đóng · dời buổi</summary>
+                  <form action={rainReschedule} className="mt-2 grid gap-2">
+                    <input type="hidden" name="session_id" value={suaS.id} />
+                    <input name="reason" className="input" maxLength={200} defaultValue="Mưa / sân đóng" aria-label="Lý do huỷ" />
+                    <p className="text-xs text-faint">Huỷ buổi này và thêm buổi thay cùng giờ tuần sau (hôm đó lớp đã có buổi thì thêm sau buổi cuối một tuần). Nội dung giữ theo thứ tự buổi.</p>
+                    <button className="btn sm navy w-fit">Huỷ và dời buổi</button>
+                  </form>
+                </details>
+              )}
+            </div>
+          )}
+        </Popup>
+      )}
+
+      {/* ---------------- Popup: thêm học viên ---------------- */}
+      {sp.them && canEdit && (
+        <Popup closeHref={here} title="Thêm học viên vào khoá" width={560}>
+          {notEnrolled.length > 0 && (
+            <form action={enrollStudent} className="grid gap-2.5">
+              <input type="hidden" name="class_id" value={cls.id} />
+              <input type="hidden" name="back" value={here} />
+              <div className="field">
+                <label htmlFor="e_st">Học viên có sẵn</label>
+                <select id="e_st" name="student_id" required className="input" defaultValue="">
+                  <option value="" disabled>
+                    Chọn học viên…
+                  </option>
+                  {notEnrolled.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {[s.full_name, s.phone].filter(Boolean).join(" · ")}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-[1fr_auto] gap-2">
+                <CloserSelect members={closerMembers} defaultValue={session.userId} />
+                <button className="btn primary">Thêm vào khoá</button>
+              </div>
+            </form>
+          )}
+          <div className="divide-row mt-4 pt-3">
+            <b className="mb-2 block text-[14px] font-semibold">Học viên mới</b>
+            <ActionForm action={createStudent} className="grid gap-3 md:grid-cols-2">
+              <input type="hidden" name="class_id" value={cls.id} />
+              <div className="field md:col-span-2">
+                <label htmlFor="n_name">Họ tên *</label>
+                <input id="n_name" name="full_name" required className="input" maxLength={80} />
+              </div>
+              <div className="field">
+                <label htmlFor="n_phone">Số điện thoại</label>
+                <input id="n_phone" name="phone" type="tel" className="input" />
+              </div>
+              <div className="field">
+                <label htmlFor="n_gender">Giới tính</label>
+                <select id="n_gender" name="gender" className="input" defaultValue="">
+                  <option value="">Chưa rõ</option>
+                  {GENDERS.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field md:col-span-2">
+                <label>Người chốt (nhận 10% mỗi buổi học viên học)</label>
+                <CloserSelect members={closerMembers} defaultValue={session.userId} plain />
+              </div>
+              <div className="flex justify-end md:col-span-2">
+                <Submit className="btn primary">Lưu và thêm vào khoá</Submit>
+              </div>
+            </ActionForm>
+          </div>
+          {done > 0 && packageSize > remaining && (
+            <p className="mt-3 rounded-[12px] bg-warnbg px-3 py-2 text-[13px] text-warn">
+              Khoá chỉ còn {remaining} buổi, gói mặc định {packageSize} buổi: sửa số buổi của đăng ký sau khi thêm, thêm buổi hoặc xếp học bù.
+            </p>
+          )}
+        </Popup>
+      )}
+
+      {/* ---------------- Popup: sửa đăng ký một học viên ---------------- */}
+      {hvE && canEdit && (
+        <Popup closeHref={here} title={studentOf(hvE.student_id)?.full_name ?? "Học viên"} sub="Học phí, số buổi, người chốt của đăng ký này" width={560}>
+          <form action={updateEnrollment} className="grid gap-3 md:grid-cols-2">
+            <input type="hidden" name="id" value={hvE.id} />
+            <input type="hidden" name="back" value={here} />
+            <div className="field">
+              <label htmlFor="h_price">Học phí gói (đ)</label>
+              <input id="h_price" name="price" inputMode="numeric" className="input num" defaultValue={hvE.price ?? ""} />
+            </div>
+            <div className="field">
+              <label htmlFor="h_total">Số buổi của gói</label>
+              <input id="h_total" name="sessions_total" inputMode="numeric" className="input num" defaultValue={hvE.sessions_total ?? ""} />
+            </div>
+            <div className="field">
+              <label htmlFor="h_pps">Hoặc phí mỗi buổi (đ)</label>
+              <input id="h_pps" name="price_per_session" inputMode="numeric" className="input num" defaultValue={hvE.price_per_session ?? ""} />
+            </div>
+            <div className="field">
+              <label>Người chốt</label>
+              <CloserSelect members={closerMembers} defaultValue={hvE.closer_id} plain />
+            </div>
+            <div className="flex justify-end md:col-span-2">
+              <button className="btn primary">Lưu</button>
+            </div>
+          </form>
+          <div className="divide-row mt-4 flex flex-wrap items-center justify-between gap-2 pt-3">
+            <Link href={`${Z}/hoc-vien/${hvE.student_id}`} className="btn sm ghost">
+              Mở hồ sơ học viên
+            </Link>
+            {hvE.status === "dang-hoc" && (
+              <form action={unenroll}>
+                <input type="hidden" name="id" value={hvE.id} />
+                <input type="hidden" name="back" value={here} />
+                <ConfirmButton message="Cho học viên này nghỉ khoá? Các buổi sau không tính cho học viên nữa." className="btn sm ghost text-bad">
+                  Cho nghỉ khoá
+                </ConfirmButton>
+              </form>
+            )}
+          </div>
+        </Popup>
+      )}
+
+      {/* ---------------- Popup: thông tin lớp ---------------- */}
+      {sp.info && canEdit && (
+        <Popup closeHref={here} title="Thông tin khoá học" width={640}>
+          <form action={updateClass} className="grid gap-3 md:grid-cols-2">
+            <input type="hidden" name="id" value={cls.id} />
+            <input type="hidden" name="back" value={here} />
+            <div className="field md:col-span-2">
+              <label htmlFor="e_title">Tên lớp</label>
+              <input id="e_title" name="title" required className="input" defaultValue={cls.title} />
+            </div>
+            <div className="field">
+              <label htmlFor="e_status">Trạng thái</label>
+              <select id="e_status" name="status" className="input" defaultValue={cls.status === "sap-dien-ra" ? "dang-dien-ra" : cls.status}>
+                {CLASS_STATUSES.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="e_venue">Sân</label>
+              <select id="e_venue" name="venue_id" className="input" defaultValue={cls.venue_id ?? ""}>
+                <option value="">Chưa chọn</option>
+                {venues.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="e_coach">Coach dạy chính</label>
+              <select id="e_coach" name="main_coach_id" className="input" defaultValue={cls.main_coach_id ?? ""}>
+                <option value="">Chưa phân công</option>
+                {withRole(people, "coach", "chu").map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="e_tg">Trợ giảng</label>
+              <select id="e_tg" name="assistant_id" className="input" defaultValue={cls.assistant_id ?? ""}>
+                <option value="">Không có</option>
+                {withRole(people, "tro-giang").map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="e_price">Học phí (đ)</label>
+              <input id="e_price" name="price" inputMode="numeric" className="input" defaultValue={cls.price ?? ""} />
+            </div>
+            <div className="field">
+              <label htmlFor="e_sched">Lịch (hiện cho học viên)</label>
+              <input id="e_sched" name="schedule_text" className="input" defaultValue={cls.schedule_text ?? ""} placeholder="Ví dụ T3, T5 18:00" />
+            </div>
+            <p className="text-xs text-faint md:col-span-2">Đổi coach dạy chính chỉ áp cho buổi chưa diễn ra. Dạy thay một buổi: bấm ✎ ở buổi đó.</p>
+            <div className="flex justify-end md:col-span-2">
+              <button className="btn primary">Lưu</button>
+            </div>
+          </form>
+        </Popup>
+      )}
+
+      {/* ---------------- Popup: thêm buổi ---------------- */}
+      {sp.buoi && canEdit && (
+        <Popup closeHref={here} title="Thêm buổi" sub="Buổi mới được xếp đúng thứ tự theo ngày." width={560}>
+          <ActionForm action={addSession} resetOnOk className="grid grid-cols-2 gap-3">
+            <input type="hidden" name="class_id" value={cls.id} />
+            <input type="hidden" name="venue_id" value={cls.venue_id ?? ""} />
+            <div className="field">
+              <label htmlFor="s_date">Ngày</label>
+              <input id="s_date" name="date" type="date" required className="input" defaultValue={today} />
+            </div>
+            <div className="field">
+              <label htmlFor="s_time">Giờ</label>
+              <input id="s_time" name="time" type="time" required className="input" defaultValue={live.length ? vnTime(live[live.length - 1].starts_at) : "18:00"} />
+            </div>
+            <div className="field">
+              <label htmlFor="s_min">Thời lượng (phút)</label>
+              <input id="s_min" name="minutes" inputMode="numeric" className="input" defaultValue={cls.minutes_per_session ?? course?.minutes_per_session ?? 90} />
+            </div>
+            <div className="field">
+              <label htmlFor="s_topic">Nội dung</label>
+              <input id="s_topic" name="topic" className="input" />
+            </div>
+            <div className="col-span-2 flex justify-end">
+              <Submit className="btn primary">Thêm buổi</Submit>
+            </div>
+          </ActionForm>
+        </Popup>
+      )}
     </>
   );
 }

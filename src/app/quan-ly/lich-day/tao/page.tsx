@@ -2,6 +2,8 @@ import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
 import { ClassForm } from "@/components/class-form";
 import { Icon } from "@/components/icon";
+import { closerCandidates } from "@/components/closer-select";
+import type { Member } from "@/lib/types";
 import { requirePerm } from "@/lib/auth";
 import { readServicePrices, readTeachPrices } from "@/lib/teach-price";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
@@ -17,7 +19,9 @@ export default async function TaoLichDayPage() {
   const session = await requirePerm("lop-sua");
   const Z = session.base;
   const t = await teachingFor(session);
-  const [venues, classes, members] = await Promise.all([t.venues(), t.classes(), t.members()]);
+  const [venues, classes, members, students, enrollments] = await Promise.all([t.venues(), t.classes(), t.members(), t.students(), t.enrollments()]);
+  const busy = new Set(enrollments.filter((e) => e.status === "dang-hoc").map((e) => e.student_id));
+  const closers = closerCandidates(members.map((m) => ({ ...m, role: m.role as Member["role"], roles: m.roles ?? undefined }))).map((m) => ({ id: m.user_id, name: m.display_name ?? "Thành viên" }));
   const people = peopleOf(members);
   // Số thứ tự kế tiếp cho từng cặp Khoá học + Hình thức (K01, K02…).
   const nextNo: Record<string, number> = {};
@@ -41,6 +45,8 @@ export default async function TaoLichDayPage() {
         coaches={withRole(people, "coach", "chu")}
         assistants={withRole(people, "tro-giang")}
         meId={session.userId}
+        closers={closers}
+        students={students.filter((s) => s.status !== "da-nghi").map((s) => ({ id: s.id, name: s.full_name, phone: s.phone, busy: busy.has(s.id) }))}
       />
     </>
   );
