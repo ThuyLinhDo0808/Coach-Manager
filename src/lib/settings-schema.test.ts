@@ -125,6 +125,8 @@ describe("courseSchema", () => {
     const d = courseSchema.parse(base);
     expect(d.curriculum).toEqual([{ title: "Buổi 1", content: "Cầm vợt" }, { title: "Buổi 2", content: "Giao bóng" }]);
     expect(d.commitments).toEqual(["Học bù"]);
+    expect(d.skills).toEqual([]);
+    expect(d.durations).toEqual({});
     expect(d).toMatchObject({ price_full: 3200000, price_single: null, venue_id: null, session_count: 8, sort: 2 });
   });
   it("từ chối loại khoá lạ", () => {

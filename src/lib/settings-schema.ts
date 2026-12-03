@@ -185,7 +185,11 @@ export const courseSchema = z.object({
           .filter(([, v]) => (v as number[]).length),
       ),
     ),
-  skills: lines(40, 200),
+  skills: z
+    .array(text(200))
+    .max(80)
+    .default([])
+    .transform((a) => a.filter(Boolean).slice(0, 40)),
   is_public: z.boolean(),
   sort: int(0, 9999, "Thứ tự là số từ 0 trở lên"),
 });
