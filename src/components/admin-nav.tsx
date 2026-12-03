@@ -168,7 +168,8 @@ export function ZoneSwitch({ zones, zone, compact }: { zones: { value: string; l
 }
 
 /** Đường dẫn trên thanh trên: nhóm / trang đang mở. */
-export function Crumbs({ perms, zone, home }: { perms: Perm[]; zone: Zone; home?: string }) {
+/** Đường dẫn trên thanh trên: Nhóm / Trang (không hiện tên trung tâm — 03/12/2026). */
+export function Crumbs({ perms, zone }: { perms: Perm[]; zone: Zone }) {
   const { active } = useMenu(perms, zone);
   if (!active)
     return (
@@ -180,14 +181,6 @@ export function Crumbs({ perms, zone, home }: { perms: Perm[]; zone: Zone; home?
   return (
     <div className="crumbs">
       <BackButton />
-      {home && (
-        <>
-          <Link href={`/${zone}`} className="hide-m truncate hover:text-ink">
-            {home}
-          </Link>
-          <span aria-hidden>/</span>
-        </>
-      )}
       <Link href={groupHref(active.group)} className="truncate hover:text-ink">
         {active.group.label}
       </Link>
