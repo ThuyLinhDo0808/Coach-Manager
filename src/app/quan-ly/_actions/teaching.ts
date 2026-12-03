@@ -10,6 +10,7 @@ import { normalizePhone } from "@/lib/format";
 import { cleanDuprId } from "@/lib/dupr";
 import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
 import { tuition } from "@/lib/teach-price";
+import { pickPlan } from "@/lib/course-plans";
 import { serverClient } from "@/lib/supabase/server";
 import { classCode, FORMATS, generateSessions, PROGRAMS, SKILLS, type AttendanceStatus } from "@/lib/teaching";
 import { addMinutes, isDate, isTime, vnIso } from "@/lib/time";
@@ -160,8 +161,14 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
   if (planned.length) {
     let curriculum: { title: string; content: string }[] = [];
     if (courseId) {
-      const { data: course } = await db.from("courses").select("curriculum").eq("id", courseId).maybeSingle();
-      curriculum = (course?.curriculum as typeof curriculum) ?? [];
+      // Giáo án đúng số buổi + thời lượng của lớp (Đào tạo › Giáo án); chưa có thì giáo án mặc định của khoá.
+      const { data: plans } = await db.from("course_plans").select("sessions, minutes, audience, lessons").eq("course_id", courseId);
+      const plan = pickPlan((plans ?? []) as { sessions: number; minutes: number; audience: string; lessons: typeof curriculum }[], planned.length, int(f, "minutes") ?? 120);
+      if (plan) curriculum = plan.lessons ?? [];
+      else {
+        const { data: course } = await db.from("courses").select("curriculum").eq("id", courseId).maybeSingle();
+        curriculum = (course?.curriculum as typeof curriculum) ?? [];
+      }
     }
     const rows = planned.map(({ is_free, ...s }, i) => ({
       ...s,
