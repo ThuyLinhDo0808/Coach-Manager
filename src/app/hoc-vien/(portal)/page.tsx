@@ -33,6 +33,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name;
   const prog = progress.find((p) => p.coach_id === center.coach_id);
   const active = center.packages.find((p) => p.status === "dang-hoc");
+  const mine = center.packages.filter((p) => p.status !== "nghi");
   const total = active?.sessions_total ?? null;
   const used = active ? active.used : 0;
   const pct = total ? Math.min(100, Math.round((used / total) * 100)) : 0;
@@ -144,8 +145,9 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
         <aside className="gpanel">
           <div>
             <h2 className="h2">Gói của tôi</h2>
-            {center.packages.length === 0 && <p className="sub">Bạn chưa có gói học nào.</p>}
-            {center.packages.slice(0, 4).map((p) => {
+            {/* Gói đã nghỉ (kể cả khoá trung tâm đã huỷ) không hiện ở đây; vẫn xem được ở Khoá học. */}
+            {mine.length === 0 && <p className="sub">Bạn chưa có gói học nào.</p>}
+            {mine.slice(0, 4).map((p) => {
               const left = packageLeft(p);
               return (
                 <Link key={p.enrollment_id} href="/hoc-vien/khoa-hoc" className="flex items-center gap-3 py-2.5">

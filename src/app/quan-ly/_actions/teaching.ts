@@ -260,6 +260,31 @@ export async function deleteClass(f: FormData) {
   redirect(`${base}/khoa-hoc`);
 }
 
+/**
+ * Huỷ cả khoá (03/12/2026): khoá đã dạy / điểm danh nên không xoá được. Các buổi chưa diễn ra chuyển "huỷ",
+ * học viên đang học / bảo lưu chuyển "đã nghỉ" (gói không còn hiện ở khu học viên), khoá thôi tuyển sinh.
+ * Buổi đã dạy, điểm danh, thu chi giữ nguyên. Mở lại khoá chỉ đổi trạng thái khoá.
+ */
+export async function cancelClass(f: FormData) {
+  const { coachId, db } = await ctx("lop-sua");
+  const id = str(f, "id");
+  if (str(f, "mode") === "mo-lai") {
+    const { error } = await db.from("classes").update({ status: "dang-dien-ra" }).eq("id", id).eq("coach_id", coachId);
+    if (error) throw error;
+  } else {
+    const now = new Date().toISOString();
+    const { error } = await db.from("classes").update({ status: "huy", is_recruiting: false }).eq("id", id).eq("coach_id", coachId);
+    if (error) throw error;
+    const { error: e1 } = await db.from("class_sessions").update({ status: "huy" }).eq("coach_id", coachId).eq("class_id", id).eq("status", "du-kien").gt("starts_at", now);
+    if (e1) throw e1;
+    const { error: e2 } = await db.from("enrollments").update({ status: "nghi" }).eq("coach_id", coachId).eq("class_id", id).in("status", ["dang-hoc", "bao-luu"]);
+    if (e2) throw e2;
+  }
+  refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
+}
+
 export async function updateClass(f: FormData) {
   const { coachId, db } = await ctx("lop-sua");
   const id = str(f, "id");
