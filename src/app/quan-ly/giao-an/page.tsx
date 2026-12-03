@@ -1,27 +1,19 @@
 import Link from "next/link";
-import { createPlan, deletePlan } from "@/app/quan-ly/cai-dat/actions";
 import { PageHead } from "@/components/admin-shell";
-import { ConfirmSubmit } from "@/components/confirm-submit";
 import { CurriculumEditor } from "@/components/curriculum-editor";
 import { Icon } from "@/components/icon";
-import { audienceLabel, PLAN_AUDIENCES, PLAN_MINUTES, PLAN_SESSIONS, planLabel, sortPlans, type CoursePlan } from "@/lib/course-plans";
+import { PLAN_AUDIENCES, PLAN_MINUTES, PLAN_SESSIONS, type CoursePlan } from "@/lib/course-plans";
 import { requireOwner } from "@/lib/owner";
 import { getCourseTemplates } from "@/lib/settings-data";
 import { serverClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Giáo án" };
 
-const ERRORS: Record<string, string> = {
-  trung: "Khoá này đã có giáo án cùng số buổi, thời lượng và đối tượng.",
-  "thong-tin": "Chọn số buổi (1–60), thời lượng và đối tượng.",
-  luu: "Chưa tạo được giáo án — kiểm tra đã chạy migration 20261223000000_course_plans.sql chưa.",
-};
-
 /**
- * Đào tạo › Giáo án (03/12/2026): mỗi khoá học có nhiều giáo án — 10 / 20 / 30 buổi (nội dung khác nhau), thời lượng
- * 120 phút (gốc) hoặc 60 / 90 phút (ít nội dung hơn), theo đối tượng (giáo án mẫu: chưa chơi thể thao).
+ * Đào tạo › Giáo án (03/12/2026): trái là các khoá học, phải là giáo án của khoá. Trong thẻ giáo án chọn 10 / 20 / 30 buổi
+ * (nội dung khác nhau), thời lượng 120 phút (gốc) hoặc 90 / 60 phút (ít nội dung hơn) và đối tượng (mẫu: chưa chơi thể thao).
  */
-export default async function GiaoAnPage({ searchParams }: { searchParams: Promise<{ id?: string; p?: string; loi?: string }> }) {
+export default async function GiaoAnPage({ searchParams }: { searchParams: Promise<{ id?: string; s?: string; m?: string; a?: string }> }) {
   const sp = await searchParams;
   const session = await requireOwner();
   const Z = session.base;
@@ -30,14 +22,17 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
   const db = await serverClient();
   const { data, error } = await db.from("course_plans").select("id, course_id, sessions, minutes, audience, note, lessons").eq("coach_id", session.coach.id);
   const all = (error ? [] : (data ?? [])) as CoursePlan[];
-  const plans = sortPlans(all.filter((p) => p.course_id === course?.id));
-  const adding = sp.p === "moi" || (course != null && plans.length === 0);
-  const plan = adding ? null : (plans.find((p) => p.id === sp.p) ?? plans[0] ?? null);
-  const href = (q: Record<string, string>) => `${Z}/giao-an?${new URLSearchParams({ ...(course ? { id: course.id } : {}), ...q })}`;
+  const mine = all.filter((p) => p.course_id === course?.id);
+
+  const sessions = PLAN_SESSIONS.includes(Number(sp.s)) ? Number(sp.s) : 10;
+  const minutes = PLAN_MINUTES.includes(Number(sp.m)) ? Number(sp.m) : 120;
+  const audience = PLAN_AUDIENCES.some((a) => a.value === sp.a) ? sp.a! : "moi";
+  const plan = mine.find((p) => p.sessions === sessions && p.minutes === minutes && p.audience === audience) ?? null;
+  const base120 = minutes !== 120 ? mine.find((p) => p.sessions === sessions && p.minutes === 120 && p.audience === audience) : undefined;
 
   return (
     <>
-      <PageHead icon="file" color="indigo" title="Giáo án" sub="Mỗi khoá học có giáo án theo số buổi, thời lượng mỗi buổi và đối tượng học viên">
+      <PageHead icon="file" color="indigo" title="Giáo án" sub="Giáo án 10 / 20 / 30 buổi cho từng khoá — 120 phút là gốc, 60 / 90 phút nội dung ít hơn">
         <Link href={`${Z}/cai-dat/mau-khoa`} className="btn">
           <Icon name="book" /> Khoá học
         </Link>
@@ -52,11 +47,12 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
           .
         </div>
       ) : (
-        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
+        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
           <div className="card">
             <h2 className="h2">Khoá học</h2>
             {courses.map((c) => {
-              const n = all.filter((p) => p.course_id === c.id).length;
+              const ps = all.filter((p) => p.course_id === c.id && p.minutes === 120 && p.audience === "moi").map((p) => p.sessions).sort((a, b) => a - b);
+              const any = all.some((p) => p.course_id === c.id);
               return (
                 <Link
                   key={c.id}
@@ -65,112 +61,31 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
                   className={`flex items-center justify-between gap-2.5 rounded-[14px] px-2.5 py-[11px] ${course?.id === c.id ? "bg-[var(--color-soft)]" : "hover:bg-page"}`}
                 >
                   <b className="min-w-0 truncate">{c.title}</b>
-                  <span className={`pill ${n ? "n" : "warn"}`}>{n ? `${n} giáo án` : "Chưa có"}</span>
+                  {ps.length ? (
+                    <span className="flex-none text-[13px] text-faint">{ps.join(" · ")} buổi</span>
+                  ) : any ? (
+                    <span className="pill n">Có giáo án</span>
+                  ) : (
+                    <span className="pill warn">Chưa có</span>
+                  )}
                 </Link>
               );
             })}
           </div>
-
-          <div className="grid min-w-0 gap-4">
-            {course && (
-              <section className="card">
-                <h2 className="h2">
-                  <span>
-                    Giáo án · {course.title}
-                    <span className="sub mt-0.5 block font-normal">Giáo án mẫu: chưa chơi thể thao, 120 phút. Học 60 / 90 phút thì nội dung ít hơn.</span>
-                  </span>
-                  <Link href={href({ p: "moi" })} className="btn sm primary" scroll={false}>
-                    <Icon name="plus" size={14} /> Tạo giáo án
-                  </Link>
-                </h2>
-                {plans.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {plans.map((p) => (
-                      <Link key={p.id} href={href({ p: p.id })} scroll={false} className={`chip ${plan?.id === p.id ? "on" : ""}`}>
-                        {p.sessions} buổi · {p.minutes}′ · {audienceLabel(p.audience)}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {course && adding && (
-              <form action={createPlan} className="card grid gap-3.5">
-                <h2 className="h2 mb-0">Tạo giáo án mới · {course.title}</h2>
-                {sp.loi && ERRORS[sp.loi] && <div className="err">{ERRORS[sp.loi]}</div>}
-                <input type="hidden" name="course_id" value={course.id} />
-                <div className="grid gap-3.5 md:grid-cols-4">
-                  <div className="field">
-                    <label htmlFor="pl_s">Số buổi</label>
-                    <select id="pl_s" name="sessions" className="input" defaultValue="10">
-                      {PLAN_SESSIONS.map((n) => (
-                        <option key={n} value={n}>
-                          {n} buổi
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="pl_so">Hoặc số buổi khác</label>
-                    <input id="pl_so" name="sessions_other" inputMode="numeric" maxLength={2} className="input" placeholder="Ví dụ 8" />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="pl_m">Thời lượng mỗi buổi</label>
-                    <select id="pl_m" name="minutes" className="input" defaultValue="120">
-                      {PLAN_MINUTES.map((m) => (
-                        <option key={m} value={m}>
-                          {m} phút{m === 120 ? " (gốc)" : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="pl_a">Đối tượng</label>
-                    <select id="pl_a" name="audience" className="input" defaultValue="moi">
-                      {PLAN_AUDIENCES.map((a) => (
-                        <option key={a.value} value={a.value}>
-                          {a.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                {plans.length > 0 && (
-                  <div className="field">
-                    <label htmlFor="pl_c">Chép nội dung từ</label>
-                    <select id="pl_c" name="copy_from" className="input" defaultValue={plans[0].id}>
-                      <option value="">Không chép — giáo án trống</option>
-                      {plans.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {planLabel(p)}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="text-[12px] text-faint">Ví dụ làm giáo án 90 phút: chép giáo án 120 phút rồi rút bớt nội dung từng buổi.</span>
-                  </div>
-                )}
-                <div className="flex justify-end gap-2">
-                  {plans.length > 0 && (
-                    <Link href={href({})} className="btn ghost" scroll={false}>
-                      Huỷ
-                    </Link>
-                  )}
-                  <button className="btn primary">Tạo giáo án</button>
-                </div>
-              </form>
-            )}
-
-            {plan && (
-              <CurriculumEditor key={plan.id} id={plan.id} title={planLabel(plan)} curriculum={plan.lessons} note={plan.note} />
-            )}
-            {plan && (
-              <form action={deletePlan} className="flex justify-end">
-                <input type="hidden" name="id" value={plan.id} />
-                <ConfirmSubmit message={`Xoá giáo án ${planLabel(plan)} của ${course?.title}?`}>Xoá giáo án này</ConfirmSubmit>
-              </form>
-            )}
-          </div>
+          {course && (
+            <CurriculumEditor
+              key={`${course.id}-${sessions}-${minutes}-${audience}-${plan?.id ?? "moi"}`}
+              courseId={course.id}
+              courseTitle={course.title}
+              sessions={sessions}
+              minutes={minutes}
+              audience={audience}
+              plan={plan ? { id: plan.id, lessons: plan.lessons, note: plan.note } : null}
+              copy={base120 ? { label: `giáo án ${sessions} buổi · 120 phút`, lessons: base120.lessons } : null}
+              base={`${Z}/giao-an?id=${course.id}`}
+              has={mine.map((p) => `${p.sessions}|${p.minutes}|${p.audience}`)}
+            />
+          )}
         </div>
       )}
     </>
