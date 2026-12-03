@@ -1,7 +1,7 @@
 import { PageHead } from "@/components/admin-shell";
 import { Bar, RangeSeg } from "@/components/range-seg";
 import { requirePerm } from "@/lib/auth";
-import { avgDuprGain, pct, retention, statRange } from "@/lib/stats";
+import { pct, retention, statRange } from "@/lib/stats";
 import { attendanceOf, sessionsLeft } from "@/lib/teaching";
 import { teachingFor } from "@/lib/teaching-data";
 import { vnDate } from "@/lib/time";
@@ -17,8 +17,6 @@ export default async function ThongKeHocVienPage({ searchParams }: { searchParam
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
   const classOfSession = new Map(sessions.map((s) => [s.id, s.class_id]));
   const ret = retention(enrollments);
-  const startOf = (sid: string) => students.find((s) => s.id === sid)?.dupr_start ?? null;
-  const gain = avgDuprGain(enrollments.filter((e) => e.status === "tot-nghiep").map((e) => ({ final_dupr: e.final_dupr, start: startOf(e.student_id) })));
   const active = students.filter((s) => s.status === "dang-hoc");
   const perMonth = months.map((m) => ({
     m,
@@ -50,7 +48,6 @@ export default async function ThongKeHocVienPage({ searchParams }: { searchParam
         <div className="card kpi"><div className="l">Đang học</div><div className="v">{active.length}</div><div className="s">{lowPackages} gói còn ≤ 2 buổi</div></div>
         <div className="card kpi"><div className="l">Chuyên cần</div><div className="v">{pct(present, att.length) != null ? `${pct(present, att.length)}%` : "—"}</div><div className="s">{present} / {att.length} lượt điểm danh</div></div>
         <div className="card kpi"><div className="l">Học tiếp khoá 2</div><div className="v">{pct(ret.again, ret.base) != null ? `${pct(ret.again, ret.base)}%` : "—"}</div><div className="s">{ret.again} / {ret.base} học viên · mọi thời gian</div></div>
-        <div className="card kpi"><div className="l">DUPR tăng trung bình</div><div className="v">{gain != null ? `${gain >= 0 ? "+" : ""}${String(gain).replace(".", ",")}` : "—"}</div><div className="s">sau một khoá đã tốt nghiệp</div></div>
       </div>
       <div className="grid items-start gap-4 *:min-w-0 md:grid-cols-2">
         <div className="card">

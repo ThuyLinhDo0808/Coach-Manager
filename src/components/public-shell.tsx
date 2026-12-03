@@ -102,7 +102,6 @@ export function PublicShell({
                 <span className="block text-xs text-faint">{head.title || "Coach trưởng"}</span>
                 <b className="block truncate">{head.display_name}</b>
               </span>
-              {head.dupr != null && <span className="pill n">DUPR {Number(head.dupr).toFixed(1)}</span>}
             </Link>
           )}
           <div className="btns grid gap-2">

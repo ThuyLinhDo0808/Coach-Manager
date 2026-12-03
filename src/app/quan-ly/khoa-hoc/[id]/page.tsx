@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
 import { Avatar } from "@/components/avatar";
+import { ConfirmButton } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
-import { addSession, createStudent, enrollStudent, unenroll, updateClass, updateEnrollment } from "@/app/quan-ly/_actions/teaching";
+import { addSession, createStudent, deleteClass, enrollStudent, unenroll, updateClass, updateEnrollment } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
+import { GENDERS } from "@/lib/labels";
 import { attendanceOf, CLASS_STATUSES, sessionsLeft } from "@/lib/teaching";
 import { CloserSelect } from "@/components/closer-select";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
@@ -15,8 +17,9 @@ import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
 
 export const metadata = { title: "Lớp học" };
 
-export default async function LopPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function LopPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ loi?: string }> }) {
   const { id } = await params;
+  const { loi } = await searchParams;
   const session = await requirePerm("lop");
   const Z = session.base;
   const t = await teachingFor(session);
@@ -42,6 +45,8 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
   const remaining = live.filter((s) => s.status === "du-kien" && new Date(s.ends_at).getTime() > nowMs()).length;
   const packageSize = course?.session_count ?? live.length;
   const shortBy = packageSize - remaining;
+  // Xoá khoá học: chỉ khi chưa dạy buổi nào, chưa điểm danh (thu chi gắn lớp kiểm tra thêm khi bấm xoá).
+  const used = done > 0 || attendance.some((a) => sessionIds.has(a.session_id));
 
   return (
     <>
@@ -170,7 +175,17 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
                     <div className="field"><label htmlFor="n_phone">Số điện thoại</label><input id="n_phone" name="phone" type="tel" className="input" /></div>
                     <div className="field"><label htmlFor="n_birth">Ngày sinh</label><input id="n_birth" name="birth_date" type="date" className="input" /></div>
                   </div>
-                  <div className="field"><label htmlFor="n_dupr_id">DUPR ID (nếu có)</label><input id="n_dupr_id" name="dupr_id" className="input" autoCapitalize="characters" autoComplete="off" maxLength={14} placeholder="Ví dụ YN9N0G" /></div>
+                  <div className="field">
+                    <label htmlFor="n_gender">Giới tính</label>
+                    <select id="n_gender" name="gender" className="input" defaultValue="">
+                      <option value="">Chưa rõ</option>
+                      {GENDERS.map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                   <Submit className="btn sm navy w-fit">Lưu và thêm vào lớp</Submit>
                 </ActionForm>
               </details>
@@ -241,6 +256,28 @@ export default async function LopPage({ params }: { params: Promise<{ id: string
               </div>
             </form>
           </section>
+          )}
+
+          {canEdit && (
+            <section className="card" id="xoa">
+              <h2 className="h2">Xoá khoá học</h2>
+              {loi === "xoa" && (
+                <p className="mb-2.5 rounded-[12px] bg-[var(--color-soft)] px-3 py-2 text-[13px] text-bad" role="alert">
+                  Không xoá được: khoá học đã có buổi dạy, điểm danh hoặc thu chi. Đổi trạng thái thành “Đã huỷ” để giữ số liệu.
+                </p>
+              )}
+              {used ? (
+                <p className="text-[13px] text-faint">Khoá học đã dạy hoặc đã điểm danh nên không xoá được — đổi trạng thái thành “Đã huỷ” ở phần Thông tin lớp.</p>
+              ) : (
+                <form action={deleteClass} className="flex flex-wrap items-center justify-between gap-2">
+                  <input type="hidden" name="id" value={cls.id} />
+                  <span className="min-w-0 text-[13px] text-faint">Xoá khoá tạo nhầm: xoá luôn {live.length} buổi trên lịch và {active.length} học viên đã xếp vào lớp (hồ sơ học viên vẫn giữ).</span>
+                  <ConfirmButton message={`Xoá khoá học "${cls.title}"? Các buổi trên lịch và danh sách học viên của lớp sẽ bị xoá, không hoàn tác được.`} className="btn sm ghost text-bad">
+                    Xoá khoá học
+                  </ConfirmButton>
+                </form>
+              )}
+            </section>
           )}
         </div>
       </div>

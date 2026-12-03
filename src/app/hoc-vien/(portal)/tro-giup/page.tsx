@@ -11,7 +11,7 @@ const GUIDES: { icon: "cal" | "book" | "chat" | "qr" | "chart" | "gear"; title: 
   { icon: "book", title: "Đăng ký khoá học", href: "/hoc-vien/khoa-hoc?xem=tim", text: "Tìm khoá, xem lớp đang tuyển và đặt chỗ ngay trên trang Khoá học." },
   { icon: "chat", title: "Nhắn tin", href: "/hoc-vien/tin-nhan", text: "Hỏi trung tâm hoặc nhắn riêng coach. Tin chưa đọc hiện chấm đỏ." },
   { icon: "qr", title: "Điểm danh bằng QR", href: "/hoc-vien/lich", text: "Đến sân, quét mã QR coach mở trên điện thoại để tự điểm danh có mặt." },
-  { icon: "chart", title: "Xem tiến trình", href: "/hoc-vien/tien-trinh", text: "Giờ đã học, chuỗi tuần, DUPR và điểm kỹ năng sau mỗi buổi." },
+  { icon: "chart", title: "Xem tiến trình", href: "/hoc-vien/tien-trinh", text: "Giờ đã học, chuỗi tuần và điểm kỹ năng sau mỗi buổi." },
   { icon: "gear", title: "Đổi giao diện", href: "/hoc-vien/cai-dat?xem=giao-dien", text: "Sáng / tối, màu chủ đạo, bo góc, mật độ — áp ngay." },
 ];
 
@@ -24,7 +24,6 @@ export default async function StudentHelp() {
     ["Buổi đã báo nghỉ có được học bù không?", "Có. Trung tâm sẽ xếp bạn vào buổi học bù; buổi bù hiện trong Lịch học như buổi thường."],
     ["Đặt lịch xong khi nào chắc chắn có lịch?", "Yêu cầu đặt lịch chuyển tới sale. Sale gọi xác nhận học phí và giờ học, xếp lớp xong thì buổi hiện ở Lịch học và tin nhắn báo lại cho bạn."],
     ["Số buổi còn lại tính ra sao?", "Mỗi buổi có mặt hoặc vắng (không báo trước) trừ một buổi trong gói. Buổi báo nghỉ đúng hạn không bị trừ."],
-    ["DUPR của tôi cập nhật từ đâu?", "Từ tài khoản NexusZone Play (DUPR ID trong hồ sơ). Coach cũng ghi DUPR khi bạn hoàn thành khoá."],
     ["Lấy chứng nhận hoàn thành ở đâu?", "Khoá học → Chứng nhận. Mở chứng nhận rồi bấm In / Lưu PDF."],
   ];
   return (

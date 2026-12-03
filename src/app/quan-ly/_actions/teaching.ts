@@ -77,7 +77,7 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
     }
   }
 
-  // Lớp tạo sau khi đã chốt với học viên: phải đủ thông tin mới tạo (form Tạo lịch dạy mới).
+  // Lớp tạo sau khi đã chốt với học viên: phải đủ thông tin mới tạo (form Tạo khoá học mới).
   let pricing: Record<string, unknown> = {};
   if (priced) {
     const perSession = int(f, "price_per_session") ?? 0;
@@ -183,6 +183,30 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
   }
   refresh();
   redirect(`${await zoneBase()}/khoa-hoc/${cls.id}`);
+}
+
+/**
+ * Xoá khoá học (lớp) tạo nhầm (03/12/2026). Chỉ xoá khi chưa phát sinh gì: chưa buổi nào đã dạy, chưa điểm danh,
+ * chưa có thu chi / chi trả trợ giảng gắn lớp. Đã phát sinh thì đổi trạng thái "Đã huỷ" để giữ số liệu tiền.
+ * Xoá lớp kéo theo các buổi, đăng ký vào lớp (database tự xoá theo).
+ */
+export async function deleteClass(f: FormData) {
+  const { coachId, db } = await ctx("lop-sua");
+  const id = str(f, "id");
+  const base = await zoneBase();
+  const { data: sessions } = await db.from("class_sessions").select("id, status").eq("coach_id", coachId).eq("class_id", id);
+  const ids = (sessions ?? []).map((s: { id: string }) => s.id);
+  const taught = (sessions ?? []).some((s: { status: string }) => s.status === "da-day");
+  const [att, ledger, paid] = await Promise.all([
+    ids.length ? db.from("attendance").select("session_id", { count: "exact", head: true }).eq("coach_id", coachId).in("session_id", ids) : Promise.resolve({ count: 0 }),
+    db.from("ledger").select("id", { count: "exact", head: true }).eq("coach_id", coachId).eq("class_id", id),
+    db.from("assistant_payments").select("id", { count: "exact", head: true }).eq("coach_id", coachId).eq("class_id", id),
+  ]);
+  if (taught || (att.count ?? 0) > 0 || (ledger.count ?? 0) > 0 || (paid.count ?? 0) > 0) redirect(`${base}/khoa-hoc/${id}?loi=xoa`);
+  const { error } = await db.from("classes").delete().eq("id", id).eq("coach_id", coachId);
+  if (error) throw error;
+  refresh();
+  redirect(`${base}/khoa-hoc`);
 }
 
 export async function updateClass(f: FormData) {

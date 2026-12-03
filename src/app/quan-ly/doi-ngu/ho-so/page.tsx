@@ -34,7 +34,7 @@ export default async function HoSoCoachPage({ searchParams }: { searchParams: Pr
               <Avatar name={p.display_name} url={p.avatar_url} size={40} />
               <div className="min-w-0 flex-1">
                 <b className="block truncate">{p.display_name}</b>
-                <div className="truncate text-[13px] text-faint">{p.title || "Coach"}{p.dupr != null ? ` · DUPR ${Number(p.dupr).toFixed(1)}` : ""}</div>
+                <div className="truncate text-[13px] text-faint">{p.title || "Coach"}</div>
               </div>
               {p.is_head && <span className="pill lime">Coach trưởng</span>}
               {!p.is_public && <span className="pill n">Ẩn</span>}

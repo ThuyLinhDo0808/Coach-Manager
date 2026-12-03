@@ -14,20 +14,23 @@ export function Stars({ avg }: { avg: number }) {
   );
 }
 
-function Col({ title, empty, rows }: { title: string; empty: string; rows: { key: string; name: string; right: React.ReactNode }[] }) {
+function Col({ title, rows }: { title: string; empty?: string; rows: { key: string; name: string; right: React.ReactNode }[] }) {
   return (
     <div className="rankcol">
-      <b className="mb-2 block text-[14px] font-semibold">{title}</b>
-      {rows.length === 0 && <p className="sub">{empty}</p>}
-      <ol className="grid gap-1.5">
-        {rows.map((r, i) => (
-          <li key={r.key} className="flex items-center gap-2.5">
-            <span className={`rankno ${i === 0 ? "first" : ""}`}>{i + 1}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
-            <span className="num flex-none text-[13px] text-muted">{r.right}</span>
-          </li>
-        ))}
-      </ol>
+      <b className="mb-2.5 block text-[14px] font-semibold text-muted">{title}</b>
+      {rows.length === 0 ? (
+        <p className="text-faint">—</p>
+      ) : (
+        <ol className="grid gap-2">
+          {rows.map((r, i) => (
+            <li key={r.key} className="flex items-center gap-2.5">
+              <span className="rankno">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
+              <span className="num flex-none text-[13.5px] font-semibold">{r.right}</span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

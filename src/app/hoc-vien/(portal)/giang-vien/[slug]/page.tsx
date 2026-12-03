@@ -26,7 +26,6 @@ export default async function TeacherProfile({ params, searchParams }: { params:
   const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name;
   const free = nextFreeDays(mine, vnDate(), 4);
   const stats = [
-    t.dupr != null ? ["DUPR", String(t.dupr)] : null,
     t.stat_years ? ["Năm kinh nghiệm", t.stat_years] : null,
     t.stat_students ? ["Học viên", t.stat_students] : null,
     t.stat_hours ? ["Giờ dạy", t.stat_hours] : null,

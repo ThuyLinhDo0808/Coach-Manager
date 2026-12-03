@@ -140,7 +140,7 @@ export function AdminShell({
             )}
             {perms.includes("lop-sua") ? (
               <Link href={`${base}/lich-day/tao`} className="btn primary">
-                <Icon name="plus" size={16} /> Tạo lịch dạy
+                <Icon name="plus" size={16} /> Tạo khoá học
               </Link>
             ) : perms.includes("tuyen-sinh") ? (
               <Link href={`${base}/nhu-cau?them=1`} className="btn primary">

@@ -1,5 +1,5 @@
 // Chi phí đào tạo (Cài đặt → Chi phí đào tạo): học phí 1 giờ / học viên theo nhóm khoá học × hình thức lớp, các mục đã gồm,
-// và chi phí dịch vụ báo giá thêm. Lưu trong coaches.settings.teach_prices / service_prices. Tạo lịch dạy đọc để tự điền học phí.
+// và chi phí dịch vụ báo giá thêm. Lưu trong coaches.settings.teach_prices / service_prices. Tạo khoá học đọc để tự điền học phí.
 import { courtCost, type PriceRule } from "./venue-price";
 
 /** Các mục có thể đã gồm trong học phí, hoặc báo giá thêm (Chi phí dịch vụ). */
@@ -15,7 +15,7 @@ export const serviceLabel = (k: string) => SERVICES.find((x) => x.key === k)?.la
 
 /**
  * Một mức chi phí đào tạo (Cài đặt › Chi phí đào tạo, 03/12/2026): áp cho nhiều khoá học cùng lúc (ví dụ Cơ bản + Sửa lỗi
- * cùng giá), theo hình thức lớp. Giá là học phí 1 giờ dạy cho 1 học viên; thời lượng mỗi buổi chọn khi tạo lịch dạy.
+ * cùng giá), theo hình thức lớp. Giá là học phí 1 giờ dạy cho 1 học viên; thời lượng mỗi buổi chọn khi tạo khoá học.
  */
 export type TeachPrice = {
   programs: string[];

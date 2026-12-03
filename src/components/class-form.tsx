@@ -68,7 +68,7 @@ function MonthPicker({ month, picked, from, to, onToggle }: { month: string; pic
 }
 
 /**
- * Tạo lịch dạy (02/12/2026): lớp tạo SAU khi đã chốt với học viên (đủ người theo hình thức học, đã thống nhất lịch với sân),
+ * Tạo khoá học (02/12/2026): lớp tạo SAU khi đã chốt với học viên (đủ người theo hình thức học, đã thống nhất lịch với sân),
  * nên form bắt buộc đủ thông tin: khoá học, hình thức, sân, thời lượng, số buổi, học phí, coach và từng buổi học.
  * Học phí tự điền theo Chi phí đào tạo (giá 1 giờ theo khoá học × hình thức, nhân thời lượng buổi); ưu đãi giảm % hoặc tặng thêm buổi
  * (buổi tặng: coach dạy miễn phí, học viên chỉ trả tiền sân). Tick “Bao gồm tiền sân” để cộng tiền sân vào tổng.
@@ -183,7 +183,7 @@ export function ClassForm({
   if (badTime) missing.push("giờ kết thúc sau giờ bắt đầu ở mọi buổi");
 
   return (
-    <form action={action} className="card mb-4 grid gap-4" aria-label="Tạo lịch dạy">
+    <form action={action} className="card mb-4 grid gap-4" aria-label="Tạo khoá học">
       <div className="seg w-fit">
         {NEW_CLASS_KINDS.map((k) => (
           <button key={k.value} type="button" className={kind === k.value ? "on" : ""} onClick={() => (setKind(k.value), k.value === "buoi-le" && setTarget("1"))}>

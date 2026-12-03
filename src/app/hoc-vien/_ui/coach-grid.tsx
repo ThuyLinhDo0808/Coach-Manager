@@ -24,7 +24,7 @@ const NONE: string[] = [];
 /** Danh sách giảng viên (mẫu Tutelo "Teachers"): tìm, sắp xếp, danh sách đã lưu (lưu trên máy này). */
 export function CoachGrid({ coaches }: { coaches: CoachCard[] }) {
   const [q, setQ] = useState("");
-  const [sort, setSort] = useState<"ten" | "dupr" | "kinh-nghiem">("dupr");
+  const [sort, setSort] = useState<"ten" | "kinh-nghiem">("kinh-nghiem");
   const [onlySaved, setOnlySaved] = useState(false);
   const [saved, setSaved] = useLocal("nz-hv-coach-da-luu", NONE);
   const toggle = (slug: string) => setSaved(saved.includes(slug) ? saved.filter((s) => s !== slug) : [...saved, slug]);
@@ -33,7 +33,7 @@ export function CoachGrid({ coaches }: { coaches: CoachCard[] }) {
     return coaches
       .filter((c) => !k || `${c.name} ${c.title} ${c.area ?? ""} ${c.tagline ?? ""}`.toLowerCase().includes(k))
       .filter((c) => !onlySaved || saved.includes(c.slug))
-      .sort((a, b) => (sort === "ten" ? a.name.localeCompare(b.name, "vi") : sort === "dupr" ? (b.dupr ?? 0) - (a.dupr ?? 0) : b.years - a.years));
+      .sort((a, b) => (sort === "ten" ? a.name.localeCompare(b.name, "vi") : b.years - a.years));
   }, [coaches, q, sort, onlySaved, saved]);
 
   return (
@@ -44,7 +44,6 @@ export function CoachGrid({ coaches }: { coaches: CoachCard[] }) {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm giảng viên…" aria-label="Tìm giảng viên" className="min-w-0 flex-1 bg-transparent outline-none" />
         </label>
         <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="input !h-[46px] !w-auto !rounded-full" aria-label="Sắp xếp">
-          <option value="dupr">DUPR cao nhất</option>
           <option value="kinh-nghiem">Nhiều kinh nghiệm</option>
           <option value="ten">Tên A → Z</option>
         </select>
@@ -69,7 +68,6 @@ export function CoachGrid({ coaches }: { coaches: CoachCard[] }) {
             <b className="mt-3 text-[16px] font-semibold">{c.name}</b>
             <span className="sub">{c.title}</span>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-              {c.dupr != null && <span className="pill n">DUPR {c.dupr}</span>}
               {c.years > 0 && <span className="pill n">{c.years} năm</span>}
               <span className={`pill ${c.slots ? "good" : "n"}`}>{c.slots ? `${c.slots} khung giờ rảnh` : "Hẹn qua tin nhắn"}</span>
             </div>

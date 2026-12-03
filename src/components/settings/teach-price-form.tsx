@@ -120,7 +120,7 @@ export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPric
               </section>
             ))}
           </div>
-          <Hint>Thời lượng mỗi buổi chọn khi Tạo lịch dạy: học phí buổi = học phí 1 giờ × số giờ. Lớp học ghép mặc định đã gồm tiền sân.</Hint>
+          <Hint>Thời lượng mỗi buổi chọn khi Tạo khoá học: học phí buổi = học phí 1 giờ × số giờ. Lớp học ghép mặc định đã gồm tiền sân.</Hint>
         </div>
         {matrix}
 

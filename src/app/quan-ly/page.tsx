@@ -203,14 +203,10 @@ export default async function TongQuanPage() {
       )}
 
       {/* Nổi bật tháng này: 3 cột top 3 */}
-      <section className="card mt-5">
-        <div className="h2">
-          <span>Nổi bật tháng {mm}</span>
-          {may("thong-ke") && (
-            <Link href={`${Z}/thong-ke/xep-hang`} className="btn sm">
-              Bảng xếp hạng <Icon name="right" size={14} />
-            </Link>
-          )}
+      <section className="card mt-5 !p-0">
+        <div className="rankhead">
+          <h2>Nổi bật tháng {mm}</h2>
+          {may("thong-ke") && <Link href={`${Z}/thong-ke/xep-hang`}>Bảng xếp hạng →</Link>}
         </div>
         <RankCards {...ranks} limit={3} />
       </section>

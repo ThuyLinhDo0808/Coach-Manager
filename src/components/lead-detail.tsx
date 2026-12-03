@@ -82,7 +82,7 @@ export function LeadDetail({
         </h2>
         <Row label="Thông tin" value={[genderLabel(lead.gender), lead.birth_year, lead.for_whom && lead.for_whom !== "ban-than" ? `đăng ký cho ${forWhomLabel(lead.for_whom).toLowerCase()}` : null].filter(Boolean).join(" · ")} />
         <Row label="Điện thoại" value={<span className="num font-semibold">{maskPhone(lead.phone)}</span>} />
-        <Row label="Kinh nghiệm" value={[sportLine, lead.pickleball_duration ? `pickleball ${lead.pickleball_duration.toLowerCase()}` : null, lead.dupr ? `DUPR ${lead.dupr}` : null, lead.dupr_id ? `DUPR ID ${lead.dupr_id}` : null, lead.self_level].filter(Boolean).join(" · ")} />
+        <Row label="Kinh nghiệm" value={[sportLine, lead.pickleball_duration ? `pickleball ${lead.pickleball_duration.toLowerCase()}` : null, lead.self_level].filter(Boolean).join(" · ")} />
         <Row label="Khoá quan tâm" value={lead.interests.join(", ") || courseTitle} />
         <Row label="Mục tiêu" value={lead.goal} />
         <Row label="Muốn" value={[...lead.formats, ...lead.styles].join(", ").toLowerCase()} />

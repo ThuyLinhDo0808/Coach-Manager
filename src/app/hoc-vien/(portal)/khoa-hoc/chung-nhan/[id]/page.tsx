@@ -29,7 +29,6 @@ export default async function Certificate({ params }: { params: Promise<{ id: st
         <div className="mt-6 text-[14px] opacity-75">Trao cho</div>
         <div className="mt-1 text-[38px] leading-tight font-semibold tracking-tight">{center.student.full_name}</div>
         <div className="mt-4 text-[15px] opacity-90">đã hoàn thành <b>{c.class_title}</b>{c.sessions_total ? ` (${c.sessions_total} buổi)` : ""}</div>
-        {c.final_dupr != null && <div className="mt-3 inline-block rounded-full bg-white/10 px-4 py-1.5 text-[14px]">DUPR khi hoàn thành: <b>{c.final_dupr}</b></div>}
         {c.final_note && <p className="mx-auto mt-5 max-w-[560px] text-[14px] whitespace-pre-line opacity-85">“{c.final_note}”</p>}
         <div className="mt-8 text-[13px] opacity-70">{c.graduated_at ? `Ngày ${dmy(vnDate(c.graduated_at), true)}` : ""}</div>
       </article>

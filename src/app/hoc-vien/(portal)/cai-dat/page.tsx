@@ -3,11 +3,10 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { AppearancePanel } from "@/components/appearance";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { NEXUSZONE_API_URL, NEXUSZONE_WEB_URL } from "@/lib/env";
+import { NEXUSZONE_WEB_URL } from "@/lib/env";
 import { getProgress } from "@/lib/student";
 import { dmy, vnDate } from "@/lib/time";
 import { setReminder, studentSignOut } from "../../actions";
-import { DuprSyncButton } from "@/components/dupr-sync-button";
 import { portalContext } from "../../_ui/context";
 
 export const metadata = { title: "Cài đặt" };
@@ -54,8 +53,6 @@ export default async function StudentSettings({ searchParams }: { searchParams: 
               {[
                 ["Trung tâm", center.center_name],
                 ["Trạng thái", st.status === "dang-hoc" ? "Đang học" : st.status === "tot-nghiep" ? "Đã tốt nghiệp" : st.status],
-                ["DUPR lúc vào học", st.dupr_start ?? "—"],
-                ["DUPR hiện tại", st.dupr_current ?? "—"],
                 ["Gắn tài khoản từ", st.linked_at ? dmy(vnDate(st.linked_at), true) : "—"],
                 ["Trung tâm đã gắn", centers.map((c) => c.center_name).join(", ")],
               ].map(([l, v]) => (
@@ -66,20 +63,7 @@ export default async function StudentSettings({ searchParams }: { searchParams: 
               ))}
             </section>
             <section className="rounded-[20px] bg-[var(--color-soft)] p-5">
-              <b className="font-semibold">Điểm DUPR</b>
-              <p className="sub mt-1">
-                Điểm lấy theo DUPR ID trong hồ sơ NexusZone Play của bạn. Chưa có ID: mở NexusZone Play → Hồ sơ → điền DUPR ID, rồi bấm nút dưới.
-              </p>
-              <div className="mt-3">
-                <DuprSyncButton
-                  apiUrl={NEXUSZONE_API_URL}
-                  label="Lấy điểm DUPR từ NexusZone"
-                  emptyHint="Chưa có điểm mới. Kiểm tra hồ sơ NexusZone Play đã có DUPR ID (app DUPR → chia sẻ → Copy DUPR ID) và đã có điểm đôi."
-                />
-              </div>
-            </section>
-            <section className="rounded-[20px] bg-[var(--color-soft)] p-5">
-              <b className="font-semibold">Đổi tên, ảnh, số điện thoại hay DUPR ID?</b>
+              <b className="font-semibold">Đổi tên, ảnh hay số điện thoại?</b>
               <p className="sub mt-1">Hồ sơ cá nhân dùng chung với tài khoản NexusZone. Sửa trên NexusZone Play, trung tâm sẽ nhận thông tin mới.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <a href={NEXUSZONE_WEB_URL} target="_blank" rel="noopener noreferrer" className="btn primary">
