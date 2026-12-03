@@ -13,6 +13,7 @@ import { Popup } from "@/components/popup";
 import {
   addSession,
   createStudent,
+  cancelClass,
   deleteClass,
   enrollStudent,
   rainReschedule,
@@ -135,7 +136,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
       )}
       {sp.loi && !sp.sua && (
         <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">
-          {sp.loi === "xoa" ? "Không xoá được: khoá học đã có buổi dạy, điểm danh hoặc thu chi. Đổi trạng thái thành “Đã huỷ” để giữ số liệu." : sp.loi}
+          {sp.loi === "xoa" ? "Không xoá được: khoá học đã có buổi dạy, điểm danh hoặc thu chi. Bấm “Huỷ khoá học” ở cuối trang để giữ số liệu." : sp.loi}
         </div>
       )}
 
@@ -306,8 +307,30 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
       {canEdit && (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1">
           <span className="text-[13px] text-faint">
-            {used ? "Khoá đã dạy hoặc đã điểm danh nên không xoá được — đổi trạng thái thành “Đã huỷ” ở Sửa thông tin." : `Xoá khoá tạo nhầm: xoá luôn ${live.length} buổi và ${active.length} học viên đã xếp (hồ sơ học viên vẫn giữ).`}
+            {cls.status === "huy"
+              ? "Khoá đã huỷ: các buổi chưa diễn ra đã huỷ, học viên chuyển “Đã nghỉ”."
+              : used
+                ? "Khoá đã dạy hoặc đã điểm danh nên không xoá được — huỷ khoá để giữ số liệu."
+                : `Xoá khoá tạo nhầm: xoá luôn ${live.length} buổi và ${active.length} học viên đã xếp (hồ sơ học viên vẫn giữ).`}
           </span>
+          {used && (
+            <form action={cancelClass}>
+              <input type="hidden" name="id" value={cls.id} />
+              <input type="hidden" name="back" value={here} />
+              {cls.status === "huy" ? (
+                <>
+                  <input type="hidden" name="mode" value="mo-lai" />
+                  <ConfirmButton message="Mở lại khoá? Buổi đã huỷ và học viên đã nghỉ không tự khôi phục — mở lại từng buổi và xếp lại học viên." className="btn sm ghost">
+                    Mở lại khoá
+                  </ConfirmButton>
+                </>
+              ) : (
+                <ConfirmButton message={`Huỷ khoá học "${cls.title}"? Các buổi chưa diễn ra sẽ huỷ, học viên chuyển “Đã nghỉ” và không còn thấy gói này ở khu học viên. Buổi đã dạy, điểm danh, thu chi giữ nguyên.`} className="btn sm ghost text-bad">
+                  Huỷ khoá học
+                </ConfirmButton>
+              )}
+            </form>
+          )}
           {!used && (
             <form action={deleteClass}>
               <input type="hidden" name="id" value={cls.id} />

@@ -295,6 +295,7 @@ Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 
 - **Học viên đánh giá, trung tâm chỉ xem / tổng hợp.** Khu học viên › Khoá học › Khoá của tôi: mỗi khoá / gói đã học ít nhất một buổi có nút **Đánh giá khoá học** — chấm sao *Chất lượng sân*, *Coach*, *Khoá học*, viết nhận xét và **góp ý cho trung tâm**; gửi lại là sửa.
 - Quản lý › Học viên › **Đánh giá** (không còn form tự thêm đánh giá): tab **Tổng hợp** (điểm trung bình sân / coach / khoá học, số góp ý; bảng theo coach — kèm sao sau buổi — theo khoá học, theo sân) · **Đánh giá của học viên** (từng đánh giá, nút *Đăng lên trang công khai* / *Gỡ*: chép nhận xét thành đánh giá trên academy.nexuszone.vn, tên hiện là "Học viên <tên gọi>", sao = điểm khoá học) · **Góp ý** · **Trên trang công khai** (ghim / ẩn / xoá các đánh giá đang hiện).
+- Trang khoá học › cuối trang: khoá đã dạy / điểm danh không xoá được thì có nút **Huỷ khoá học** — huỷ các buổi chưa diễn ra, học viên đang học / bảo lưu chuyển *Đã nghỉ*, thôi tuyển sinh; buổi đã dạy, điểm danh, thu chi giữ nguyên. *Mở lại khoá* chỉ đổi trạng thái (buổi, học viên mở lại / xếp lại tay). Khu học viên › Tổng quan › *Gói của tôi* không hiện gói đã nghỉ (vẫn xem ở Khoá học).
 - Trang khoá học › popup sửa học viên có nút **Bảo lưu** / **Học tiếp** (đăng ký bảo lưu không vào danh sách điểm danh, số buổi còn lại giữ nguyên).
 
 ### Tiến độ kỹ năng và điểm danh QR
