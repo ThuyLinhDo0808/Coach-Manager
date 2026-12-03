@@ -33,9 +33,11 @@ create policy "Quản lý đào tạo sửa giáo án" on public.course_plans
   with check (public.has_any_role(coach_id, array['chu', 'quan-ly']));
 grant select, insert, update, delete on public.course_plans to authenticated;
 
--- Giáo án đang có của từng khoá → giáo án đầu tiên (người mới, 120 phút, số buổi = số dòng).
+-- Giáo án đang có của từng khoá → giáo án đầu tiên (người mới, 120 phút; xếp vào 10 / 20 / 30 buổi theo số dòng).
 insert into public.course_plans (coach_id, course_id, sessions, minutes, audience, lessons)
-select c.coach_id, c.id, jsonb_array_length(c.curriculum), 120, 'moi', c.curriculum
+select c.coach_id, c.id,
+  case when jsonb_array_length(c.curriculum) <= 10 then 10 when jsonb_array_length(c.curriculum) <= 20 then 20 else 30 end,
+  120, 'moi', c.curriculum
 from public.courses c
 where jsonb_array_length(c.curriculum) between 1 and 60
 on conflict (course_id, sessions, minutes, audience) do nothing;
