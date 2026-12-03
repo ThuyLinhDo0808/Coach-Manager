@@ -15,7 +15,7 @@ export default async function ThongKeHocVienPage({ searchParams }: { searchParam
   const t = await teachingFor(session);
   const [students, enrollments, attendance, classes] = await Promise.all([t.students(), t.enrollments(), t.attendanceAll(), t.classes()]);
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
-  const classOfSession = new Map(sessions.map((s) => [s.id, s.class_id]));
+  const classOfSession = new Map(sessions.filter((s) => s.status !== "huy").map((s) => [s.id, s.class_id]));
   const ret = retention(enrollments);
   const active = students.filter((s) => s.status === "dang-hoc");
   const perMonth = months.map((m) => ({

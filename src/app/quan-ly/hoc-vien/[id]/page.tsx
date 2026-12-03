@@ -32,7 +32,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
   const classOf = (cid: string | null | undefined) => classes.find((c) => c.id === cid);
   const attended = attendance.filter((a) => a.status === "co-mat");
   const current = enrollments.find((e) => e.status === "dang-hoc");
-  const left = current ? sessionsLeft(current.sessions_total, attendanceOf(current, attendance, (sid) => sessionOf(sid)?.class_id)) : null;
+  const left = current ? sessionsLeft(current.sessions_total, attendanceOf(current, attendance, (sid) => { const s = sessionOf(sid); return s?.status === "huy" ? null : s?.class_id; })) : null;
   const fbSorted = feedback
     .map((f) => ({ f, s: sessionOf(f.session_id) }))
     .filter((x) => x.s)

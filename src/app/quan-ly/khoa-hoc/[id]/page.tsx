@@ -83,6 +83,8 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
   const venue = venues.find((v) => v.id === cls.venue_id);
   const course = courses.find((c) => c.id === cls.course_id);
   const sessionIds = new Set(sessions.map((s) => s.id));
+  // Buổi đã huỷ không trừ vào gói.
+  const liveIds = new Set(sessions.filter((s) => s.status !== "huy").map((s) => s.id));
   const marks = attendance.filter((a) => sessionIds.has(a.session_id));
   const present = marks.filter((a) => a.status === "co-mat").length;
   const counted = marks.filter((a) => a.status === "co-mat" || a.status === "vang").length;
@@ -205,7 +207,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
             {active.map((e) => {
               const st = studentOf(e.student_id);
               if (!st) return null;
-              const left = sessionsLeft(e.sessions_total, attendanceOf(e, attendance, (sid) => (sessionIds.has(sid) ? id : null)));
+              const left = sessionsLeft(e.sessions_total, attendanceOf(e, attendance, (sid) => (liveIds.has(sid) ? id : null)));
               const [label, tone] = ENROLL_LABEL[e.status] ?? ["—", "n"];
               const closer = personName(e.closer_id);
               return (
