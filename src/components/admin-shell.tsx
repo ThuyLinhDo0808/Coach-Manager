@@ -13,13 +13,11 @@ import { dayLabel, vnDate } from "@/lib/time";
 export function AdminShell({
   session,
   newLeads,
-  today: todayCount,
   chat,
   children,
 }: {
   session: Session;
   newLeads: number;
-  today?: { live: number; left: number };
   /** Tin nhắn chưa đọc + "dấu" hộp thư (layout tính bằng getStaffThreads). */
   chat?: { unread: number; sig: string };
   children: React.ReactNode;
@@ -110,22 +108,7 @@ export function AdminShell({
           </div>
         </Link>
         <ZoneSwitch zones={zones} zone={zone} />
-        {perms.includes("hoc-vien") && (
-          <form action={`${base}/hoc-vien`} className="sidesearch" role="search">
-            <Icon name="users" size={16} />
-            <input name="q" placeholder="Tìm học viên…" aria-label="Tìm học viên" />
-          </form>
-        )}
         <AdminMenu perms={perms} newLeads={newLeads} zone={zone} chatUnread={chatUnread} />
-        {todayCount && (
-          <Link href={`${base}/lich-day${perms.includes("lich-trung-tam") ? "" : "/cua-toi"}`} className="livecard">
-            <span className="flex items-center gap-2">
-              <i className={todayCount.live ? "on" : ""} />
-              <b>{todayCount.live}</b> buổi đang dạy
-            </span>
-            <small>{todayCount.left ? `Còn ${todayCount.left} buổi hôm nay` : "Hết buổi hôm nay"}</small>
-          </Link>
-        )}
         <Link href={`${base}/them`} className="me" title="Tài khoản & đăng xuất">
           <Avatar name={who} size={36} soft />
           <span className="min-w-0 flex-1">

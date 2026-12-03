@@ -283,13 +283,6 @@ body {
   .msub { margin: 2px 0 6px 21px; padding-left: 12px; border-left: 1px solid var(--color-line); }
   .side .seg { background: color-mix(in oklab, var(--color-card) 55%, transparent); }
   /* ô tìm học viên + thẻ "đang dạy" trong menu (mẫu Arpeo) */
-  .sidesearch { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-radius: 14px; background: var(--color-card); box-shadow: 0 0 0 1px var(--color-line); color: var(--color-faint); margin-bottom: 6px; }
-  .sidesearch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13.5px; color: var(--color-ink); }
-  .livecard { display: grid; gap: 2px; padding: 12px 14px; border-radius: 16px; background: color-mix(in oklab, var(--color-card) 60%, transparent); box-shadow: 0 0 0 1px var(--color-line); margin-top: 12px; font-size: 13px; color: var(--color-muted); }
-  .livecard b { font-size: 16px; font-weight: 600; color: var(--color-ink); }
-  .livecard i { width: 8px; height: 8px; border-radius: 999px; background: var(--color-faint); }
-  .livecard i.on { background: #2f9e5b; box-shadow: 0 0 0 3px rgba(47, 158, 91, 0.18); }
-  .livecard small { font-size: 12px; color: var(--color-faint); }
   .bellcount { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; border-radius: 999px; background: #e2483d; color: var(--color-on); font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; box-shadow: 0 0 0 2px var(--color-page); }
   .msub .mi { padding: 7px 10px; font-size: 13.5px; }
   .mi .badge { margin-left: auto; background: var(--color-navy); color: var(--color-on); font-size: 11px; font-weight: 600; border-radius: 999px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
