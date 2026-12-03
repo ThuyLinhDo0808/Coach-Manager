@@ -210,10 +210,18 @@ export type Makeup = {
   created_at: string;
 };
 
+/** Kỹ năng chấm 1–5 sau buổi (chủ sản phẩm, 03/12/2026: thêm 7 kỹ năng; khoá cũ giao_bong, dink, volley, footwork giữ nguyên). */
 export const SKILLS = [
+  ["phat_bong", "Phát bóng"],
   ["giao_bong", "Giao bóng"],
-  ["dink", "Dink"],
+  ["drive_fh", "Drive forehand"],
+  ["drive_bh", "Drive backhand"],
+  ["drop", "Drop"],
   ["volley", "Volley"],
+  ["dink", "Dink"],
+  ["smash", "Smash"],
+  ["reset", "Reset"],
+  ["speed_up", "Speed up"],
   ["footwork", "Footwork"],
 ] as const;
 export type Scores = Partial<Record<(typeof SKILLS)[number][0], number>>;

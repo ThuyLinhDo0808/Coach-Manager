@@ -249,3 +249,42 @@ export async function deleteReview(form: FormData) {
   if (error) throw error;
   refresh();
 }
+
+/**
+ * Đưa nhận xét của học viên (student_reviews, migration 20261224000000) lên trang công khai: chép thành một dòng `reviews`
+ * (tên hiển thị là tên gọi của học viên, sao = điểm khoá học). Bấm lại thì gỡ xuống (xoá dòng đã chép).
+ */
+export async function publishStudentReview(form: FormData) {
+  const session = await requireOwner();
+  const supabase = await serverClient();
+  const coachId = session.coach.id;
+  const { data: r, error } = await supabase
+    .from("student_reviews")
+    .select("id, student_id, course_id, venue_stars, coach_stars, course_stars, comment, review_id")
+    .eq("id", String(form.get("id")))
+    .eq("coach_id", coachId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!r) return;
+  if (r.review_id) {
+    const { error: e1 } = await supabase.from("reviews").delete().eq("id", r.review_id).eq("coach_id", coachId);
+    if (e1) throw e1;
+    const { error: e2 } = await supabase.from("student_reviews").update({ review_id: null }).eq("id", r.id);
+    if (e2) throw e2;
+  } else {
+    if (!r.comment) return;
+    const { data: st } = await supabase.from("students").select("full_name").eq("id", r.student_id).maybeSingle();
+    const given = (st?.full_name ?? "").trim().split(/\s+/).pop() || "Học viên";
+    const stars = [r.course_stars, r.coach_stars, r.venue_stars].filter((x): x is number => typeof x === "number");
+    const rating = r.course_stars ?? (stars.length ? Math.round(stars.reduce((a, b) => a + b, 0) / stars.length) : 5);
+    const { data: rv, error: e1 } = await supabase
+      .from("reviews")
+      .insert({ coach_id: coachId, author_name: `Học viên ${given}`, rating, body: r.comment, course_id: r.course_id })
+      .select("id")
+      .single();
+    if (e1) throw e1;
+    const { error: e2 } = await supabase.from("student_reviews").update({ review_id: rv.id }).eq("id", r.id);
+    if (e2) throw e2;
+  }
+  refresh();
+}

@@ -20,12 +20,14 @@ export type MenuGroup = {
   short?: string;
   icon: IconName;
   color: string;
-  section: "hang-ngay" | "kinh-doanh" | "trung-tam";
+  section: "hang-ngay" | "dao-tao" | "kinh-doanh" | "trung-tam";
   children: MenuChild[];
 };
 
 export const SECTIONS = [
   { key: "hang-ngay", label: "Hằng ngày" },
+  // Đào tạo là nhóm lớn ngang Hằng ngày / Kinh doanh (chủ sản phẩm, 03/12/2026).
+  { key: "dao-tao", label: "Đào tạo" },
   { key: "kinh-doanh", label: "Kinh doanh" },
   { key: "trung-tam", label: "Trung tâm" },
 ] as const;
@@ -59,13 +61,20 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
-    key: "lop", label: "Đào tạo", short: "Đào tạo", icon: "book", color: "indigo", section: "hang-ngay",
-    children: [
-      { label: "Khoá học", href: `${Q}/cai-dat/mau-khoa`, perm: "goi-buoi" },
-      { label: "Chi phí đào tạo", href: `${Q}/cai-dat/gia-day`, perm: "cai-dat" },
-      { label: "Giáo án", href: `${Q}/giao-an`, perm: "giao-an" },
-      { label: "Thư viện giảng dạy", href: `${Q}/noi-dung`, perm: "giao-an" },
-    ],
+    key: "lop", label: "Khoá học", icon: "book", color: "indigo", section: "dao-tao",
+    children: [{ label: "Khoá học", href: `${Q}/cai-dat/mau-khoa`, perm: "goi-buoi" }],
+  },
+  {
+    key: "chi-phi", label: "Chi phí đào tạo", icon: "wallet", color: "indigo", section: "dao-tao",
+    children: [{ label: "Chi phí đào tạo", href: `${Q}/cai-dat/gia-day`, perm: "cai-dat" }],
+  },
+  {
+    key: "giao-an", label: "Giáo án", icon: "file", color: "indigo", section: "dao-tao",
+    children: [{ label: "Giáo án", href: `${Q}/giao-an`, perm: "giao-an" }],
+  },
+  {
+    key: "thu-vien", label: "Thư viện giảng dạy", icon: "video", color: "indigo", section: "dao-tao",
+    children: [{ label: "Thư viện giảng dạy", href: `${Q}/noi-dung`, perm: "giao-an" }],
   },
   {
     key: "tuyen-sinh", label: "Tuyển sinh", icon: "inbox", color: "pink", section: "kinh-doanh",

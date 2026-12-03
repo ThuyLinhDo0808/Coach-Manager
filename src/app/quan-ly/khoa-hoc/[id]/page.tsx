@@ -17,6 +17,7 @@ import {
   enrollStudent,
   rainReschedule,
   reorderClassSessions,
+  holdEnrollment,
   unenroll,
   updateClass,
   updateEnrollment,
@@ -558,7 +559,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
 
       {/* ---------------- Popup: sửa đăng ký một học viên ---------------- */}
       {hvE && canEdit && (
-        <Popup closeHref={here} title={studentOf(hvE.student_id)?.full_name ?? "Học viên"} sub="Học phí, số buổi, người chốt của đăng ký này" width={560}>
+        <Popup closeHref={here} title={studentOf(hvE.student_id)?.full_name ?? "Học viên"} sub={`${ENROLL_LABEL[hvE.status]?.[0] ?? ""} · học phí, số buổi, người chốt, bảo lưu`} width={560}>
           <form action={updateEnrollment} className="grid gap-3 md:grid-cols-2">
             <input type="hidden" name="id" value={hvE.id} />
             <input type="hidden" name="back" value={here} />
@@ -586,7 +587,22 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
             <Link href={`${Z}/hoc-vien/${hvE.student_id}`} className="btn sm ghost">
               Mở hồ sơ học viên
             </Link>
-            {hvE.status === "dang-hoc" && (
+            <span className="flex flex-wrap gap-2">
+            {(hvE.status === "dang-hoc" || hvE.status === "bao-luu") && (
+              <form action={holdEnrollment}>
+                <input type="hidden" name="id" value={hvE.id} />
+                <input type="hidden" name="back" value={here} />
+                <input type="hidden" name="status" value={hvE.status === "bao-luu" ? "dang-hoc" : "bao-luu"} />
+                {hvE.status === "bao-luu" ? (
+                  <button className="btn sm">Học tiếp</button>
+                ) : (
+                  <ConfirmButton message="Bảo lưu khoá cho học viên này? Học viên tạm không vào danh sách điểm danh, số buổi còn lại được giữ." className="btn sm">
+                    Bảo lưu
+                  </ConfirmButton>
+                )}
+              </form>
+            )}
+            {(hvE.status === "dang-hoc" || hvE.status === "bao-luu") && (
               <form action={unenroll}>
                 <input type="hidden" name="id" value={hvE.id} />
                 <input type="hidden" name="back" value={here} />
@@ -595,6 +611,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                 </ConfirmButton>
               </form>
             )}
+            </span>
           </div>
         </Popup>
       )}

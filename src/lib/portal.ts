@@ -52,3 +52,13 @@ export const coachLabel = (name: string | null | undefined): string => {
   const n = (name ?? "").trim();
   return !n ? "" : /^(coach|hlv)\b/i.test(n) ? n : `Coach ${n}`;
 };
+
+/** Đánh giá khoá học của học viên (my_student_reviews, migration 20261224000000). */
+export type MyReview = {
+  enrollment_id: string;
+  venue_stars: number | null;
+  coach_stars: number | null;
+  course_stars: number | null;
+  comment: string | null;
+  feedback: string | null;
+};

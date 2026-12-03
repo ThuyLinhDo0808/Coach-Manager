@@ -3,11 +3,12 @@ import { Icon } from "@/components/icon";
 import { getCourses, getOpenClasses } from "@/lib/data";
 import { formatVnd } from "@/lib/format";
 import { packageLeft } from "@/lib/portal";
-import { getProgress } from "@/lib/student";
+import { getMyReviews, getProgress } from "@/lib/student";
 import { dmy, vnDate } from "@/lib/time";
 import { portalContext } from "../../_ui/context";
 import { BookingForm } from "../../_ui/booking";
 import { hm } from "../../_ui/helpers";
+import { ReviewForm } from "../../_ui/review-form";
 import { ATT, PKG, Videos } from "../../_ui/parts";
 
 export const metadata = { title: "Khoá học" };
@@ -20,12 +21,12 @@ const VIEWS = [
 ] as const;
 
 /** Khoá học (mẫu Tutelo "Courses"): khoá đã / đang học từng buổi, danh mục khoá để đăng ký, chứng nhận, video. */
-export default async function StudentCourses({ searchParams }: { searchParams: Promise<{ xem?: string; q?: string; lop?: string }> }) {
+export default async function StudentCourses({ searchParams }: { searchParams: Promise<{ xem?: string; q?: string; lop?: string; danhgia?: string }> }) {
   const sp = await searchParams;
   const { center } = await portalContext();
   if (!center) return null;
   const view = VIEWS.some(([k]) => k === sp.xem) ? sp.xem! : "cua-toi";
-  const [progress, courses, open] = await Promise.all([getProgress(), getCourses(), getOpenClasses()]);
+  const [progress, courses, open, reviews] = await Promise.all([getProgress(), getCourses(), getOpenClasses(), getMyReviews()]);
   const prog = progress.find((p) => p.coach_id === center.coach_id);
   const learning = center.packages.filter((p) => p.status === "dang-hoc");
   const done = center.packages.filter((p) => p.status === "tot-nghiep");
@@ -108,6 +109,17 @@ export default async function StudentCourses({ searchParams }: { searchParams: P
                         );
                       })}
                     </ol>
+                  )}
+                  {p.used > 0 && (
+                    <details className="mt-4 rounded-[16px] bg-[var(--color-soft)] p-3" open={sp.danhgia === p.enrollment_id}>
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-[14px] font-semibold">
+                        <span>{reviews.has(p.enrollment_id) ? "Bạn đã đánh giá khoá này" : "Đánh giá khoá học"}</span>
+                        <span className="btn sm">{reviews.has(p.enrollment_id) ? "Sửa" : "Đánh giá"}</span>
+                      </summary>
+                      <div className="mt-3">
+                        <ReviewForm enrollmentId={p.enrollment_id} review={reviews.get(p.enrollment_id)} />
+                      </div>
+                    </details>
                   )}
                 </article>
               );
