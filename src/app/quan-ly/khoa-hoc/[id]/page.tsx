@@ -16,6 +16,7 @@ import {
   deleteClass,
   enrollStudent,
   rainReschedule,
+  reorderClassSessions,
   unenroll,
   updateClass,
   updateEnrollment,
@@ -24,7 +25,7 @@ import {
 import { requirePerm } from "@/lib/auth";
 import { formatVnd } from "@/lib/format";
 import { GENDERS } from "@/lib/labels";
-import { attendanceOf, CLASS_STATUSES, sessionsLeft, type SessionRow } from "@/lib/teaching";
+import { attendanceOf, CLASS_STATUSES, overlaps, renumberSessions, sessionsLeft, type SessionRow } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
@@ -91,6 +92,9 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
   const used = done > 0 || marks.length > 0;
   const n = (s: SessionRow) => (s.seq ? `Buổi ${s.seq}` : "Buổi");
   const coach = personName(cls.main_coach_id);
+  // Khoá bị dời buổi trước khi có đánh số tự động: thứ tự lệch ngày hoặc hai buổi trùng giờ.
+  const outOfOrder = renumberSessions(daySessions).length > 0;
+  const clashes = live.filter((a) => live.some((b) => b.id !== a.id && overlaps(a, b)));
 
   // Popup đang mở.
   const ddS = sp.dd ? sessions.find((s) => s.id === sp.dd) : undefined;
@@ -127,6 +131,27 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
       {sp.loi && !sp.sua && (
         <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">
           {sp.loi === "xoa" ? "Không xoá được: khoá học đã có buổi dạy, điểm danh hoặc thu chi. Đổi trạng thái thành “Đã huỷ” để giữ số liệu." : sp.loi}
+        </div>
+      )}
+
+      {canEdit && (outOfOrder || clashes.length > 0) && (
+        <div className="card mb-4 flex flex-wrap items-center justify-between gap-3 text-[13.5px]" role="alert">
+          <span>
+            {outOfOrder && <b className="text-warn">Thứ tự buổi đang lệch với ngày học. </b>}
+            {clashes.length > 0 && (
+              <b className="text-bad">
+                Trùng giờ: {clashes.map((x) => `${n(x)} (${dayLabel(vnDate(x.starts_at))} ${vnTime(x.starts_at)})`).join(", ")} — bấm ✎ để dời sang ngày khác.{" "}
+              </b>
+            )}
+            {outOfOrder && <span className="text-muted">Sắp xếp lại: buổi sớm nhất là Buổi 1, nội dung giữ theo thứ tự buổi.</span>}
+          </span>
+          {outOfOrder && (
+            <form action={reorderClassSessions}>
+              <input type="hidden" name="class_id" value={cls.id} />
+              <input type="hidden" name="back" value={here} />
+              <button className="btn sm primary">Sắp xếp lại thứ tự buổi</button>
+            </form>
+          )}
         </div>
       )}
 

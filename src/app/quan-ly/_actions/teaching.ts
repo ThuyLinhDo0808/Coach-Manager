@@ -404,6 +404,16 @@ export async function updateSession(f: FormData) {
   if (back) redirect(back);
 }
 
+/** Sắp xếp lại thứ tự buổi của khoá (khoá bị dời trước khi có đánh số tự động, 03/12/2026). */
+export async function reorderClassSessions(f: FormData) {
+  const { coachId, db } = await ctx("lop-sua");
+  const classId = str(f, "class_id");
+  await renumberClass(db, coachId, classId);
+  refresh();
+  const back = backTo(f);
+  if (back) redirect(back);
+}
+
 /** Đánh số lại các buổi của lớp sau khi dời (xem renumberSessions). */
 async function renumberClass(db: Db, coachId: string, classId: string) {
   const { data } = await db.from("class_sessions").select("*").eq("class_id", classId).eq("coach_id", coachId);
