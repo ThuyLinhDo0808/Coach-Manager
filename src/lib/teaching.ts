@@ -83,6 +83,8 @@ export type SessionRow = {
   venue_id: string | null;
   topic: string | null;
   plan: string | null;
+  /** Buổi tặng (20261218000000_class_pricing.sql). */
+  is_free?: boolean;
   status: "du-kien" | "da-day" | "huy";
   completed_at: string | null;
   /** Người dạy thực tế (dạy thay khi khác coach dạy chính của lớp). */

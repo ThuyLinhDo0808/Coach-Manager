@@ -338,7 +338,8 @@ export async function markAttendance(f: FormData) {
       .upsert({ session_id: sessionId, student_id: studentId, coach_id: coachId, status, marked_by: session.userId, marked_at: new Date().toISOString() });
     if (error) throw error;
   }
-  revalidatePath(`${await zoneBase()}/lich-day/${sessionId}`);
+  // Bảng điểm danh cả khoá điểm danh được buổi khác từ trang một buổi: làm mới mọi trang buổi học.
+  revalidatePath(`${await zoneBase()}/lich-day`, "layout");
 }
 
 export async function saveFeedback(_p: FormState, f: FormData): Promise<FormState> {

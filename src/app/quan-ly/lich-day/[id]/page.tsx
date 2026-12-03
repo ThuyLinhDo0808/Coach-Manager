@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
+import { AttendanceBoard } from "@/components/attendance-board";
 import { Avatar } from "@/components/avatar";
 import { FeedbackForm } from "@/components/feedback-form";
 import { Icon } from "@/components/icon";
@@ -38,6 +39,13 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
   const roster = s.class_id || s.kind === "bu" ? await t.roster(id) : [];
   const students = roster.map((r) => ({ id: r.student_id, full_name: r.full_name }));
   const classSessions = s.class_id ? await t.sessionsOfClass(s.class_id) : [];
+  // Bảng điểm danh cả khoá: buổi của lớp (không gồm học thử / học bù riêng).
+  const board = Boolean(cls) && s.kind === "day";
+  const boardSessions = classSessions.filter((x) => x.kind === "day");
+  const boardAttendance = board ? await t.attendanceOfSessions(boardSessions.map((x) => x.id)) : [];
+  const classStudents = students.filter((st) => !roster.find((r) => r.student_id === st.id)?.makeup);
+  // Học viên học bù ở buổi này không nằm trong bảng của lớp: điểm danh riêng bên dưới.
+  const listStudents = board ? students.filter((st) => !classStudents.includes(st)) : students;
   const people = peopleOf(await t.members());
   const personName = (uid: string | null) => people.find((p) => p.id === uid)?.name ?? null;
   const canAssign = session.perms.includes("phan-cong");
@@ -75,6 +83,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             <Icon name="map" size={16} /> Bản đồ
           </a>
         )}
+        {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm glass">Xem lớp</Link>}
         {canReschedule && <Link href={`${Z}/lich-day/${id}?sua=1#sua`} className="btn sm glass">Dời / sửa</Link>}
       </PageHead>
 
@@ -122,7 +131,22 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
         <CheckinQr sessionId={id} code={s.checkin_code ?? null} url={checkinUrl} checkedIn={attendance.filter((a) => a.checked_in_at).length} total={students.length} active={new Date(s.ends_at).getTime() + 30 * 60_000 > nowMs()} />
       )}
 
-      <div className="grid items-start gap-4 md:grid-cols-[1fr_1.5fr]">
+      {board && (
+        <div className="mb-4">
+          <AttendanceBoard sessions={boardSessions} students={classStudents} attendance={boardAttendance} currentId={id} base={Z} now={nowMs()} canEdit={session.perms.includes("diem-danh")} />
+          {s.status !== "huy" && s.status !== "da-day" && classStudents.length > 0 && new Date(s.starts_at).getTime() <= nowMs() && (
+            <form action={updateSession} className="mt-3 flex flex-wrap items-center justify-end gap-3">
+              <input type="hidden" name="id" value={id} />
+              <input type="hidden" name="status" value="da-day" />
+              <span className="text-[13px] text-faint">Điểm danh xong buổi {s.seq ?? ""}: {present.length}/{students.length} check in</span>
+              <button className="btn sm primary">Hoàn tất buổi {s.seq ?? ""}</button>
+            </form>
+          )}
+          {s.status === "da-day" && <p className="mt-3 text-right text-[13px] font-semibold text-good">Buổi {s.seq ?? ""} đã hoàn tất.</p>}
+        </div>
+      )}
+
+      <div className={`grid items-start gap-4 ${board ? "md:grid-cols-2" : "md:grid-cols-[1fr_1.5fr]"}`}>
         <section className="card">
           <h2 className="h2">Nội dung buổi{s.seq ? ` ${s.seq}` : ""}</h2>
           <form action={updateSession} className="grid gap-2.5">
@@ -131,7 +155,10 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             <textarea name="plan" className="input" style={{ minHeight: 120 }} placeholder={"Mỗi dòng một việc, ví dụ:\nKhởi động bước chân 10 phút\nVolley chặn bóng thấp, 3 × 20 quả"} defaultValue={s.plan ?? ""} aria-label="Giáo án buổi" />
             <button className="btn sm ghost w-fit"><Icon name="pen" size={15} /> Lưu nội dung</button>
           </form>
-          <div className="divide-row mt-3 grid gap-1 pt-3 text-[13px]">
+        </section>
+        <section className="card">
+          <h2 className="h2">Người dạy &amp; thao tác buổi</h2>
+          <div className="grid gap-1 text-[13px]">
             <div>
               Người dạy: <b>{personName(s.teacher_id) ?? "chưa phân công"}</b>
               {cls && s.teacher_id && cls.main_coach_id && s.teacher_id !== cls.main_coach_id && <span className="pill warn ml-1.5">Dạy thay {personName(cls.main_coach_id)}</span>}
@@ -192,14 +219,14 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
               );
             })()}
             {s.lead_id && session.perms.includes("tuyen-sinh") && <Link href={`${Z}/nhu-cau?id=${s.lead_id}#chi-tiet`} className="btn sm ghost">Xem nhu cầu</Link>}
-            {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm ghost">Xem lớp</Link>}
           </div>
         </section>
 
-        <section className="card">
+        {(!board || listStudents.length > 0) && (
+        <section className="card md:col-span-2">
           <h2 className="h2">
-            <span>Điểm danh · {present.length}/{students.length} có mặt</span>
-            {s.status === "da-day" ? (
+            <span>{board ? "Học bù ở buổi này" : `Điểm danh · ${present.length}/${students.length} có mặt`}</span>
+            {board ? null : s.status === "da-day" ? (
               <span className="pill good">Đã hoàn tất</span>
             ) : s.status !== "huy" && students.length > 0 ? (
               <form action={updateSession}>
@@ -218,7 +245,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
                   : "Lớp chưa có học viên. Thêm học viên ở trang lớp."}
             </div>
           )}
-          {students.map((st) => {
+          {listStudents.map((st) => {
             const r = roster.find((x) => x.student_id === st.id);
             const left = r?.sessions_total != null ? Math.max(r.sessions_total - r.used, 0) : null;
             const cur = attOf(st.id);
@@ -256,6 +283,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             );
           })}
         </section>
+        )}
       </div>
 
       {fbTargets.length > 0 && current && (
