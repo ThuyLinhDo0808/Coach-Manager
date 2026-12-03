@@ -16,6 +16,8 @@ import { teachingFor } from "@/lib/teaching-data";
 import { BOARD_STATUSES, closeRate, countByStatus, isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { LEAD_STATUSES, ROLE_LABEL, type LeadStatus } from "@/lib/types";
 
+const isoDaysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
+
 export const metadata = { title: "Nhu cầu & chốt khoá" };
 
 type Search = { id?: string; cot?: string; sale?: string; them?: string; xem?: string };
@@ -70,8 +72,12 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
     const s = q.toString();
     return `/quan-ly/nhu-cau${s ? `?${s}` : ""}`;
   };
+  // Đã chốt: chỉ giữ trên bảng người vừa chốt (14 ngày) hoặc chưa được quản lý đào tạo xác nhận xếp lớp; người chốt lâu hơn đã ở mục Học viên.
+  const closedCutoff = isoDaysAgo(14);
+  const onBoard = (l: (typeof leads)[number]) => l.status !== "da-chot" || !l.ops_confirmed_at || (l.closed_at ?? l.updated_at) >= closedCutoff;
+  const oldClosed = leads.filter((l) => l.status === "da-chot" && !onBoard(l)).length;
   const sortLeads = (s: LeadStatus) =>
-    leads.filter((l) => l.status === s).sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || b.created_at.localeCompare(a.created_at));
+    leads.filter((l) => l.status === s && onBoard(l)).sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || b.created_at.localeCompare(a.created_at));
   const card = (l: (typeof leads)[number]) => (
     <LeadCard key={l.id} lead={l} trial={lastTrial(l.id)} courseTitle={courseTitle(l.course_id)} assignee={memberName(l.assigned_to)} href={href({ id: l.id }) + "#chi-tiet"} selected={l.id === selected?.id} />
   );
@@ -126,10 +132,15 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
             <header>
               <i style={{ background: STATUS_DOT[s] }} />
               <b>{LEAD_STATUSES.find((x) => x.value === s)!.label}</b>
-              <span>{counts[s]}</span>
+              <span>{s === "da-chot" ? counts[s] - oldClosed : counts[s]}</span>
             </header>
             {sortLeads(s).slice(0, 30).map(card)}
-            {counts[s] === 0 && <div className="lempty">Chưa có</div>}
+            {s === "da-chot" && oldClosed > 0 && (
+              <Link href="/quan-ly/hoc-vien" className="mt-2 block rounded-[12px] px-3 py-2 text-[12.5px] text-faint hover:bg-[var(--color-soft)]">
+                {oldClosed} người chốt trước đó · xem ở Học viên ›
+              </Link>
+            )}
+            {sortLeads(s).length === 0 && <div className="lempty">Chưa có</div>}
           </section>
         ))}
       </div>
