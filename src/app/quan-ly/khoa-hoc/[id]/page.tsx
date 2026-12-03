@@ -54,7 +54,7 @@ export default async function LopPage({ params, searchParams }: { params: Promis
         icon="book"
         color="indigo"
         title={cls.title}
-        sub={[course?.title, personName(cls.main_coach_id) ? `coach ${personName(cls.main_coach_id)}` : null, venue?.name, cls.schedule_text, `buổi ${done}/${live.length}`, cls.center_pays_court ? "trung tâm chịu tiền sân" : null].filter(Boolean).join(" · ")}
+        sub={[course?.title, personName(cls.main_coach_id) ? `coach ${personName(cls.main_coach_id)}` : null, venue?.name, cls.schedule_text, `buổi ${done}/${live.length}`].filter(Boolean).join(" · ")}
       >
         <Link href={`${Z}/khoa-hoc`} className="btn sm glass">
           <Icon name="left" size={16} /> Danh sách lớp
@@ -108,7 +108,7 @@ export default async function LopPage({ params, searchParams }: { params: Promis
         <div className="grid gap-4">
           <section className="card">
             <h2 className="h2">
-              Học viên <span className="text-[13px] font-medium text-faint">{active.filter((e) => e.status === "dang-hoc").length}{cls.max_students ? `/${cls.max_students}` : ""}</span>
+              Học viên <span className="text-[13px] font-medium text-faint">{active.filter((e) => e.status === "dang-hoc").length}</span>
             </h2>
             {active.length === 0 && <div className="text-muted">Chưa có học viên.</div>}
             {active.map((e, i) => {
@@ -205,7 +205,6 @@ export default async function LopPage({ params, searchParams }: { params: Promis
             <h2 className="h2">Thông tin lớp</h2>
             <form action={updateClass} className="grid gap-3">
               <input type="hidden" name="id" value={cls.id} />
-              <input type="hidden" name="recruiting_flag" value="1" />
               <div className="field"><label htmlFor="e_title">Tên lớp</label><input id="e_title" name="title" required className="input" defaultValue={cls.title} /></div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="field">
@@ -221,7 +220,6 @@ export default async function LopPage({ params, searchParams }: { params: Promis
                     {venues.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
                   </select>
                 </div>
-                <div className="field"><label htmlFor="e_max">Sĩ số tối đa</label><input id="e_max" name="max_students" inputMode="numeric" className="input" defaultValue={cls.max_students ?? ""} /></div>
                 <div className="field"><label htmlFor="e_price">Học phí (đ)</label><input id="e_price" name="price" inputMode="numeric" className="input" defaultValue={cls.price ?? ""} /></div>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -241,14 +239,6 @@ export default async function LopPage({ params, searchParams }: { params: Promis
                 </div>
               </div>
               <div className="field"><label htmlFor="e_sched">Lịch (hiện cho học viên)</label><input id="e_sched" name="schedule_text" className="input" defaultValue={cls.schedule_text ?? ""} placeholder="Ví dụ T3, T5 18:00" /></div>
-              <label className="flex items-center gap-2 text-[13px] font-semibold">
-                <input type="checkbox" name="is_recruiting" defaultChecked={cls.is_recruiting} className="size-4 accent-[#16284d]" />
-                Hiện ở “Lớp đang tuyển” trên trang công khai
-              </label>
-              <label className="flex items-center gap-2 text-[13px] font-semibold">
-                <input type="checkbox" name="center_pays_court" defaultChecked={cls.center_pays_court} className="size-4 accent-[#16284d]" />
-                Lớp đặc thù: trung tâm chịu tiền sân / bóng
-              </label>
               <p className="text-xs text-faint">Đổi coach dạy chính chỉ áp cho buổi chưa diễn ra. Dạy thay một buổi: đổi ở trang buổi học hoặc Đội ngũ › Phân công lớp.</p>
               <div className="flex items-center justify-between">
                 <span className="text-[13px] text-faint">{cls.price != null ? `Học phí ${formatVnd(cls.price)}` : ""}</span>
