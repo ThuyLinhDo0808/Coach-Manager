@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { deleteAssistantRate, saveAssistantPayment, saveAssistantRate } from "@/app/quan-ly/_actions/split";
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { requirePerm } from "@/lib/auth";
 import { dong, isMonth, shiftMonth } from "@/lib/money";
 import { payoutDb } from "@/lib/split-data";
@@ -41,10 +42,11 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHead icon="team" color="teal" title="Trợ giảng" sub={`Tháng ${mm}/${y} · tính riêng, ngoài 6 phần chia`}>
+      <PageHead icon="team" color="teal" title={session.zone === "quan-ly" ? "Chia tiền & chi trả" : "Trợ giảng"} sub={`Tháng ${mm}/${y} · tính riêng, ngoài 6 phần chia`}>
         <Link href={`?thang=${shiftMonth(month, -1)}`} className="btn sm glass" aria-label="Tháng trước">‹</Link>
         <Link href={`?thang=${shiftMonth(month, 1)}`} className="btn sm glass" aria-label="Tháng sau">›</Link>
       </PageHead>
+      <FinTabs group="chia" on="/tai-chinh/tro-giang" session={session} />
       {sp.loi && <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">{sp.loi}</div>}
 
       <div className="kpis">

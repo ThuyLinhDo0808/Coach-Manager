@@ -10,6 +10,8 @@ export type MenuChild = {
   perm: Perm;
   /** Đường dẫn khác cũng tính là đang ở mục con này (ví dụ trang chi tiết). */
   also?: RegExp;
+  /** Ẩn mục con khi người dùng có quyền này (ví dụ đã có mục bao quát hơn). */
+  hideIf?: Perm;
 };
 
 export type MenuGroup = {
@@ -77,15 +79,12 @@ export const MENU: MenuGroup[] = [
   {
     key: "tai-chinh", label: "Tài chính", icon: "wallet", color: "emerald", section: "kinh-doanh",
     children: [
-      { label: "Sổ thu chi", href: `${Q}/thu-chi`, perm: "tai-chinh" },
-      { label: "Công nợ học viên", href: `${Q}/thu-chi/cong-no`, perm: "tai-chinh" },
-      { label: "Chia tiền tháng", href: `${Q}/tai-chinh/chia-tien`, perm: "tai-chinh" },
-      { label: "Chi trả", href: `${Q}/tai-chinh/chi-tra`, perm: "tai-chinh" },
-      { label: "Trợ giảng", href: `${Q}/tai-chinh/tro-giang`, perm: "tro-giang-bang" },
-      { label: "Các quỹ", href: `${Q}/tai-chinh/quy`, perm: "quy-xem" },
-      { label: "Báo cáo lãi / lỗ", href: `${Q}/tai-chinh/bao-cao`, perm: "bao-cao" },
-      { label: "Thu nhập của tôi", href: `${Q}/thu-nhap`, perm: "thu-nhap" },
-      { label: "Phần của tôi", href: `${Q}/phan-cua-toi`, perm: "phan-cua-toi" },
+      // 03/12/2026: gom còn 3 mục, chuyển trang bằng tab (src/components/fin-tabs.tsx).
+      { label: "Thu chi", href: `${Q}/thu-chi`, perm: "tai-chinh", also: new RegExp(`^${Q}/thu-chi`) },
+      { label: "Chia tiền & chi trả", href: `${Q}/tai-chinh/chia-tien`, perm: "tai-chinh", also: new RegExp(`^${Q}/tai-chinh/(chi-tra|tro-giang)`) },
+      { label: "Báo cáo", href: `${Q}/tai-chinh/bao-cao`, perm: "bao-cao", also: new RegExp(`^${Q}/(tai-chinh/quy|phan-cua-toi)`) },
+      // Sale không có quyền tài chính chung vẫn xem thu nhập của mình; Quản lý đào tạo xem ở khu Coach.
+      { label: "Thu nhập của tôi", href: `${Q}/thu-nhap`, perm: "thu-nhap", hideIf: "tai-chinh" },
     ],
   },
   {
@@ -194,7 +193,7 @@ export function activeChild(pathname: string, menu: MenuGroup[] = MENU): { group
 /** Lọc menu theo quyền: bỏ mục con không được phép, bỏ nhóm không còn mục con nào có trang. */
 export function menuFor(can: (p: Perm) => boolean, menu: MenuGroup[] = MENU): MenuGroup[] {
   return menu
-    .map((g) => ({ ...g, children: g.children.filter((c) => can(c.perm)) }))
+    .map((g) => ({ ...g, children: g.children.filter((c) => can(c.perm) && !(c.hideIf && can(c.hideIf))) }))
     .filter((g) => g.children.some((c) => c.href));
 }
 

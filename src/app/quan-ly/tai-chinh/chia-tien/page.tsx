@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { closeMonth, regenMonth } from "@/app/quan-ly/_actions/split";
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { requirePerm } from "@/lib/auth";
 import { dong, isMonth, monthRange, shiftMonth } from "@/lib/money";
 import { PARTY_LABEL, unpaidShares, type PartyKind } from "@/lib/split";
@@ -68,7 +69,7 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Chia tiền tháng" sub={`Tháng ${mm}/${y} · ${isClosed ? "đã chốt" : "tạm tính, chưa chốt"}`}>
+      <PageHead icon="wallet" color="emerald" title="Chia tiền & chi trả" sub={`Tháng ${mm}/${y} · ${isClosed ? "đã chốt" : "tạm tính, chưa chốt"}`}>
         <Link href={`?thang=${shiftMonth(month, -1)}`} className="btn sm glass" aria-label="Tháng trước">‹</Link>
         <Link href={`?thang=${shiftMonth(month, 1)}`} className="btn sm glass" aria-label="Tháng sau">›</Link>
         {!isClosed && session.roles.includes("chu") && (
@@ -78,6 +79,7 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
           </form>
         )}
       </PageHead>
+      <FinTabs group="chia" on="/tai-chinh/chia-tien" session={session} />
       {sp.loi && <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">{sp.loi}</div>}
       {isClosed ? (
         <div className="card mb-4 flex flex-wrap items-center gap-3">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { Bar, RangeSeg } from "@/components/range-seg";
 import { requirePerm } from "@/lib/auth";
 import { dong } from "@/lib/money";
@@ -30,9 +31,10 @@ export default async function PhanCuaToiPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Phần của tôi" sub={myShare ? `Cổ đông ${myShare.name} · ${(myShare.bp / 100).toLocaleString("vi-VN")}% khoản đem chia` : "Phần cổ đông"}>
+      <PageHead icon="wallet" color="emerald" title="Báo cáo" sub={myShare ? `Cổ đông ${myShare.name} · ${(myShare.bp / 100).toLocaleString("vi-VN")}% khoản đem chia` : "Phần cổ đông"}>
         <RangeSeg path="/quan-ly/phan-cua-toi" n={n} />
       </PageHead>
+      <FinTabs group="bao" on="/phan-cua-toi" session={session} />
       {!myShare && (
         <div className="card mb-4" style={{ background: "var(--color-warnbg)" }}>
           Tài khoản của bạn chưa được gắn với một cổ đông trong tỉ lệ đang áp dụng, nên chưa có số ở đây. Quản lý đào tạo gắn ở Cài đặt › Tỉ lệ chia &amp; cổ đông.

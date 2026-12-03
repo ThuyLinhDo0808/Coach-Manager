@@ -1,5 +1,6 @@
 import { addFundExpense, deleteFundExpense } from "@/app/quan-ly/_actions/split";
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { requirePerm } from "@/lib/auth";
 import { dong } from "@/lib/money";
 import { EXPENSE_FUND, EXPENSE_LABEL, FUND_HINT, FUND_LABEL, payoutDb, type ExpenseCategory, type FundKey } from "@/lib/split-data";
@@ -26,7 +27,8 @@ export default async function QuyPage({ searchParams }: { searchParams: Promise<
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Các quỹ" sub={`Tổng số dư ${dong(total)} · vào từ chia tiền buổi, ra theo khoản chi`} />
+      <PageHead icon="wallet" color="emerald" title="Báo cáo" sub={`Tổng số dư ${dong(total)} · vào từ chia tiền buổi, ra theo khoản chi`} />
+      <FinTabs group="bao" on="/tai-chinh/quy" session={session} />
       {sp.loi && <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">{sp.loi}</div>}
       {sp.ok && <div className="card mb-4 text-[13px] font-semibold text-good" role="status">Đã ghi khoản chi.</div>}
 

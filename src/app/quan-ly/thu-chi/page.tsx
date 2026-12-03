@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
+import { FinTabs } from "@/components/fin-tabs";
 import { Icon } from "@/components/icon";
 import { addLedgerEntry, cancelOffer, confirmOffer, deleteLedgerEntry } from "@/app/quan-ly/_actions/money";
 import { getLeads, getMembers } from "@/lib/admin-data";
@@ -61,7 +62,7 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Sổ thu chi" sub={`Tháng ${mm}/${y}`}>
+      <PageHead icon="wallet" color="emerald" title="Thu chi" sub={`Tháng ${mm}/${y}`}>
         <a href={`/quan-ly/thu-chi/xuat?thang=${month}`} className="btn sm glass">Xuất Excel</a>
         <Link href={href({ them: "1", tab: "so" })} className="btn primary">
           <Icon name="plus" /> Thêm khoản
@@ -69,14 +70,7 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
       </PageHead>
 
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="seg">
-          {TABS.map(([v, l]) => (
-            <Link key={v} href={href({ tab: v, them: undefined })} className={tab === v ? "on" : ""}>
-              {l}{v === "cho" && open.length ? ` ${open.length}` : ""}
-            </Link>
-          ))}
-          <Link href="/quan-ly/cai-dat/nhan-tien">Thanh toán</Link>
-        </div>
+        <FinTabs group="thu" on={tab === "cho" ? "/thu-chi?tab=cho" : "/thu-chi"} session={session} badge={{ "/thu-chi?tab=cho": open.length }} />
         <div className="flex items-center gap-2">
           <Link href={href({ thang: prev })} className="btn sm ghost bg-card" aria-label="Tháng trước">‹</Link>
           <b>Tháng {mm}/{y}</b>
