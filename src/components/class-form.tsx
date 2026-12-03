@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { createClass } from "@/app/quan-ly/_actions/teaching";
+import { ClassStudents, type PickedStudent, type PickStudent } from "@/components/class-students";
 import { courtShare, DURATIONS, durationLabel, findTeachPrice, serviceLabel, SERVICES, sessionPrice, tuition, type Offer, type ServiceKey, type ServicePrices, type TeachPrice } from "@/lib/teach-price";
 import { classCode, FORMATS, GHEP_PROGRAM, NEW_CLASS_KINDS, PROGRAMS } from "@/lib/teaching";
 import type { PriceRule } from "@/lib/venue-price";
@@ -81,6 +82,8 @@ export function ClassForm({
   nextNo,
   prices,
   services,
+  students = [],
+  closers = [],
 }: {
   venues: Venue[];
   coaches: Person[];
@@ -90,8 +93,12 @@ export function ClassForm({
   nextNo: Record<string, number>;
   prices: TeachPrice[];
   services: ServicePrices;
+  /** Học viên có sẵn để xếp vào khoá; người chốt (sale / quản lý). */
+  students?: PickStudent[];
+  closers?: Person[];
 }) {
   const [state, action, pending] = useActionState(createClass, null);
+  const [roster, setRoster] = useState<PickedStudent[]>([]);
   const [kind, setKind] = useState<string>("lop");
   const [program, setProgram] = useState<string>(PROGRAMS[0]);
   const [format, setFormat] = useState<string>("1:1");
@@ -569,6 +576,8 @@ export function ClassForm({
         )}
       </section>
 
+      <ClassStudents students={students} closers={closers} meId={meId} max={kind === "buoi-le" ? 4 : fmt.max} value={roster} onChange={setRoster} />
+
       {state?.message && (
         <div className="err" role="alert">
           {state.message}
@@ -580,7 +589,7 @@ export function ClassForm({
           Huỷ
         </Link>
         <button className="btn primary" disabled={pending || missing.length > 0}>
-          {pending ? "Đang tạo…" : `Tạo lớp · ${sorted.length} buổi`}
+          {pending ? "Đang tạo…" : `Tạo khoá học · ${sorted.length} buổi${roster.length ? ` · ${roster.length} học viên` : ""}`}
         </button>
       </div>
     </form>

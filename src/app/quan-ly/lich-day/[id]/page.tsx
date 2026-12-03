@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
 import { AttendanceBoard } from "@/components/attendance-board";
 import { Avatar } from "@/components/avatar";
@@ -23,7 +23,7 @@ const ATT: { value: AttendanceStatus; label: string; color: string }[] = [
   { value: "bao-nghi", label: "Báo nghỉ", color: "var(--color-warn)" },
 ];
 
-export default async function BuoiHocPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hv?: string; sua?: string; xong?: string; doi?: string }> }) {
+export default async function BuoiHocPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hv?: string; sua?: string; xong?: string; doi?: string; nx?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const session = await requirePerm("diem-danh", "lich-trung-tam");
@@ -31,6 +31,11 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
   const t = await teachingFor(session);
   const s = await t.sessionById(id);
   if (!s) notFound();
+  // Buổi của khoá học (03/12/2026): làm việc ở trang khoá học — điểm danh / sửa buổi mở bằng popup.
+  // Trang này chỉ còn phần Nhận xét (?nx=1); trợ giảng (không xem được trang khoá) vẫn dùng trang buổi như cũ.
+  const toHub = Boolean(s.class_id) && s.kind === "day" && session.perms.includes("lop");
+  const feedbackOnly = toHub && Boolean(sp.nx || sp.hv || sp.xong);
+  if (toHub && !feedbackOnly) redirect(`${Z}/khoa-hoc/${s.class_id}?${sp.sua ? "sua" : "dd"}=${id}`);
   const [cls, venues, attendance, feedback, videos] = await Promise.all([
     s.class_id ? t.classById(s.class_id) : null, t.venues(), t.attendanceOfSession(id), t.feedbackOfSession(id), t.videos(),
   ]);
@@ -83,10 +88,12 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             <Icon name="map" size={16} /> Bản đồ
           </a>
         )}
-        {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm glass">Xem lớp</Link>}
-        {canReschedule && <Link href={`${Z}/lich-day/${id}?sua=1#sua`} className="btn sm glass">Dời / sửa</Link>}
+        {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm glass">{feedbackOnly ? "Về khoá học" : "Xem lớp"}</Link>}
+        {canReschedule && !feedbackOnly && <Link href={`${Z}/lich-day/${id}?sua=1#sua`} className="btn sm glass">Dời / sửa</Link>}
       </PageHead>
 
+      {!feedbackOnly && (
+      <>
       {sp.doi && (
         <div className="card mb-4 text-[13px] font-semibold text-good" role="status">
           Đã huỷ buổi cũ và tạo buổi thay này. Học viên thấy lịch mới ở khu học viên; nhớ nhắn nhóm lớp.
@@ -285,6 +292,13 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
         </section>
         )}
       </div>
+
+      </>
+      )}
+
+      {feedbackOnly && fbTargets.length === 0 && (
+        <div className="card text-muted">Chưa có học viên check in ở buổi này — điểm danh trước rồi viết nhận xét.</div>
+      )}
 
       {fbTargets.length > 0 && current && (
         <section className="card mt-4" id="nhan-xet">

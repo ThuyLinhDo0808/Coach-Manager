@@ -13,7 +13,7 @@ export const ATT_CHOICES: { value: AttendanceStatus; label: string; cls: string 
 type Student = { id: string; full_name: string };
 
 /** Nút chọn trạng thái điểm danh của một học viên trong một buổi (bấm lại nút đang chọn để bỏ). */
-function AttPick({ sessionId, studentId, cur, disabled }: { sessionId: string; studentId: string; cur: AttendanceStatus | undefined; disabled: boolean }) {
+export function AttPick({ sessionId, studentId, cur, disabled }: { sessionId: string; studentId: string; cur: AttendanceStatus | undefined; disabled: boolean }) {
   return (
     <div className="attpick" role="group" aria-label="Điểm danh">
       {ATT_CHOICES.map((a) => (

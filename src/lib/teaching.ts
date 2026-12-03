@@ -9,20 +9,29 @@ export const CLASS_STATUSES: { value: ClassStatus; label: string }[] = [
 ];
 
 /**
- * Trạng thái hiển thị của một lớp: Đã huỷ / Đã kết thúc (chọn tay, hoặc đã qua hết các buổi) / còn lại là Đang diễn ra.
+ * Trạng thái hiển thị của một lớp: Đã huỷ / Đã kết thúc (chọn tay, hoặc đã qua hết các buổi) / Sắp diễn ra (chưa tới buổi đầu) / Đang diễn ra.
  * `sessions`: các buổi của lớp (bỏ qua buổi huỷ).
  */
 export function classPhase(
   status: ClassStatus,
-  sessions: { status: string; ends_at: string }[],
+  sessions: { status: string; starts_at?: string; ends_at: string }[],
   now: number,
-): "dang-dien-ra" | "da-ket-thuc" | "huy" {
+): "sap-dien-ra" | "dang-dien-ra" | "da-ket-thuc" | "huy" {
   if (status === "huy") return "huy";
   if (status === "da-ket-thuc") return "da-ket-thuc";
   const live = sessions.filter((s) => s.status !== "huy");
   if (live.length > 0 && live.every((s) => s.status === "da-day" || new Date(s.ends_at).getTime() < now)) return "da-ket-thuc";
+  // Chưa tới buổi đầu (03/12/2026): Sắp diễn ra — "Đang diễn ra" chỉ là khoá đã bắt đầu học.
+  if (live.every((s) => s.status !== "da-day" && s.starts_at && new Date(s.starts_at).getTime() > now)) return "sap-dien-ra";
   return "dang-dien-ra";
 }
+/** Các nhóm hiển thị của lớp (tính theo lịch buổi, không chọn tay). */
+export const CLASS_PHASES = [
+  { value: "dang-dien-ra", label: "Đang diễn ra" },
+  { value: "sap-dien-ra", label: "Sắp diễn ra" },
+  { value: "da-ket-thuc", label: "Đã kết thúc" },
+  { value: "huy", label: "Đã huỷ" },
+] as const;
 export const CLASS_KINDS = [
   { value: "lop", label: "Lớp cố định" },
   { value: "kem-1-1", label: "Kèm 1-1" },
@@ -69,6 +78,10 @@ export type ClassRow = {
   program?: string | null;
   format?: string | null;
   code_no?: number | null;
+  /** Học phí theo buổi, số buổi tính phí, thời lượng buổi (20261218000000_class_pricing.sql). */
+  price_per_session?: number | null;
+  paid_sessions?: number | null;
+  minutes_per_session?: number | null;
 };
 
 export type SessionRow = {
@@ -276,3 +289,24 @@ export function levelText(start: number | null | undefined, end: number | null |
   const f = (n: number | null | undefined) => (n == null ? "?" : Number(n).toFixed(1));
   return end == null ? f(start) : `${f(start)} → ${f(end)}`;
 }
+
+type Slot = Pick<SessionRow, "id" | "seq" | "starts_at" | "ends_at" | "topic" | "plan" | "is_free" | "status" | "kind">;
+/**
+ * Đánh số lại buổi của lớp sau khi dời một buổi (03/12/2026): thứ tự buổi theo ngày giờ, nội dung (chủ đề, giáo án)
+ * và buổi tặng gắn với THỨ TỰ, không đi theo ngày — dời buổi 1 ra sau buổi 9 thì buổi đó thành buổi 9 và nhận
+ * nội dung buổi 9, buổi cũ thứ 2 thành buổi 1 với nội dung buổi 1. Chỉ tính buổi lớp (kind "day") chưa huỷ.
+ * Trả về các buổi cần sửa.
+ */
+export function renumberSessions(sessions: Slot[]): { id: string; seq: number; topic: string | null; plan: string | null; is_free: boolean }[] {
+  const live = sessions.filter((s) => s.kind === "day" && s.status !== "huy");
+  const byOldSeq = [...live].sort((a, b) => (a.seq ?? 1e9) - (b.seq ?? 1e9) || (a.starts_at < b.starts_at ? -1 : 1));
+  const byTime = [...live].sort((a, b) => (a.starts_at < b.starts_at ? -1 : a.starts_at > b.starts_at ? 1 : (a.seq ?? 0) - (b.seq ?? 0)));
+  const out: { id: string; seq: number; topic: string | null; plan: string | null; is_free: boolean }[] = [];
+  byTime.forEach((s, i) => {
+    const c = byOldSeq[i];
+    const next = { id: s.id, seq: i + 1, topic: c.topic, plan: c.plan, is_free: Boolean(c.is_free) };
+    if (s.seq !== next.seq || s.topic !== next.topic || s.plan !== next.plan || Boolean(s.is_free) !== next.is_free) out.push(next);
+  });
+  return out;
+}
+
