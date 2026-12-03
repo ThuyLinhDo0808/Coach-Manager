@@ -16,8 +16,6 @@ import { teachingFor } from "@/lib/teaching-data";
 import { BOARD_STATUSES, closeRate, countByStatus, isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { LEAD_STATUSES, ROLE_LABEL, type LeadStatus } from "@/lib/types";
 
-const isoDaysAgo = (n: number) => new Date(Date.now() - n * 86400000).toISOString();
-
 export const metadata = { title: "Nhu cầu & chốt khoá" };
 
 type Search = { id?: string; cot?: string; sale?: string; them?: string; xem?: string };
@@ -72,9 +70,27 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
     const s = q.toString();
     return `/quan-ly/nhu-cau${s ? `?${s}` : ""}`;
   };
-  // Đã chốt: chỉ giữ trên bảng người vừa chốt (14 ngày) hoặc chưa được quản lý đào tạo xác nhận xếp lớp; người chốt lâu hơn đã ở mục Học viên.
-  const closedCutoff = isoDaysAgo(14);
-  const onBoard = (l: (typeof leads)[number]) => l.status !== "da-chot" || !l.ops_confirmed_at || (l.closed_at ?? l.updated_at) >= closedCutoff;
+  // Đã chốt: rời bảng khi học viên đã được xếp lớp VÀ đã học (có mặt) ít nhất 1 buổi — lúc đó đã ở mục Học viên.
+  const studied = new Set<string>();
+  {
+    const db = await serverClient();
+    const closedIds = leads.filter((l) => l.status === "da-chot").map((l) => l.id);
+    if (closedIds.length) {
+      const { data: sts } = await db.from("students").select("id, lead_id").eq("coach_id", session.coach.id).in("lead_id", closedIds);
+      const stList = (sts ?? []) as { id: string; lead_id: string }[];
+      if (stList.length) {
+        const ids = stList.map((x) => x.id);
+        const [{ data: ens }, { data: att }] = await Promise.all([
+          db.from("enrollments").select("student_id").eq("coach_id", session.coach.id).in("student_id", ids).not("class_id", "is", null),
+          db.from("attendance").select("student_id").eq("coach_id", session.coach.id).in("student_id", ids).eq("status", "co-mat"),
+        ]);
+        const placed = new Set(((ens ?? []) as { student_id: string }[]).map((x) => x.student_id));
+        const present = new Set(((att ?? []) as { student_id: string }[]).map((x) => x.student_id));
+        for (const x of stList) if (placed.has(x.id) && present.has(x.id)) studied.add(x.lead_id);
+      }
+    }
+  }
+  const onBoard = (l: (typeof leads)[number]) => l.status !== "da-chot" || !studied.has(l.id);
   const oldClosed = leads.filter((l) => l.status === "da-chot" && !onBoard(l)).length;
   const sortLeads = (s: LeadStatus) =>
     leads.filter((l) => l.status === s && onBoard(l)).sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || b.created_at.localeCompare(a.created_at));
@@ -135,12 +151,12 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
               <span>{s === "da-chot" ? counts[s] - oldClosed : counts[s]}</span>
             </header>
             {sortLeads(s).slice(0, 30).map(card)}
+            {sortLeads(s).length === 0 && <div className="lempty">Chưa có</div>}
             {s === "da-chot" && oldClosed > 0 && (
               <Link href="/quan-ly/hoc-vien" className="mt-2 block rounded-[12px] px-3 py-2 text-[12.5px] text-faint hover:bg-[var(--color-soft)]">
-                {oldClosed} người chốt trước đó · xem ở Học viên ›
+                {oldClosed} người đã vào lớp và đi học · xem ở Học viên ›
               </Link>
             )}
-            {sortLeads(s).length === 0 && <div className="lempty">Chưa có</div>}
           </section>
         ))}
       </div>
