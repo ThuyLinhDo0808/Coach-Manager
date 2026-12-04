@@ -82,27 +82,7 @@ export async function adjustPayout(form: FormData) {
   redirect(`${CHI_TRA}?thang=${month}&ok=${data === "dieu-chinh-thang-sau" ? "dieu-chinh" : "sua"}`);
 }
 
-export async function markPayout(form: FormData) {
-  const session = await requireOwner();
-  const month = String(form.get("month"));
-  const paid = form.get("paid") === "1";
-  const note = String(form.get("note") ?? "").trim().slice(0, 300);
-  if (!paid && note.length < 3) back(`${CHI_TRA}?thang=${month}`, "Bỏ đánh dấu đã trả cần ghi lý do.");
-  const db = await serverClient();
-  let proof: string | null = null;
-  try {
-    proof = paid ? await uploadProof(db, session.coach.id, "chi-tra", form) : null;
-  } catch (e) {
-    back(`${CHI_TRA}?thang=${month}`, (e as Error).message);
-  }
-  const { error } = await db.rpc("mark_payout", { p_payout: String(form.get("id")), p_paid: paid, p_proof: proof ?? "", p_note: note });
-  if (error) {
-    console.error("markPayout", error);
-    back(`${CHI_TRA}?thang=${month}`, "Chưa lưu được, bạn thử lại nhé.");
-  }
-  revalidateZones();
-  redirect(`${CHI_TRA}?thang=${month}`);
-}
+// Đánh dấu đã trả: chỉ Admin NexusZone làm trong phần mềm NexusZone Admin (04/12/2026, 20261230000000_admin_payouts.sql).
 
 // ---------------------------------------------------------------- các quỹ
 export async function addFundExpense(form: FormData) {

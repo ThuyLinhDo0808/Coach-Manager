@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adjustPayout, markPayout } from "@/app/quan-ly/_actions/split";
+import { adjustPayout } from "@/app/quan-ly/_actions/split";
 import { PageHead } from "@/components/admin-shell";
 import { FinTabs } from "@/components/fin-tabs";
 import { requirePerm } from "@/lib/auth";
@@ -49,26 +49,8 @@ export default async function ChiTraPage({ searchParams }: { searchParams: Promi
         {x.paid_note && <div className="mt-1 text-[13px] text-muted">Ghi chú: {x.paid_note}</div>}
         {isOwner && (
           <details className="mt-2">
-            <summary className="cursor-pointer text-[13px] text-faint">{x.paid_at ? "Sửa số / bỏ đánh dấu" : "Đánh dấu đã trả / sửa số"}</summary>
+            <summary className="cursor-pointer text-[13px] text-faint">Sửa số</summary>
             <div className="mt-2 grid gap-2 md:grid-cols-2">
-              {!x.paid_at ? (
-                <form action={markPayout} className="soft grid gap-2">
-                  <input type="hidden" name="id" value={x.id} />
-                  <input type="hidden" name="month" value={month} />
-                  <input type="hidden" name="paid" value="1" />
-                  <label className="text-[13px] font-semibold">Ảnh chuyển khoản <input type="file" name="proof" accept="image/*,application/pdf" className="mt-1 block w-full text-[13px]" /></label>
-                  <input name="note" className="input" style={{ height: 40 }} placeholder="Ghi chú (ngân hàng, mã giao dịch…)" aria-label="Ghi chú chi trả" />
-                  <button className="btn sm primary w-fit">Đã trả {dong(x.amount)}</button>
-                </form>
-              ) : (
-                <form action={markPayout} className="soft grid gap-2">
-                  <input type="hidden" name="id" value={x.id} />
-                  <input type="hidden" name="month" value={month} />
-                  <input type="hidden" name="paid" value="0" />
-                  <input name="note" required minLength={3} className="input" style={{ height: 40 }} placeholder="Lý do bỏ đánh dấu" aria-label="Lý do bỏ đánh dấu đã trả" />
-                  <button className="btn sm ghost w-fit">Bỏ đánh dấu đã trả</button>
-                </form>
-              )}
               <form action={adjustPayout} className="soft grid gap-2">
                 <input type="hidden" name="id" value={x.id} />
                 <input type="hidden" name="month" value={month} />
@@ -92,6 +74,7 @@ export default async function ChiTraPage({ searchParams }: { searchParams: Promi
       </PageHead>
       <FinTabs group="chia" on="/tai-chinh/chi-tra" session={session} />
       {sp.loi && <div className="card mb-4 text-[13px] font-semibold text-bad" role="alert">{sp.loi}</div>}
+      <div className="card mb-4 text-[13px] text-muted" role="note">Học viên chuyển học phí vào tài khoản của doanh nghiệp, nên <b>Admin NexusZone chuyển tiền và đánh dấu “đã trả”</b> trong phần mềm NexusZone Admin. Ở đây xem trạng thái; sửa số (có lý do) vẫn làm được trước khi Admin trả.</div>
       {sp.ok && <div className="card mb-4 text-[13px] font-semibold text-good" role="status">{sp.ok === "dieu-chinh" ? "Khoản này đã trả: phần chênh lệch đã chuyển thành điều chỉnh tháng sau." : "Đã sửa số và ghi nhật ký."}</div>}
 
       {!isClosed ? (
