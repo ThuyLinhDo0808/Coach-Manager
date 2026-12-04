@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { hasSupabase, SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
+import { SUPABASE_KEY, SUPABASE_SCHEMA, SUPABASE_URL, hasSupabase } from "@/lib/env";
 
 // NexusZone chuyển về đây sau khi người chơi đồng ý: ?token=<link đăng nhập một lần>&state=<mã lúc đi>.
 // Đổi link lấy phiên bằng khoá công khai (verifyOtp); web không giữ khoá máy chủ nào.
@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
   // Cookie phiên ghi thẳng vào câu trả lời chuyển hướng.
   const pending: { name: string; value: string; options: Record<string, unknown> }[] = [];
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
+    db: { schema: SUPABASE_SCHEMA },
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (list) => void pending.push(...list),

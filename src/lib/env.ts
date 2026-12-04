@@ -8,6 +8,13 @@ export const SUPABASE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
   process.env.SUPABASE_ANON_KEY ||
   "";
+/**
+ * Khu (schema) chứa bảng / hàm của Academy. Project Supabase riêng: "public" (mặc định). Sau khi gộp vào database
+ * NexusZone Play (pickleball-manager/docs/academy-merge.md): "academy" — đặt NEXT_PUBLIC_SUPABASE_SCHEMA=academy.
+ */
+export const SUPABASE_SCHEMA = process.env.NEXT_PUBLIC_SUPABASE_SCHEMA || process.env.SUPABASE_SCHEMA || "public";
+/** Bật khi chuyển dữ liệu: mọi trang trả về trang "đang nâng cấp", không ghi gì vào database. */
+export const MAINTENANCE = /^(1|true|on)$/i.test(process.env.MAINTENANCE || "");
 export const DEFAULT_COACH_SLUG = process.env.NEXT_PUBLIC_DEFAULT_COACH_SLUG || "trung-muoi";
 
 /** Chưa cấu hình Supabase thì web chạy bằng nội dung mẫu (xem sample-data.ts). */
