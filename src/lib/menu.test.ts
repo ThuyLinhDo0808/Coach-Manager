@@ -12,6 +12,7 @@ describe("menu", () => {
     expect(activeChild("/quan-ly/lich-day/diem-danh")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/cai-dat/mau-khoa")?.group.key).toBe("lop");
     expect(activeChild("/quan-ly/noi-dung")?.child.label).toBe("Thư viện giảng dạy");
+    expect(activeChild("/quan-ly/bai-viet")?.child.label).toBe("Bài viết");
     expect(activeChild("/quan-ly/giao-an")?.child.label).toBe("Giáo án");
   });
   it("trợ giảng không thấy sổ tài chính, tuyển sinh, học viên; chỉ thấy tiền của mình", () => {

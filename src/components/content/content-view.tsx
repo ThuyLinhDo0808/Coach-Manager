@@ -8,11 +8,9 @@ import { ConfirmButton } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
 import { Thumb, youtubeThumb } from "@/components/thumb";
 import {
-  CONTENT_TABS,
   MAX_PINNED_REVIEWS,
   POST_STATUSES,
   VIDEO_VISIBILITY,
-  type ContentTab,
   type CourseOption,
   type PostAdmin,
   type ReviewAdmin,
@@ -22,14 +20,28 @@ import {
 import { topicLabel } from "@/lib/labels";
 
 const BASE = "/quan-ly/noi-dung";
+const POSTS = "/quan-ly/bai-viet";
 const iconBtn = "inline-flex h-8 w-8 flex-none items-center justify-center rounded-full text-faint hover:bg-page disabled:opacity-30";
 const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
 
 export type ContentData = { groups: VideoGroupAdmin[]; videos: VideoAdmin[]; posts: PostAdmin[]; reviews: ReviewAdmin[]; courses: CourseOption[] };
 export type ContentParams = { tab?: string; v?: string; them?: string; id?: string; moi?: string };
 
-/** Thư viện giảng dạy (Video giảng dạy, Bài viết) ở mục Đào tạo; Đánh giá ở mục Học viên. */
-export function ContentView({ data, params, only }: { data: ContentData; params: ContentParams; only?: "danh-gia" }) {
+/** Thư viện giảng dạy (video) ở mục Đào tạo; Bài viết (đăng lên trang chủ Academy) là mục riêng ở Kinh doanh; Đánh giá ở mục Học viên. */
+export function ContentView({ data, params, only }: { data: ContentData; params: ContentParams; only?: "danh-gia" | "bai-viet" }) {
+  if (only === "bai-viet") {
+    const published = data.posts.filter((p) => p.status === "da-dang").length;
+    return (
+      <>
+        <PageHead icon="pen" color="indigo" title="Bài viết" sub={`${data.posts.length} bài · ${published} đã đăng lên trang chủ academy.nexuszone.vn`}>
+          <Link href={`${POSTS}?moi=1`} className="btn primary">
+            <Icon name="pen" /> Viết bài
+          </Link>
+        </PageHead>
+        <PostTab data={data} editId={params.id} writing={Boolean(params.moi)} />
+      </>
+    );
+  }
   if (only === "danh-gia") {
     const shown = data.reviews.filter((r) => r.is_public).length;
     return (
@@ -43,37 +55,14 @@ export function ContentView({ data, params, only }: { data: ContentData; params:
       </>
     );
   }
-  const tabs = CONTENT_TABS.filter((t) => t.value !== "danh-gia");
-  const tab: ContentTab = tabs.some((t) => t.value === params.tab) ? (params.tab as ContentTab) : "video";
-  const published = data.posts.filter((p) => p.status === "da-dang").length;
-  const sub = `${data.videos.length} video · ${published} bài đã đăng`;
-  const act =
-    tab === "video" ? (
-      <Link href={`${BASE}?them=1#form-video`} className="btn primary">
-        <Icon name="plus" /> Thêm video
-      </Link>
-    ) : (
-      <Link href={`${BASE}?tab=bai-viet&moi=1`} className="btn primary">
-        <Icon name="pen" /> Viết bài
-      </Link>
-    );
-
   return (
     <>
-      <PageHead icon="video" color="orange" title="Thư viện giảng dạy" sub={sub}>
-        {act}
+      <PageHead icon="video" color="orange" title="Thư viện giảng dạy" sub={`${data.videos.length} video`}>
+        <Link href={`${BASE}?them=1#form-video`} className="btn primary">
+          <Icon name="plus" /> Thêm video
+        </Link>
       </PageHead>
-      <div className="mb-4">
-        <nav className="seg" aria-label="Loại nội dung">
-          {tabs.map((t) => (
-            <Link key={t.value} href={t.value === "video" ? BASE : `${BASE}?tab=${t.value}`} className={t.value === tab ? "on" : ""}>
-              {t.label}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      {tab === "video" && <VideoTab data={data} editId={params.v} adding={Boolean(params.them)} />}
-      {tab === "bai-viet" && <PostTab data={data} editId={params.id} writing={Boolean(params.moi)} />}
+      <VideoTab data={data} editId={params.v} adding={Boolean(params.them)} />
     </>
   );
 }
@@ -167,7 +156,7 @@ function PostTab({ data, editId, writing }: { data: ContentData; editId?: string
       <h2 className="h2">Bài viết</h2>
       {posts.length === 0 && <div className="text-muted">Chưa có bài nào. Bấm “Viết bài” để viết bài đầu tiên.</div>}
       {posts.map((p) => (
-        <Link key={p.id} href={`${BASE}?tab=bai-viet&id=${p.id}`} className="divide-row flex items-center gap-3 py-3">
+        <Link key={p.id} href={`${POSTS}?id=${p.id}`} className="divide-row flex items-center gap-3 py-3">
           <div className="min-w-0 flex-1">
             <b className="block truncate">{p.title}</b>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-faint">
