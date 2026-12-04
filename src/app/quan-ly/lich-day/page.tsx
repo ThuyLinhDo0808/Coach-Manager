@@ -1,33 +1,27 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
+import { CoachTimeline, type TimelineRow } from "@/components/coach-timeline";
+import { DateJump } from "@/components/date-jump";
 import { Icon } from "@/components/icon";
 import { SessionCard, sessionState } from "@/components/session-card";
-import { CalendarLegend, sessionEvent, WeekCalendar, type CalEvent } from "@/components/week-calendar";
 import { can, requirePerm } from "@/lib/auth";
-import { monthRange } from "@/lib/money";
+import { lockedSpans, spanOf } from "@/lib/coach-hours";
+import { getCoachHours, schedulesOf } from "@/lib/coach-hours-data";
 import { CLASS_KINDS, formatLabel, type SessionRow } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
-import { addDays, dayLabel, dmy, isDate, nowMs, vnDate, vnIso, vnTime, WEEKDAY_SHORT, weekdayOf, weekStart } from "@/lib/time";
+import { addDays, dayLabel, isDate, nowMs, vnDate, vnIso, vnTime, WEEKDAY_SHORT, weekdayOf } from "@/lib/time";
 
 export const metadata = { title: "Lịch dạy" };
 
-const hourOf = (t: string) => Number(t.slice(0, 2)) + Number(t.slice(3, 5)) / 60;
-const VIEWS = [
-  ["ds", "Danh sách"],
-  ["ngay", "Ngày"],
-  ["tuan", "Tuần"],
-  ["thang", "Tháng"],
-] as const;
-type View = (typeof VIEWS)[number][0];
-
 /**
- * Lịch dạy (khu Quản lý): toàn bộ buổi dạy của mọi coach, trình bày như "Lịch chơi" của NexusZone Play — số liệu trên cùng,
- * xem Danh sách (theo khoá học: Đang diễn ra / Đã xong khi hết buổi) · Ngày · Tuần · Tháng, lọc coach, trạng thái, tìm theo tên / sân.
+ * Lịch dạy (khu Quản lý, 04/12/2026 — chủ sản phẩm chọn theo màn "Đặt lịch theo sân"): mặc định là lưới **coach × giờ** của một ngày
+ * (tháng / năm, dải 7 ngày chuyển qua lại, mỗi dòng một coach, ô 30 phút, vạch giờ hiện tại): đỏ = khoá đang dạy, xám = coach khoá lịch
+ * (ngoài khung giờ dạy coach khai báo hoặc khoá theo ngày), trắng = trống. Tab **Danh sách khoá** giữ danh sách khoá học như trước.
  */
 export default async function LichDayPage({
   searchParams,
 }: {
-  searchParams: Promise<{ xem?: string; d?: string; coach?: string; san?: string; tt?: string; q?: string; tuan?: string }>;
+  searchParams: Promise<{ xem?: string; d?: string; tu?: string; coach?: string; san?: string; tt?: string; q?: string }>;
 }) {
   const sp = await searchParams;
   const session = await requirePerm("lich-trung-tam");
@@ -35,31 +29,120 @@ export default async function LichDayPage({
   const t = await teachingFor(session);
   const today = vnDate();
   const now = nowMs();
-  const view: View = VIEWS.some(([k]) => k === sp.xem) ? (sp.xem as View) : sp.tuan ? "tuan" : "ds";
-  const anchor = isDate(sp.d) ? sp.d : isDate(sp.tuan) ? sp.tuan : today;
-  const ws = weekStart(anchor);
-  const month = anchor.slice(0, 7);
-  const { from: mFrom, to: mTo } = monthRange(month);
-  const gridFrom = weekStart(mFrom);
-  const from = [addDays(today, -7), gridFrom, ws, anchor, today.slice(0, 8) + "01"].sort()[0];
-  const to = [addDays(today, 32), addDays(gridFrom, 42), addDays(ws, 7), addDays(anchor, 1), monthRange(today.slice(0, 7)).to].sort().at(-1)!;
-  const [sessionsAll, slotsAll, venues, classes, enrollments, members] = await Promise.all([
-    t.sessionsBetween(vnIso(from, "00:00"), vnIso(to, "00:00")),
-    t.freeSlots(),
-    t.venues(),
-    t.classes(),
-    t.enrollments(),
-    t.members(),
-  ]);
+  const view: "lich" | "ds" = sp.xem === "ds" ? "ds" : "lich";
+  const [classes, members] = await Promise.all([t.classes(), t.members()]);
   const people = peopleOf(members);
   const coaches = withRole(people, "coach", "chu");
   const classOf = (id: string | null) => classes.find((c) => c.id === id);
-  const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name ?? null;
   const teacherOf = (s: SessionRow) => s.teacher_id ?? classOf(s.class_id)?.main_coach_id ?? null;
   const personName = (id: string | null) => people.find((p) => p.id === id)?.name ?? null;
-  const enrolledIn = (classId: string | null) => enrollments.filter((e) => e.class_id === classId && e.status === "dang-hoc").length;
   const titleOf = (s: SessionRow) =>
     s.kind === "hoc-thu" ? `Học thử${s.title ? ` · ${s.title}` : ""}` : `${classOf(s.class_id)?.title ?? s.title ?? "Buổi học"}${s.seq ? ` · buổi ${s.seq}` : ""}`;
+  const tabs = (
+    <nav className="seg" aria-label="Kiểu xem">
+      <Link href={`${Z}/lich-day`} className={view === "lich" ? "on" : ""} aria-current={view === "lich" ? "page" : undefined}>
+        Lịch coach
+      </Link>
+      <Link href={`${Z}/lich-day?xem=ds`} className={view === "ds" ? "on" : ""} aria-current={view === "ds" ? "page" : undefined}>
+        Danh sách khoá
+      </Link>
+    </nav>
+  );
+  const head = (
+    <PageHead icon="cal" color="cyan" title="Lịch dạy" sub={view === "lich" ? "Lịch từng coach theo giờ — đỏ: đang dạy · xám: khoá lịch · trắng: trống" : "Các khoá học của trung tâm"}>
+      <Link href={`${Z}/lich-day/khung-gio`} className="btn">
+        <Icon name="clock" /> Khung giờ dạy
+      </Link>
+      {can(session, "lop-sua") && (
+        // trên máy tính nút này có sẵn ở thanh trên cùng; điện thoại không có thanh đó
+        <Link href={`${Z}/lich-day/tao`} className="btn primary only-m">
+          <Icon name="plus" /> Tạo khoá học
+        </Link>
+      )}
+    </PageHead>
+  );
+
+  // ---------------------------------------------------------------- lưới coach × giờ
+  if (view === "lich") {
+    const day = isDate(sp.d) ? sp.d : today;
+    const stripFrom = isDate(sp.tu) && sp.tu <= day && day < addDays(sp.tu, 7) ? sp.tu : day;
+    const days = Array.from({ length: 7 }, (_, i) => addDays(stripFrom, i));
+    const [sessions, venues, hrs] = await Promise.all([
+      t.sessionsBetween(vnIso(stripFrom, "00:00"), vnIso(addDays(stripFrom, 7), "00:00")),
+      t.venues(),
+      getCoachHours(session.coach.id, { fromDay: stripFrom }),
+    ]);
+    const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name ?? null;
+    const live = sessions.filter((s) => s.status !== "huy");
+    const schedules = schedulesOf(coaches.map((c) => c.id), hrs, [], classes);
+    const rows: TimelineRow[] = coaches.map((c, i) => ({
+      id: c.id,
+      name: c.name,
+      note: hrs.ok && schedules[i].hours.length === 0 ? "Chưa khai báo giờ dạy" : undefined,
+      locked: lockedSpans(schedules[i], day),
+      busy: live
+        .filter((s) => vnDate(s.starts_at) === day && teacherOf(s) === c.id)
+        .map((s) => {
+          const [a, b] = spanOf(vnTime(s.starts_at), vnTime(s.ends_at));
+          return { id: s.id, start: a, end: b, title: titleOf(s), sub: [`${vnTime(s.starts_at)}–${vnTime(s.ends_at)}`, venueName(s.venue_id)].filter(Boolean).join(" · "), href: `${Z}/lich-day/${s.id}` };
+        }),
+    }));
+    const href = (d: string, tu = stripFrom) => `${Z}/lich-day?${new URLSearchParams({ d, tu })}`;
+    return (
+      <>
+        {head}
+        <div className="mb-3">{tabs}</div>
+        <div className="card mb-3 !p-3">
+          <div className="mb-2.5 flex items-center gap-2">
+            <DateJump label={`Tháng ${Number(day.slice(5, 7))}, ${day.slice(0, 4)}`} value={day} hrefOf={`${Z}/lich-day?d=__D__`} />
+            <span className="ml-auto flex gap-1.5">
+              {day !== today && (
+                <Link href={`${Z}/lich-day`} className="btn sm">
+                  Hôm nay
+                </Link>
+              )}
+              <Link href={href(addDays(stripFrom, -7), addDays(stripFrom, -7))} className="btn sm" aria-label="7 ngày trước">
+                ‹
+              </Link>
+              <Link href={href(addDays(stripFrom, 7), addDays(stripFrom, 7))} className="btn sm" aria-label="7 ngày sau">
+                ›
+              </Link>
+            </span>
+          </div>
+          <nav className="week tl-week" aria-label="Chọn ngày">
+            {days.map((d) => (
+              <Link key={d} href={href(d)} className={d === day ? "on" : ""} aria-current={d === day ? "date" : undefined}>
+                {d === today ? "Hôm nay" : WEEKDAY_SHORT[weekdayOf(d) - 1]}
+                <b className="num">{d.slice(8, 10)}/{d.slice(5, 7)}</b>
+                <i className={live.some((s) => vnDate(s.starts_at) === d) ? "has" : ""} />
+              </Link>
+            ))}
+          </nav>
+        </div>
+        <div className="tl-legend mb-3">
+          <span><i style={{ background: "var(--color-card)" }} />Trống</span>
+          <span><i style={{ background: "var(--color-busy)", borderColor: "transparent" }} />Đang dạy</span>
+          <span><i style={{ background: "var(--color-lock)", borderColor: "transparent" }} />Khoá lịch (ngoài giờ dạy / coach nghỉ)</span>
+        </div>
+        {!hrs.ok && (
+          <p className="mb-3 rounded-[12px] bg-[var(--color-warnbg)] px-3 py-2 text-[13.5px]">
+            Database chưa có khung giờ dạy (chạy migration <code>20270103000000_coach_hours.sql</code>) — lưới chỉ hiện buổi đang dạy.
+          </p>
+        )}
+        <CoachTimeline rows={rows} today={day === today} />
+        <p className="sub mt-2">Coach khai báo khung giờ nhận dạy và ngày nghỉ ở Lịch dạy › Khung giờ dạy; chưa khai báo thì coi như trống cả ngày.</p>
+      </>
+    );
+  }
+
+  // ---------------------------------------------------------------- danh sách khoá
+  const [sessionsAll, venues, enrollments] = await Promise.all([
+    t.sessionsBetween(vnIso(addDays(today, -7), "00:00"), vnIso(addDays(today, 32), "00:00")),
+    t.venues(),
+    t.enrollments(),
+  ]);
+  const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name ?? null;
+  const enrolledIn = (classId: string | null) => enrollments.filter((e) => e.class_id === classId && e.status === "dang-hoc").length;
   const formatOf = (s: SessionRow) =>
     s.kind === "hoc-thu" ? "Học thử" : s.kind === "bu" ? "Học bù" : (formatLabel(classOf(s.class_id)?.format) ?? CLASS_KINDS.find((k) => k.value === classOf(s.class_id)?.kind)?.label ?? "Buổi học");
   const stateOf = (s: SessionRow) => sessionState(s, now, Boolean(classOf(s.class_id)?.is_recruiting), today);
@@ -72,7 +155,7 @@ export default async function LichDayPage({
   );
   const href = (patch: Record<string, string | undefined>) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries({ xem: view, d: anchor === today ? undefined : anchor, coach: sp.coach, san: sp.san, tt: sp.tt, q: sp.q, ...patch })) if (v) p.set(k, v);
+    for (const [k, v] of Object.entries({ xem: "ds", coach: sp.coach, san: sp.san, tt: sp.tt, q: sp.q, ...patch })) if (v) p.set(k, v);
     return `${Z}/lich-day?${p}`;
   };
   const card = (s: SessionRow) => {
@@ -92,11 +175,6 @@ export default async function LichDayPage({
       />
     );
   };
-
-  // Số liệu trên cùng (theo bộ lọc coach / sân / tìm kiếm).
-  const thisMonth = monthRange(today.slice(0, 7));
-  const monthRows = shown.filter((s) => s.status !== "huy" && vnDate(s.starts_at) >= thisMonth.from && vnDate(s.starts_at) < thisMonth.to);
-  const toMark = shown.filter((s) => s.status === "du-kien" && new Date(s.ends_at).getTime() < now);
 
   // Danh sách theo khoá học (03/12/2026): mỗi lớp là một khoá N buổi — chỉ "Đã xong" khi đã qua hết các buổi.
   const tt = sp.tt === "dang" || sp.tt === "sap" || sp.tt === "xong" ? sp.tt : null;
@@ -124,8 +202,6 @@ export default async function LichDayPage({
     sap: courses.filter((x) => x.key === "sap").sort(byNext),
     xong: courses.filter((x) => x.key === "xong").sort((a, b) => (b.last?.starts_at ?? "").localeCompare(a.last?.starts_at ?? "")),
   };
-  // Khoá học tháng này: khoá có ít nhất một buổi (chưa huỷ) trong tháng hiện tại.
-  const monthCourses = courses.filter((x) => x.rows.some((s) => vnDate(s.starts_at) >= thisMonth.from && vnDate(s.starts_at) < thisMonth.to));
   const trials = shown.filter((s) => s.kind === "hoc-thu" && s.status !== "huy" && new Date(s.ends_at).getTime() >= now && vnDate(s.starts_at) < addDays(today, 14));
   const courseCard = (x: (typeof courses)[number]) => {
     const d = x.next ? vnDate(x.next.starts_at) : x.last ? vnDate(x.last.starts_at) : null;
@@ -173,94 +249,21 @@ export default async function LichDayPage({
     );
   };
 
-  // Tuần (lịch giờ, như trước).
-  const slots = sp.san ? slotsAll.filter((s) => s.venue_id === sp.san) : slotsAll;
-  const weekRows = shown.filter((s) => vnDate(s.starts_at) >= ws && vnDate(s.starts_at) < addDays(ws, 7));
-  const events: CalEvent[] = [
-    ...slots.map(
-      (s): CalEvent => ({
-        id: s.id,
-        day: s.weekday - 1,
-        start: hourOf(s.start_time),
-        end: hourOf(s.end_time),
-        startText: s.start_time.slice(0, 5),
-        endText: s.end_time.slice(0, 5),
-        title: "Giờ rảnh",
-        place: venueName(s.venue_id),
-        kind: "f",
-      }),
-    ),
-    ...weekRows.map(
-      (s): CalEvent => ({
-        ...sessionEvent(s, ws),
-        title: titleOf(s),
-        place: [venueName(s.venue_id), personName(teacherOf(s))].filter(Boolean).join(" · ") || null,
-        kind: s.status === "huy" ? "x" : s.kind === "hoc-thu" ? "t" : "c",
-        href: `${Z}/lich-day/${s.id}`,
-      }),
-    ),
-  ];
-  const selectedDay = ws === weekStart(today) ? weekdayOf(today) - 1 : 0;
-  const step = view === "ngay" ? 1 : view === "tuan" ? 7 : 0;
-  const prev = view === "thang" ? addDays(mFrom, -1).slice(0, 8) + "01" : addDays(anchor, -step);
-  const next = view === "thang" ? mTo : addDays(anchor, step);
-  const rangeText =
-    view === "ngay" ? dayLabel(anchor) + `/${anchor.slice(0, 4)}` : view === "tuan" ? `${dmy(ws)} – ${dmy(addDays(ws, 6), true)}` : `Tháng ${Number(month.slice(5))}/${month.slice(0, 4)}`;
-
   return (
     <>
-      <PageHead icon="cal" color="cyan" title="Lịch dạy" sub="Các khoá học và buổi dạy của trung tâm">
-        {can(session, "lop-sua") && (
-          // trên máy tính nút này có sẵn ở thanh trên cùng; điện thoại không có thanh đó
-          <Link href={`${Z}/lich-day/tao`} className="btn primary only-m">
-            <Icon name="plus" /> Tạo khoá học
-          </Link>
-        )}
-      </PageHead>
-
-      <div className="kpis">
-        <div className="kpi card">
-          <div className="l">Khoá học tháng này</div>
-          <div className="v num">{monthCourses.length}</div>
-          <div className="s truncate">
-            {groups.dang.length} đang diễn ra · {groups.sap.length} sắp diễn ra
-          </div>
-        </div>
-        <div className="kpi card">
-          <div className="l">Buổi học tháng này</div>
-          <div className="v num">{monthRows.length}</div>
-          <div className="s">{monthRows.filter((s) => s.status === "da-day").length} buổi đã dạy</div>
-        </div>
-        <div className="kpi card">
-          <div className="l">Sắp khai giảng</div>
-          <div className="v num">{groups.sap.length}</div>
-          <div className="s truncate">{groups.sap[0] ? `${groups.sap[0].next ? dayLabel(vnDate(groups.sap[0].next.starts_at)) : "Chưa xếp lịch"} · ${groups.sap[0].c.title}` : "Chưa có khoá mới"}</div>
-        </div>
-        <Link href={`${Z}/lich-day/diem-danh`} className="kpi card">
-          <div className="l">Chưa điểm danh</div>
-          <div className="v num">{toMark.length}</div>
-          <div className="s">buổi đã hết giờ nhưng chưa điểm danh</div>
-        </Link>
-      </div>
-
+      {head}
       <div className="card mb-4 !p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <nav className="seg" aria-label="Kiểu xem">
-            {VIEWS.map(([k, label]) => (
-              <Link key={k} href={href({ xem: k })} className={view === k ? "on" : ""} aria-current={view === k ? "page" : undefined}>
-                {label}
-              </Link>
-            ))}
-          </nav>
+          {tabs}
           <form className="flex min-w-[200px] flex-1 items-center gap-2" role="search">
-            <input type="hidden" name="xem" value={view} />
+            <input type="hidden" name="xem" value="ds" />
             {sp.coach && <input type="hidden" name="coach" value={sp.coach} />}
             {sp.tt && <input type="hidden" name="tt" value={sp.tt} />}
             <input name="q" defaultValue={sp.q ?? ""} className="input !h-10" placeholder="Tìm theo tên khoá, sân, coach…" aria-label="Tìm buổi dạy" />
           </form>
           {coaches.length > 1 && (
             <form>
-              <input type="hidden" name="xem" value={view} />
+              <input type="hidden" name="xem" value="ds" />
               {sp.q && <input type="hidden" name="q" value={sp.q} />}
               <select name="coach" defaultValue={sp.coach ?? ""} className="input !h-10 !w-auto" aria-label="Lọc theo coach" title="Lọc theo coach">
                 <option value="">Mọi coach</option>
@@ -274,7 +277,7 @@ export default async function LichDayPage({
             </form>
           )}
         </div>
-        {view === "ds" && (
+        {(
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {(
               [
@@ -292,22 +295,7 @@ export default async function LichDayPage({
         )}
       </div>
 
-      {view !== "ds" && (
-        <div className="mb-3.5 flex flex-wrap items-center gap-2">
-          <Link href={href({ d: prev })} className="btn sm" aria-label="Trước">
-            ‹
-          </Link>
-          <Link href={href({ d: undefined })} className="btn sm">
-            Hôm nay
-          </Link>
-          <Link href={href({ d: next })} className="btn sm" aria-label="Sau">
-            ›
-          </Link>
-          <b className="ml-2 font-semibold">{rangeText}</b>
-        </div>
-      )}
-
-      {view === "ds" && (
+      {(
         <div className="grid gap-6">
           {(
             [
@@ -337,47 +325,6 @@ export default async function LichDayPage({
               <div className="grid gap-3 lg:grid-cols-2">{trials.map(card)}</div>
             </details>
           )}
-        </div>
-      )}
-
-      {view === "ngay" && (
-        <div className="grid gap-3 lg:grid-cols-2">
-          {shown.filter((s) => vnDate(s.starts_at) === anchor).length === 0 && <p className="sub">Không có buổi nào trong ngày.</p>}
-          {shown.filter((s) => vnDate(s.starts_at) === anchor).map(card)}
-        </div>
-      )}
-
-      {view === "tuan" && (
-        <>
-          <WeekCalendar weekStartDate={ws} events={events} today={today} selectedDay={selectedDay} dayHref={(d) => href({ xem: "ngay", d: addDays(ws, d) })} />
-          <CalendarLegend items={["c", "t", "f", "x"]} />
-        </>
-      )}
-
-      {view === "thang" && (
-        <div className="monthgrid card !p-0">
-          {WEEKDAY_SHORT.map((w) => (
-            <div key={w} className="mh">
-              {w}
-            </div>
-          ))}
-          {Array.from({ length: 42 }, (_, i) => addDays(gridFrom, i))
-            .filter((d, i) => i < 35 || d < mTo)
-            .map((d) => {
-              // Chỉ hiện buổi của tháng đang xem; ô ngày tháng khác để trống.
-              const rows = d.slice(0, 7) === month ? shown.filter((s) => vnDate(s.starts_at) === d && s.status !== "huy") : [];
-              return (
-                <Link key={d} href={href({ xem: "ngay", d })} className={`md ${d.slice(0, 7) !== month ? "out" : ""} ${d === today ? "today" : ""}`}>
-                  <b className="num">{Number(d.slice(8, 10))}</b>
-                  {rows.slice(0, 3).map((s) => (
-                    <span key={s.id} className={`mchip ${stateOf(s).cls}`}>
-                      {vnTime(s.starts_at)} {titleOf(s)}
-                    </span>
-                  ))}
-                  {rows.length > 3 && <span className="sub">+{rows.length - 3} buổi</span>}
-                </Link>
-              );
-            })}
         </div>
       )}
 

@@ -45,7 +45,7 @@ export const MENU: MenuGroup[] = [
     key: "lich", label: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
     children: [
       // Lịch dạy gồm cả lịch rảnh 1-1, điểm danh, lịch của tôi và trang từng buổi (vẫn mở được từ đây).
-      { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|gio-ranh|diem-danh|${UUID})|/?$)`) },
+      { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|gio-ranh|khung-gio|diem-danh|${UUID})|/?$)`) },
       { label: "Tạo khoá học", href: `${Q}/lich-day/tao`, perm: "lop-sua" },
       { label: "Danh sách khoá học", href: `${Q}/khoa-hoc`, perm: "lop", also: new RegExp(`^${Q}/khoa-hoc/${UUID}`) },
     ],
@@ -155,6 +155,7 @@ export const COACH_MENU: MenuGroup[] = [
     key: "lich", label: "Lịch dạy", short: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
     children: [
       { label: "Lịch của tôi", href: `${C}/lich-day/cua-toi`, perm: "lich-cua-toi" },
+      { label: "Khung giờ dạy", href: `${C}/lich-day/khung-gio`, perm: "lich-cua-toi" },
       { label: "Điểm danh & nhận xét", href: `${C}/lich-day/diem-danh`, perm: "diem-danh", also: new RegExp(`^${C}/lich-day/${UUID}`) },
     ],
   },

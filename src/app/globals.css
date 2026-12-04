@@ -30,6 +30,9 @@
   --color-badbg: #fdecea;
   --color-warn: #a35a00;
   --color-warnbg: #fff4e0;
+  /* Lịch dạy dạng lưới (04/12/2026): đỏ = đang dạy, xám = coach khoá lịch */
+  --color-busy: #c8413b;
+  --color-lock: #c3c8d0;
 
   --breakpoint-md: 48rem;
 }
@@ -100,6 +103,7 @@
   --color-good: #6fd193; --color-goodbg: #15301f;
   --color-bad: #ff8f86; --color-badbg: #3a1816;
   --color-warn: #f4bb5c; --color-warnbg: #372912;
+  --color-busy: #b23a35; --color-lock: #3a4456;
   --sh: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 :root[data-theme="dark"][data-palette], :root[data-theme="dark"][style*="--accent"] {
@@ -717,5 +721,36 @@ body {
   .stars-ro .on { color: #f5a524; }
   @media (max-width: 767px) {
     .rankgrid { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px; }
+  }
+}
+
+/* ---------- Lịch dạy dạng lưới coach × giờ (04/12/2026, chủ sản phẩm) ---------- */
+@layer components {
+  .tl { --name: 190px; --slot: 58px; --rowh: 64px; overflow: hidden; contain: inline-size; max-width: 100%; }
+  .tl-scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+  .tl-grid { position: relative; width: calc(var(--name) + var(--n) * var(--slot)); }
+  .tl-row { display: flex; height: var(--rowh); border-top: 1px solid var(--color-line); }
+  .tl-head { display: flex; height: 44px; background: var(--color-soft); }
+  .tl-name { position: sticky; left: 0; z-index: 3; width: var(--name); flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: var(--color-card); border-right: 1px solid var(--color-line); min-width: 0; }
+  .tl-head .tl-name { background: var(--color-soft); font-size: 12.5px; font-weight: 600; color: var(--color-muted); }
+  .tl-ticks { position: relative; flex: 1; }
+  .tl-ticks span { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; transform: translateX(-50%); font-size: 12.5px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+  .tl-ticks span::after { content: ""; position: absolute; bottom: 0; left: 50%; width: 1px; height: 6px; background: var(--color-faint); }
+  .tl-track { position: relative; flex: 1; background-color: var(--color-card); background-image: repeating-linear-gradient(to right, var(--color-line) 0 1px, transparent 1px var(--slot)); }
+  .tl-lock { position: absolute; top: 0; bottom: 0; background: var(--color-lock); }
+  .tl-busy { position: absolute; top: 5px; bottom: 5px; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 0 9px; border-radius: 10px; background: var(--color-busy); color: #fff; font-size: 12.5px; line-height: 1.25; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+  .tl-busy b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-busy small { opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tl-busy:hover { filter: brightness(1.08); }
+  .tl-now { position: absolute; top: 0; bottom: 0; z-index: 2; width: 2px; margin-left: -1px; background: var(--color-navy); pointer-events: none; }
+  .tl-now::before { content: attr(data-time); position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 2px 7px; border-radius: 999px; background: var(--color-navy); color: var(--color-on); font-size: 11.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tl-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--color-muted); }
+  .tl-legend i { display: inline-block; width: 18px; height: 18px; border-radius: 6px; vertical-align: -4px; margin-right: 6px; border: 1px solid var(--color-line); }
+  .tl-week { overflow-x: auto; scrollbar-width: none; contain: inline-size; }
+  .tl-week a { white-space: nowrap; }
+  @media (max-width: 767px) {
+    .tl-week { grid-template-columns: repeat(7, minmax(72px, 1fr)); }
+    .tl { --name: 112px; --slot: 50px; --rowh: 58px; }
+    .tl-name { padding: 0 8px; gap: 6px; font-size: 13px; }
   }
 }
