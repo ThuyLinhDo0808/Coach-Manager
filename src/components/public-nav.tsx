@@ -31,6 +31,7 @@ function Cta({ zalo }: { zalo: string | null }) {
   const pathname = usePathname();
   useSearchParams();
   const m = pathname.match(/^\/khoa-hoc\/([a-z0-9-]+)$/);
+  const coach = pathname.match(/^\/doi-ngu\/([a-z0-9-]+)$/);
   return (
     <div className="sticky-cta">
       {zalo && (
@@ -38,7 +39,7 @@ function Cta({ zalo }: { zalo: string | null }) {
           <Icon name="chat" />
         </a>
       )}
-      <Link href={m ? `/dang-ky?khoa=${m[1]}` : "/dang-ky"} className="btn primary">
+      <Link href={m ? `/dang-ky?khoa=${m[1]}` : coach ? `/dang-ky?coach=${coach[1]}` : "/dang-ky"} className="btn primary">
         {m ? "Đăng ký khoá này" : "Đăng ký học thử"}
       </Link>
     </div>
