@@ -5,6 +5,7 @@ import type { CourseAdmin, InviteRow, MemberRow, VenueAdmin } from "@/lib/settin
 import { serverClient } from "@/lib/supabase/server";
 import { readRules } from "@/lib/venue-price";
 import type { TeamProfile } from "@/lib/types";
+import type { AdmissionPlan } from "@/lib/admission-plans";
 
 // Đọc dữ liệu cho Cài đặt và Nội dung theo phiên đăng nhập (RLS quyết định quyền).
 
@@ -137,4 +138,15 @@ export async function getTeamProfiles(coachId: string): Promise<TeamProfile[]> {
     return [];
   }
   return data as TeamProfile[];
+}
+
+/** Lịch tuyển sinh (mới nhất trước). `ready` = false khi chưa chạy migration 20270101000000_admission_plans.sql. */
+export async function getAdmissionPlans(coachId: string): Promise<{ plans: AdmissionPlan[]; ready: boolean }> {
+  const supabase = await serverClient();
+  const { data, error } = await supabase.from("admission_plans").select("*").eq("coach_id", coachId).order("month", { ascending: false }).order("updated_at", { ascending: false });
+  if (error) {
+    console.error("getAdmissionPlans", error);
+    return { plans: [], ready: false };
+  }
+  return { plans: data as AdmissionPlan[], ready: true };
 }

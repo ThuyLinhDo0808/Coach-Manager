@@ -7,8 +7,8 @@ import { RichText } from "@/components/rich-text";
 import { moveItem, RowTools } from "@/components/ui-kit";
 import { compressImage } from "@/lib/image-compress";
 
-type Kind = "avatar" | "bia" | "nen" | "gioi-thieu";
-const MAX_SIDE: Record<Kind, number> = { avatar: 600, bia: 2000, nen: 2000, "gioi-thieu": 1600 };
+type Kind = "avatar" | "bia" | "nen" | "gioi-thieu" | "tuyen-sinh";
+const MAX_SIDE: Record<Kind, number> = { avatar: 600, bia: 2000, nen: 2000, "gioi-thieu": 1600, "tuyen-sinh": 2000 };
 
 /** Nén rồi tải một ảnh lên kho công khai; trả đường dẫn hoặc ném lỗi tiếng Việt. */
 async function upload(file: File, kind: Kind): Promise<string> {
