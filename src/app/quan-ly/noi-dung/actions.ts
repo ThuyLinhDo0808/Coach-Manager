@@ -184,7 +184,7 @@ export async function savePost(_prev: FormState, payload: unknown): Promise<Form
     .single();
   if (error) return failed("savePost", error);
   refresh();
-  redirect(`${BASE}?tab=bai-viet&id=${data.id}`);
+  redirect(`/quan-ly/bai-viet?id=${data.id}`);
 }
 
 export async function deletePost(form: FormData) {
@@ -193,7 +193,7 @@ export async function deletePost(form: FormData) {
   const { error } = await supabase.from("posts").delete().eq("id", String(form.get("id"))).eq("coach_id", session.coach.id);
   if (error) throw error;
   refresh();
-  redirect(`${BASE}?tab=bai-viet`);
+  redirect("/quan-ly/bai-viet");
 }
 
 // ---------------------------------------------------------------- đánh giá

@@ -77,6 +77,11 @@ export const MENU: MenuGroup[] = [
     children: [{ label: "Thư viện giảng dạy", href: `${Q}/noi-dung`, perm: "giao-an" }],
   },
   {
+    // Bài viết đăng lên trang chủ academy.nexuszone.vn (04/12: tách khỏi Thư viện giảng dạy cho dễ tìm).
+    key: "bai-viet", label: "Bài viết", icon: "pen", color: "indigo", section: "kinh-doanh",
+    children: [{ label: "Bài viết", href: `${Q}/bai-viet`, perm: "giao-an" }],
+  },
+  {
     key: "tuyen-sinh", label: "Tuyển sinh", icon: "inbox", color: "pink", section: "kinh-doanh",
     children: [
       // Học thử, Danh sách chờ đã có trên bảng Nhu cầu (03/12/2026); trang riêng vẫn mở được bằng link cũ.

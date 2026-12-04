@@ -13,7 +13,7 @@ import { POST_STATUSES, type CourseOption, type PostAdmin } from "@/lib/content-
 import { slugify } from "@/lib/slug";
 import { POST_TOPICS } from "@/lib/types";
 
-const LIST = "/quan-ly/noi-dung?tab=bai-viet";
+const LIST = "/quan-ly/bai-viet";
 const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
 
 export function PostForm({ post, courses }: { post: PostAdmin | null; courses: CourseOption[] }) {
