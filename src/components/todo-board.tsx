@@ -26,16 +26,16 @@ export function TodoPopup({ groups, closeHref }: { groups: TodoGroup[]; closeHre
   return (
     <Popup closeHref={closeHref} title="Việc cần xử lý" sub={n ? `${n} việc đang chờ` : "Không còn việc tồn"} width={720}>
       {n === 0 && <p className="sub">Mọi việc đã xong.</p>}
-      <div className="grid gap-4">
+      <div className="grid gap-3">
         {groups.map((g) => (
-          <section key={g.key}>
-            <div className="mb-1 flex items-center gap-2.5">
+          <section key={g.key} className="overflow-hidden rounded-[16px] border border-[var(--color-line)]" aria-label={g.title}>
+            <header className="flex items-center gap-2.5 bg-[var(--color-soft)] px-4 py-2.5">
               <Tile icon={g.icon} color={g.color} />
               <b className="min-w-0 flex-1 truncate font-semibold">{g.title}</b>
-              <span className="pill warn">{g.items.length}</span>
-            </div>
+              <span className="pill warn flex-none">{g.items.length} việc</span>
+            </header>
             {g.items.map((it) => (
-              <div key={it.id} className="divide-row flex items-center gap-3 py-2">
+              <div key={it.id} className="flex items-center gap-3 border-t border-[var(--color-line)] px-4 py-2.5">
                 <span className="min-w-0 flex-1">
                   <b className="block truncate font-medium">{it.title}</b>
                   {it.sub && <span className="sub block truncate">{it.sub}</span>}

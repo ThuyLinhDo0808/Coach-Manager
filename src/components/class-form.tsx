@@ -76,18 +76,13 @@ function MonthPicker({ month, picked, from, to, onToggle }: { month: string; pic
  * Học phí tự điền theo Chi phí đào tạo (giá 1 giờ theo khoá học × hình thức, nhân thời lượng buổi); ưu đãi giảm % hoặc tặng thêm buổi
  * (buổi tặng: coach dạy miễn phí, học viên chỉ trả tiền sân). Tick “Bao gồm tiền sân” để cộng tiền sân vào tổng.
  */
-/** Giáo án trung tâm lọc theo ô Khoá học (khớp tên khoá học), giáo án riêng lọc theo coach dạy chính. */
+/** Giáo án khớp ô Khoá học theo tên khoá học (form chọn khoá học bằng tên chương trình). */
 function classPlanGroups(plans: PlanChoices, coaches: Person[], courses: { id: string; title: string }[]) {
   const programOf = (courseId: string) => {
     const t = courses.find((c) => c.id === courseId)?.title.trim().toLowerCase();
     return PROGRAMS.find((p) => p.toLowerCase() === t) ?? null;
   };
-  const groups = planGroups({ center: [], coach: plans.coach }, coaches, null);
-  for (const p of plans.center) {
-    const program = programOf(p.course_id);
-    if (program) groups[0].options.push({ value: `center:${p.id}`, label: `Giáo án trung tâm · ${p.label}`, when: { program } });
-  }
-  return groups;
+  return planGroups(plans, coaches, programOf);
 }
 
 export function ClassForm({
@@ -345,9 +340,12 @@ export function ClassForm({
             <PlanPicker
               id="c_plan"
               name="plan"
-              defaultValue="center:"
+              defaultValue=""
               groups={classPlanGroups(plans, coaches, courses)}
-              hint="Mặc định giáo án trung tâm đúng số buổi. Học viên cần lộ trình riêng thì chọn giáo án riêng của coach dạy chính."
+              need={{ course: program, minutes, sessions: paid }}
+              needLabel={`${program} · ${durationLabel(minutes)} · ${paid} buổi`}
+              createHref="/quan-ly/giao-an"
+              hint="Chỉ hiện giáo án đúng khoá học, thời lượng và số buổi của khoá: giáo án trung tâm và giáo án riêng của coach dạy chính. Coach không dạy theo giáo án thì chọn Giáo án cá nhân hoá."
             />
           </div>
         )}

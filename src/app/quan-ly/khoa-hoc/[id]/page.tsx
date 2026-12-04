@@ -31,7 +31,8 @@ import { getPlanChoices } from "@/lib/coach-plans";
 import { formatVnd } from "@/lib/format";
 import { GENDERS } from "@/lib/labels";
 import { attendanceOf, CLASS_STATUSES, overlaps, renumberSessions, sessionsLeft, type SessionRow } from "@/lib/teaching";
-import { planGroups } from "@/lib/plan-options";
+import { FREE_PLAN, planGroups } from "@/lib/plan-options";
+import { durationLabel } from "@/lib/teach-price";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
@@ -69,7 +70,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
   ]);
   const people = peopleOf(members);
   const coachPeople = withRole(people, "coach", "chu");
-  const planValue = cls.coach_plan_id ? `coach:${cls.coach_plan_id}` : `center:${cls.course_plan_id ?? ""}`;
+  const planValue = cls.plan_free ? FREE_PLAN : cls.coach_plan_id ? `coach:${cls.coach_plan_id}` : `center:${cls.course_plan_id ?? ""}`;
   const personName = (uid: string | null) => people.find((p) => p.id === uid)?.name ?? null;
   const perms = session.perms;
   const canEdit = perms.includes("lop-sua");
@@ -89,6 +90,12 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
   const notEnrolled = allStudents.filter((s) => !active.some((e) => e.student_id === s.id) && s.status !== "da-nghi");
   const daySessions = sessions.filter((s) => s.kind === "day");
   const live = daySessions.filter((s) => s.status !== "huy");
+  // Ô giáo án: lọc theo khoá học / thời lượng / số buổi; giáo án khoá đang dùng luôn hiện (kể cả "tự chọn" cũ).
+  const classPlanOptions = (p: NonNullable<typeof plans>) => {
+    const groups = planGroups(p, coachPeople).map((g) => ({ ...g, options: g.options.map((o) => (o.value === planValue ? { ...o, always: true } : o)) }));
+    if (planValue === "center:") groups[0].options.unshift({ value: "center:", label: "Giáo án trung tâm · tự chọn theo số buổi (đang dùng)", always: true });
+    return groups;
+  };
   const done = live.filter((s) => s.status === "da-day").length;
   const free = live.filter((s) => s.is_free).length;
   const venue = venues.find((v) => v.id === cls.venue_id);
@@ -300,7 +307,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                   {sub && <span className="pill warn flex-none">Dạy thay</span>}
                 </span>
                 <span className="min-w-0 basis-full truncate md:flex-1 md:basis-0">
-                  {s.topic || s.title || "—"}
+                  {s.topic || s.title || (cls.plan_free ? <span className="text-faint">Nội dung do coach chủ động</span> : "—")}
                   {s.is_free && <span className="pill n ml-1.5">Tặng</span>}
                   {cur && <span className="pill lime ml-1.5">Hôm nay</span>}
                 </span>
@@ -754,8 +761,11 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                   id="e_plan"
                   name="plan"
                   defaultValue={planValue}
-                  groups={planGroups(plans, coachPeople, cls.course_id)}
-                  hint="Giáo án riêng chỉ chọn được của coach chính khoá này. Nội dung các buổi chưa dạy đổi theo giáo án mới."
+                  groups={classPlanOptions(plans)}
+                  need={{ course: cls.course_id, minutes: cls.minutes_per_session ?? null, sessions: live.length }}
+                  needLabel={[course?.title, cls.minutes_per_session ? durationLabel(cls.minutes_per_session) : null, `${live.length} buổi`].filter(Boolean).join(" · ")}
+                  createHref={`${Z}/giao-an`}
+                  hint="Chỉ hiện giáo án đúng khoá học, thời lượng và số buổi của khoá (giáo án riêng: của coach chính). Đổi giáo án thì nội dung các buổi chưa dạy đổi theo; Giáo án cá nhân hoá bỏ nội dung soạn sẵn."
                 />
               </div>
             )}

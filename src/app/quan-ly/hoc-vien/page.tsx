@@ -11,13 +11,13 @@ import { serverClient } from "@/lib/supabase/server";
 import { attendanceOf, levelText, STUDENT_STATUSES, type StudentStatus } from "@/lib/teaching";
 import { StudentEdit } from "@/components/student-edit";
 import { StudentFields } from "@/components/student-fields";
-import { peopleOf, teachingFor } from "@/lib/teaching-data";
+import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dmy, vnDate } from "@/lib/time";
 
 export const metadata = { title: "Học viên" };
 
-export default async function HocVienPage({ searchParams }: { searchParams: Promise<{ tt?: string; them?: string; q?: string }> }) {
+export default async function HocVienPage({ searchParams }: { searchParams: Promise<{ tt?: string; them?: string; q?: string; lop?: string; coach?: string }> }) {
   const sp = await searchParams;
   const session = await requirePerm("hoc-vien");
   const Z = session.base;
@@ -42,7 +42,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
 
   // Buổi đã huỷ không trừ vào gói (điểm danh cũ của buổi đó bỏ qua).
   const classOfSession = new Map(sessions.filter((s) => s.status !== "huy").map((s) => [s.id, s.class_id]));
-  const rows = list.map((st) => {
+  const allRows = list.map((st) => {
     const mine = enrollments.filter((e) => e.student_id === st.id);
     const current = mine.find((e) => e.status === "dang-hoc");
     const att = attendance.filter((a) => a.student_id === st.id);
@@ -70,6 +70,8 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
         closer_id: current?.closer_id ?? session.userId,
       },
       classLocked: learnedHere ? "Đã học ở lớp này — chuyển lớp trong hồ sơ học viên." : null,
+      classId: cls?.id ?? null,
+      coachId: cls?.main_coach_id ?? null,
       className: cls?.title ?? (mine.length ? "—" : "Chưa vào lớp"),
       coach: people.find((p) => p.id === cls?.main_coach_id)?.name ?? null,
       progress: current ? (current.sessions_total != null ? `${usedNow}/${current.sessions_total}` : `${usedNow} buổi`) : `${attended.length} buổi`,
@@ -81,6 +83,12 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
       gain: latest?.level_start != null && latest?.level_end != null ? Number(latest.level_end) - Number(latest.level_start) : null,
     };
   });
+
+  // Lọc theo mã lớp và coach phụ trách (04/12/2026, chủ sản phẩm): lớp đang học của học viên và coach dạy chính lớp đó.
+  const rows = allRows.filter((r) => (!sp.lop || r.classId === sp.lop) && (!sp.coach || r.coachId === sp.coach));
+  const classOptions = classes.filter((c) => c.id === sp.lop || allRows.some((r) => r.classId === c.id)).sort((a, b) => a.title.localeCompare(b.title, "vi"));
+  const coachOptions = withRole(people, "coach", "chu").filter((p) => p.id === sp.coach || allRows.some((r) => r.coachId === p.id));
+  const filtered = Boolean(sp.lop || sp.coach);
 
   return (
     <>
@@ -106,19 +114,41 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div className="seg">
           {STUDENT_STATUSES.map((s) => (
-            <Link key={s.value} href={`${Z}/hoc-vien?tt=${s.value}`} className={tab === s.value ? "on" : ""}>
+            <Link key={s.value} href={`${Z}/hoc-vien?tt=${s.value}${sp.lop ? `&lop=${sp.lop}` : ""}${sp.coach ? `&coach=${sp.coach}` : ""}`} className={tab === s.value ? "on" : ""}>
               {s.label} {students.filter((x) => x.status === s.value).length}
             </Link>
           ))}
         </div>
-        <form className="w-full md:w-[260px]">
+        <form className="flex w-full flex-wrap gap-2 md:w-auto" action={`${Z}/hoc-vien`}>
           <input type="hidden" name="tt" value={tab} />
-          <input name="q" className="input" style={{ height: 40 }} placeholder="Tìm tên hoặc số điện thoại" defaultValue={sp.q ?? ""} aria-label="Tìm học viên" />
+          <select name="lop" defaultValue={sp.lop ?? ""} className="input max-md:flex-1" style={{ height: 40, width: "auto" }} aria-label="Mã lớp">
+            <option value="">Mọi mã lớp</option>
+            {classOptions.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+          <select name="coach" defaultValue={sp.coach ?? ""} className="input max-md:flex-1" style={{ height: 40, width: "auto" }} aria-label="Coach phụ trách">
+            <option value="">Mọi coach</option>
+            {coachOptions.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <input name="q" className="input w-full md:w-[220px]" style={{ height: 40 }} placeholder="Tìm tên hoặc số điện thoại" defaultValue={sp.q ?? ""} aria-label="Tìm học viên" />
+          <button className="btn sm navy">Lọc</button>
+          {filtered && (
+            <Link href={`${Z}/hoc-vien?tt=${tab}`} className="btn sm ghost">
+              Bỏ lọc
+            </Link>
+          )}
         </form>
       </div>
 
       {rows.length === 0 ? (
-        <div className="card text-muted">Chưa có học viên nào ở mục này. Học viên được tạo khi bạn chốt một nhu cầu, hoặc thêm tay.</div>
+        <div className="card text-muted">{filtered ? "Không có học viên nào khớp bộ lọc." : "Chưa có học viên nào ở mục này. Học viên được tạo khi bạn chốt một nhu cầu, hoặc thêm tay."}</div>
       ) : (
         <div className="card">
           <div className="hide-m overflow-x-auto">

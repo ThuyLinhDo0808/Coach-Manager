@@ -17,7 +17,13 @@ export type PlanOption = {
   sub?: string;
   /** Chỉ hiện khi ô khác trong cùng form đang có giá trị này (vd. { main_coach_id: "<coach>" }). */
   when?: Record<string, string>;
+  /** Điều kiện của giáo án (khoá học, thời lượng, số buổi): chỉ hiện khi khớp `need` của PlanPicker. null = không ràng buộc. */
+  fit?: { course?: string | null; minutes?: number | null; sessions?: number | null };
+  /** Luôn hiện (giáo án khoá đang dùng). */
+  always?: boolean;
 };
+/** Điều kiện của khoá đang tạo / sửa. */
+export type PlanNeed = { course?: string | null; minutes?: number | null; sessions?: number | null };
 export type PlanGroup = { label: string; /** Nhóm có thể đổi tên theo ô khác: {coach} = tên đang chọn ở ô `nameFrom`. */ options: PlanOption[] };
 
 /**
@@ -25,7 +31,26 @@ export type PlanGroup = { label: string; /** Nhóm có thể đổi tên theo ô
  * Dùng trong form (Thông tin khoá học, Tạo khoá học): gửi giá trị qua ô ẩn `name`. Lựa chọn có `when` chỉ hiện khi các ô
  * khác của form khớp — giáo án riêng chỉ hiện của coach chính đang chọn; đổi coach chính thì quay về lựa chọn đầu tiên.
  */
-export function PlanPicker({ id, name, groups, defaultValue, hint }: { id: string; name: string; groups: PlanGroup[]; defaultValue: string; hint?: string }) {
+export function PlanPicker({
+  id,
+  name,
+  groups,
+  defaultValue,
+  hint,
+  need,
+  needLabel,
+  createHref,
+}: {
+  id: string;
+  name: string;
+  groups: PlanGroup[];
+  defaultValue: string;
+  hint?: string;
+  /** Lọc giáo án theo điều kiện của khoá (04/12/2026); `needLabel` mô tả điều kiện trong thông báo "không có giáo án phù hợp". */
+  need?: PlanNeed;
+  needLabel?: string;
+  createHref?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState(defaultValue);
   const [open, setOpen] = useState(false);
@@ -51,13 +76,20 @@ export function PlanPicker({ id, name, groups, defaultValue, hint }: { id: strin
     return () => form.removeEventListener("change", read);
   }, [keys]);
 
-  const fits = (o: PlanOption) => !o.when || Object.entries(o.when).every(([k, v]) => fields[k] === v);
+  const matches = (o: PlanOption) =>
+    o.always ||
+    !o.fit ||
+    !need ||
+    (["course", "minutes", "sessions"] as const).every((k) => need[k] == null || o.fit![k] == null || o.fit![k] === need[k]);
+  const fits = (o: PlanOption) => (!o.when || Object.entries(o.when).every(([k, v]) => fields[k] === v)) && matches(o);
   const visible = groups.map((g) => ({ ...g, options: g.options.filter(fits) })).filter((g) => g.options.length);
   const all = visible.flatMap((g) => g.options);
-  // Lựa chọn đang chọn bị ẩn (đổi coach chính): dùng lựa chọn đầu tiên (giáo án trung tâm).
+  // Lựa chọn đang chọn bị ẩn (đổi coach chính / khoá học / số buổi): dùng giáo án phù hợp đầu tiên, không có thì cá nhân hoá.
   const loaded = !keys.length || Object.keys(fields).length > 0;
-  const first = groups.flatMap((g) => g.options).find((o) => !o.when);
-  const current = all.find((o) => o.value === value) ?? (loaded ? first : undefined);
+  const real = all.filter((o) => o.fit || o.when || o.always);
+  const free = all.find((o) => !o.fit && !o.when && !o.always);
+  const current = all.find((o) => o.value === value) ?? (loaded ? (real[0] ?? free) : undefined);
+  const noMatch = loaded && real.length === 0;
   const chosen = current?.value ?? "";
 
   useEffect(() => {
@@ -91,7 +123,24 @@ export function PlanPicker({ id, name, groups, defaultValue, hint }: { id: strin
         <span className="min-w-0 truncate">{current?.label ?? "Chọn giáo án"}</span>
         <Icon name="chevron" size={16} className="flex-none rotate-90 text-faint" />
       </button>
-      {hint && <p className="mt-1.5 text-[12.5px] text-faint">{hint}</p>}
+      {noMatch ? (
+        <p className="mt-1.5 rounded-[12px] bg-[var(--color-warnbg)] px-3 py-2 text-[12.5px] text-ink" role="status">
+          <b className="font-semibold">Hiện không có giáo án phù hợp với khoá học này</b>
+          {needLabel ? ` (${needLabel})` : ""}. Đề nghị tạo giáo án
+          {createHref ? (
+            <>
+              {" "}
+              ở{" "}
+              <a href={createHref} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">
+                Đào tạo › Giáo án
+              </a>
+            </>
+          ) : null}
+          , hoặc dùng Giáo án cá nhân hoá (coach chủ động nội dung).
+        </p>
+      ) : (
+        hint && <p className="mt-1.5 text-[12.5px] text-faint">{hint}</p>
+      )}
       {open && (
         <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 rounded-[16px] border border-[var(--color-line)] bg-card p-2 shadow-[0_12px_32px_rgba(11,31,63,0.14)]">
           {count > 6 && (
@@ -103,6 +152,7 @@ export function PlanPicker({ id, name, groups, defaultValue, hint }: { id: strin
           )}
           <div role="listbox" aria-labelledby={id} className="max-h-[300px] overflow-y-auto">
             {shown.length === 0 && <p className="px-3 py-4 text-center text-[13px] text-faint">Không có giáo án phù hợp.</p>}
+            {noMatch && !k && <p className="px-3 pb-1 pt-2 text-[12.5px] text-faint">Chưa có giáo án đúng khoá học, thời lượng và số buổi này.</p>}
             {shown.map((g) => (
               <div key={g.label} className="pb-1">
                 <p className="px-3 pb-1 pt-2 text-[12px] font-semibold text-faint">{g.label}</p>
