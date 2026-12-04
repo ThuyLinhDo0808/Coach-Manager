@@ -85,6 +85,7 @@ export const MENU: MenuGroup[] = [
     children: [
       // Học thử, Danh sách chờ đã có trên bảng Nhu cầu (03/12/2026); trang riêng vẫn mở được bằng link cũ.
       { label: "Nhu cầu", href: `${Q}/nhu-cau`, perm: "tuyen-sinh", also: new RegExp(`^${Q}/nhu-cau/(hoc-thu|cho)`) },
+      { label: "Lịch tuyển sinh", href: `${Q}/lich-tuyen-sinh`, perm: "giao-an" },
       { label: "Form đăng ký", href: `${Q}/nhu-cau/form`, perm: "tuyen-sinh" },
     ],
   },
