@@ -122,6 +122,8 @@ export const teamProfileSchema = z.object({
   is_public: z.boolean(),
   sort: int(0, 999, "Thứ tự là số từ 0 trở lên"),
 });
+/** Coach tự sửa hồ sơ của mình: không có tài khoản gắn, Coach trưởng, thứ tự (database giữ các cột này). */
+export const myProfileSchema = teamProfileSchema.omit({ id: true, user_id: true, is_head: true, sort: true });
 
 export const venueSchema = z.object({
   id: optId,
