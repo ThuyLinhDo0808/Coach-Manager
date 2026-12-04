@@ -37,7 +37,7 @@ export default async function FormPage() {
             </div>
           </div>
         ))}
-        <p className="mt-3 text-xs text-faint">Gắn link form với một khoá cụ thể bằng cách thêm <span className="num">?khoa=&lt;mã khoá&gt;</span>, ví dụ <span className="num">/dang-ky?khoa=lop-1-1</span>. Nội dung trang công khai sửa ở Cài đặt › Hồ sơ trung tâm và Lớp &amp; khoá học.</p>
+        <p className="mt-3 text-xs text-faint">Gắn link form với một khoá cụ thể bằng cách thêm <span className="num">?khoa=&lt;mã khoá&gt;</span>, ví dụ <span className="num">/dang-ky?khoa=lop-1-1</span>. Liên hệ và việc nhận học viên sửa ở Cài đặt › Liên hệ &amp; tuyển sinh; khoá học ở Lớp &amp; khoá học.</p>
       </div>
     </>
   );

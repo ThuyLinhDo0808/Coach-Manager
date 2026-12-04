@@ -73,7 +73,7 @@ export type VenueAdmin = {
 export type CourseAdmin = Course & { is_public: boolean; sort: number };
 
 export const SETTINGS_MENU = [
-  { slug: "ho-so", label: "Hồ sơ trung tâm", icon: "star", color: "blue", desc: "Tên, logo, giới thiệu trung tâm và liên hệ hiện trên trang công khai" },
+  { slug: "ho-so", label: "Liên hệ & tuyển sinh", icon: "phone", color: "blue", desc: "Cách học viên liên hệ trung tâm và việc nhận đăng ký học thử" },
   { slug: "san", label: "Sân dạy", icon: "map", color: "teal", desc: "Nơi dạy, địa chỉ và bảng giá thuê theo khung giờ" },
   { slug: "mau-khoa", label: "Khoá học", icon: "book", color: "indigo", desc: "Thông tin từng khoá hiển thị trên trang chủ Academy" },
   { slug: "gia-day", label: "Chi phí đào tạo", icon: "wallet", color: "cyan", desc: "Học phí 1 giờ theo khoá học và hình thức lớp, mục đã gồm, chi phí dịch vụ báo giá thêm — Tạo khoá học tự tính học phí theo đây" },

@@ -32,7 +32,7 @@ export function PublicShell({
   profile,
   children,
 }: {
-  /** Hồ sơ trung tâm (bảng coaches): logo, tên, liên hệ, ảnh bìa, đang nhận học viên. */
+  /** Hồ sơ trung tâm (bảng coaches): logo, tên, liên hệ, đang nhận học viên. */
   coach: Coach;
   /** Coach của trang này (team_profiles) — thẻ bên trái là hồ sơ của coach, không phải của trung tâm (chủ sản phẩm 05/12). */
   profile: TeamProfile;
@@ -69,11 +69,8 @@ export function PublicShell({
           </div>
         </div>
       </header>
-      {coach.bg_url && <div className="pub-bg" style={{ backgroundImage: `url(${JSON.stringify(coach.bg_url)})` }} aria-hidden />}
-      <div
-        className={`pub-cover ${coach.cover_url ? "has-img" : ""}`}
-        style={coach.cover_url ? { backgroundImage: `linear-gradient(180deg, rgba(15,27,51,.15), rgba(15,27,51,.55)), url(${JSON.stringify(coach.cover_url)})` } : undefined}
-      />
+      {/* Dải màu đầu trang (không còn ảnh bìa / ảnh nền của trung tâm — chủ sản phẩm 05/12/2026). */}
+      <div className="pub-cover" />
       <div className="pub-wrap">
         <aside className="card pcard">
           <Avatar name={t.display_name} url={t.avatar_url} size={112} />
