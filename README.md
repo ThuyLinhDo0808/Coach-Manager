@@ -336,7 +336,7 @@ Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 
 - **Báo cáo lãi / lỗ** (quản lý, cổ đông): theo buổi đã dạy — doanh thu đã dạy − coach − sale = phần trung tâm giữ; lãi / lỗ = cổ đông nhận + quỹ tăng thêm (vào − chi quỹ) + (học viên trả trợ giảng − phải trả trợ giảng). Số lấy qua hàm `split_summary` nên quản lý / cổ đông không thấy học phí từng học viên.
 - **Thống kê** (quản lý đào tạo): Doanh thu (04/12/2026: theo tháng đã dạy / đã thu, đã thu so với đã dạy, theo khoá học, hình thức, coach đứng lớp, học viên mới / học tiếp — phần chia tiền và lãi / lỗ chỉ ở Tài chính › Báo cáo), Tuyển sinh (phễu, nguồn, theo người chốt), Học viên (mới, chuyên cần, học tiếp, DUPR), Hiệu suất coach (buổi, dạy thay, lượt học viên, doanh thu, phần coach).
-- **Thu nhập của tôi** (coach, sale, trợ giảng): phần dạy, phần chốt, trợ giảng của tháng (tạm tính tới khi chốt) và lịch sử chi trả. **Phần của tôi** (cổ đông): phần cổ đông theo tháng; Admin NexusZone gắn tài khoản cho cổ đông trong phần mềm NexusZone Admin.
+- **Thu nhập của tôi** (coach, sale, trợ giảng): phần dạy, phần chốt, trợ giảng của tháng (tạm tính tới khi chốt) và lịch sử chi trả — chi tiết theo buổi dạng bảng (ngày, lớp · buổi N, số học viên, tiền), cột phải *Đã chốt & chi trả*. Khu Coach (04/12/2026): trang có dải tab thì không lặp tiêu đề trang; *Giáo án của tôi* chưa có giáo án thì hiện khối hướng dẫn giữa trang. **Phần của tôi** (cổ đông): phần cổ đông theo tháng; Admin NexusZone gắn tài khoản cho cổ đông trong phần mềm NexusZone Admin.
 - Tab "Lương & hoa hồng" cũ trong Sổ thu chi đã bỏ: hoa hồng theo % offer được thay bằng 10% theo buổi cho người chốt.
 
 ## Kết nối NexusZone Play

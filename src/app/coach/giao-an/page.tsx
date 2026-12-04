@@ -3,6 +3,7 @@ import { deleteCoachPlan } from "@/app/quan-ly/_actions/coach-plans";
 import { PageHead } from "@/components/admin-shell";
 import { CoachPlanEditor } from "@/components/coach-plan-editor";
 import { PlanSearchList } from "@/components/coach-plan-list";
+import { Icon } from "@/components/icon";
 import { Popup } from "@/components/popup";
 import { requirePerm } from "@/lib/auth";
 import { getCoachPlans, planItems } from "@/lib/coach-plans";
@@ -39,41 +40,62 @@ export default async function GiaoAnCuaToi({ searchParams }: { searchParams: Pro
   return (
     <>
       <PageHead icon="file" color="indigo" title="Giáo án của tôi" sub="Giáo án bạn tự xây dựng cho học viên của mình">
-        {center.length > 0 && (
+        {plans.length > 0 && center.length > 0 && (
           <Link href={`${here}${here.includes("?") ? "&" : "?"}chep=1`} scroll={false} className="btn">
             Chép từ giáo án trung tâm
           </Link>
         )}
-        <Link href={`${Z}/giao-an?moi=1`} className="btn primary">
-          + Giáo án mới
-        </Link>
+        {plans.length > 0 && (
+          <Link href={`${Z}/giao-an?moi=1`} className="btn primary">
+            + Giáo án mới
+          </Link>
+        )}
       </PageHead>
       {!ok && <div className="err mb-4">Database chưa có bảng giáo án riêng — cần chạy migration 20261231000000_coach_plans.sql.</div>}
-      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
-        <div className="card min-w-0">
-          <h2 className="h2">Giáo án ({plans.length})</h2>
-          <PlanSearchList
-            items={planItems(plans, uses, courses)}
-            selected={isNew ? null : plan?.id}
-            hrefOf={`${Z}/giao-an?id=`}
-            courses={courses}
-            empty="Chưa có giáo án nào. Bấm “+ Giáo án mới” hoặc chép từ giáo án trung tâm."
-          />
+      {plans.length === 0 && !isNew ? (
+        <div className="grid place-items-center rounded-[24px] border border-dashed border-[var(--color-line)] px-6 py-14 text-center">
+          <span className="ricon mb-3" aria-hidden="true">
+            <Icon name="file" size={20} />
+          </span>
+          <h2 className="text-[19px] font-semibold">Chưa có giáo án nào</h2>
+          <p className="mt-1 max-w-[440px] text-[14px] text-muted">Tự xây lộ trình cho học viên của bạn. Quản lý đào tạo xem được và chọn cho khoá bạn dạy chính.</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {center.length > 0 && (
+              <Link href={`${Z}/giao-an?chep=1`} scroll={false} className="btn">
+                Chép từ giáo án trung tâm
+              </Link>
+            )}
+            <Link href={`${Z}/giao-an?moi=1`} className="btn primary">
+              + Giáo án mới
+            </Link>
+          </div>
         </div>
-        {draft || isNew ? (
+      ) : (
+        <div className="grid items-start gap-5 md:grid-cols-[minmax(0,330px)_minmax(0,1fr)]">
+          <div className="gpanel !gap-3">
+            <h2 className="text-[17px] font-semibold">
+              Giáo án <span className="num font-normal text-faint">· {plans.length}</span>
+            </h2>
+            <PlanSearchList
+              items={planItems(plans, uses, courses)}
+              selected={isNew ? null : plan?.id}
+              hrefOf={`${Z}/giao-an?id=`}
+              courses={courses}
+              grey
+              empty="Chưa có giáo án nào — đang soạn giáo án mới."
+            />
+          </div>
           <div className="grid min-w-0 gap-3">
             <CoachPlanEditor key={plan?.id ?? `moi-${from?.id ?? ""}`} plan={draft} courses={courses} usedIn={usedIn} saved={sp.ok === "1"} />
             {plan && (
               <form action={deleteCoachPlan} className="flex justify-end">
                 <input type="hidden" name="id" value={plan.id} />
-                <button className="btn sm text-bad">{usedIn.length ? "Xoá giáo án (khoá đang dùng quay về giáo án trung tâm)" : "Xoá giáo án"}</button>
+                <button className="btn sm text-bad" title={usedIn.length ? "Khoá đang dùng sẽ quay về giáo án trung tâm" : undefined}>Xoá giáo án</button>
               </form>
             )}
           </div>
-        ) : (
-          <div className="card text-center text-muted">Chọn một giáo án bên trái hoặc tạo giáo án mới.</div>
-        )}
-      </div>
+        </div>
+      )}
       {sp.chep === "1" && (
         <Popup title="Chép từ giáo án trung tâm" sub="Chọn giáo án làm điểm bắt đầu — bản chép là của bạn, sửa thoải mái." closeHref={here}>
           <div className="grid max-h-[60vh] gap-1 overflow-y-auto">

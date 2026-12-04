@@ -109,7 +109,7 @@ export function SubTabs({ perms, zone, always }: { perms: Perm[]; zone: Zone; al
   }, [active?.child]);
   if (!active || active.group.children.length < 2) return null;
   return (
-    <div className={`${always ? "" : "only-m "}mb-4 min-w-0`}>
+    <div className={`${always ? "subtabs " : "only-m "}mb-4 min-w-0`}>
       <nav ref={ref} className="seg" aria-label={`Mục con của ${active.group.label}`} style={{ maxWidth: "100%" }}>
         {active.group.children.map((c) =>
           c.href ? (

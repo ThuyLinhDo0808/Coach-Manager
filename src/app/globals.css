@@ -428,6 +428,10 @@ body {
   .panel .kpis > .kpi.card:first-child { background: var(--grad-navy); box-shadow: none; }
   .panel .h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 16px; }
   .panel .phead { margin-bottom: 20px; }
+  /* Khu Coach / Học viên: tab mục con đã ghi tên trang — đầu trang chỉ còn câu mô tả + nút (04/12, chủ sản phẩm: lặp tiêu đề nhìn bẩn). */
+  .panel .subtabs + .phead { align-items: center; }
+  .panel .subtabs + .phead h1 { display: none; }
+  .panel .subtabs + .phead p { margin-top: 0; }
   .panel .phead h1 { font-size: 22px; letter-spacing: -0.02em; }
   .panel .phead p { font-size: 14px; margin-top: 2px; }
   /* hàng danh sách (mẫu Tutelo "Find your teacher") */
@@ -492,6 +496,7 @@ body {
     .phead .acts .btn { flex: 1; }
     .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
     .kpi .v { font-size: 28px !important; margin-top: 10px; }
+    .kpi .v.money { font-size: 21px !important; white-space: nowrap; }
     .kpi .l { font-size: 13.5px; }
     a.kpi::after { top: 16px; right: 16px; width: 18px; height: 18px; }
     .kpis > .kpi:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
