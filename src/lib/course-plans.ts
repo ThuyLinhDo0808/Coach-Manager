@@ -12,21 +12,25 @@ export type CoursePlan = {
 
 export const PLAN_SESSIONS = [10, 20, 30];
 export const PLAN_MINUTES = [120, 90, 60];
-export const PLAN_AUDIENCES = [
-  { value: "moi", label: "Chưa chơi thể thao" },
+// Đối tượng của giáo án: chỉ còn 2 lựa chọn (04/12/2026, chủ sản phẩm). Hai mã cũ chỉ để đọc giáo án đã lưu.
+const OLD_AUDIENCES = [
   { value: "the-thao", label: "Đã chơi thể thao" },
-  { value: "nang-khieu", label: "Có năng khiếu thể thao" },
   { value: "khac", label: "Nhóm khác" },
 ] as const;
-export type PlanAudience = (typeof PLAN_AUDIENCES)[number]["value"];
-export const audienceLabel = (v: string) => PLAN_AUDIENCES.find((a) => a.value === v)?.label ?? v;
+export const PLAN_AUDIENCES = [
+  { value: "moi", label: "Chưa chơi thể thao" },
+  { value: "nang-khieu", label: "Có năng khiếu thể thao" },
+] as const;
+export type PlanAudience = (typeof PLAN_AUDIENCES)[number]["value"] | (typeof OLD_AUDIENCES)[number]["value"];
+export const audienceLabel = (v: string) => [...PLAN_AUDIENCES, ...OLD_AUDIENCES].find((a) => a.value === v)?.label ?? v;
 
 /** "10 buổi · 120 phút · Chưa chơi thể thao" */
 export const planLabel = (p: Pick<CoursePlan, "sessions" | "minutes" | "audience">) => `${p.sessions} buổi · ${p.minutes} phút · ${audienceLabel(p.audience)}`;
 
 /** Sắp: số buổi tăng dần, 120 → 90 → 60 phút, đối tượng theo thứ tự danh sách. */
 export function sortPlans<T extends { sessions: number; minutes: number; audience: string }>(list: T[]): T[] {
-  const ai = (a: string) => PLAN_AUDIENCES.findIndex((x) => x.value === a);
+  const order: string[] = [...PLAN_AUDIENCES, ...OLD_AUDIENCES].map((x) => x.value);
+  const ai = (a: string) => order.indexOf(a);
   return [...list].sort((a, b) => a.sessions - b.sessions || b.minutes - a.minutes || ai(a.audience) - ai(b.audience));
 }
 

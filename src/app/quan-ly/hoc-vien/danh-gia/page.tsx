@@ -72,28 +72,51 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
   const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name ?? "Chưa ghi sân";
   const feedback = reviews.filter((r) => r.feedback);
 
-  const tiles = [
-    { label: "Chất lượng sân", s: avg(reviews.map((r) => r.venue_stars)) },
-    { label: "Coach", s: avg(reviews.map((r) => r.coach_stars)) },
-    { label: "Khoá học", s: avg(reviews.map((r) => r.course_stars)) },
-  ];
-  /** Bảng trung bình theo nhóm (coach / khoá / sân). */
-  const groupBy = (key: (r: StudentReview) => string | null, pick: (r: StudentReview) => number | null) => {
-    const m = new Map<string, number[]>();
-    for (const r of reviews) {
-      const v = pick(r);
-      if (v == null) continue;
-      const k = key(r) ?? "";
-      m.set(k, [...(m.get(k) ?? []), v]);
-    }
-    return [...m.entries()].map(([k, xs]) => ({ k, avg: xs.reduce((a, b) => a + b, 0) / xs.length, n: xs.length })).sort((a, b) => b.avg - a.avg || b.n - a.n);
-  };
-  const byCoach = groupBy((r) => r.staff_user_id, (r) => r.coach_stars).map((g) => {
-    const after = sessionStars.filter((x) => x.staff_user_id === (g.k || null));
-    return { ...g, name: nameOf(g.k || null), after: after.length ? { avg: after.reduce((a, b) => a + b.stars, 0) / after.length, n: after.length } : null };
+  // Tổng hợp theo đúng đối tượng được chấm (04/12/2026, chủ sản phẩm: bỏ ô trung bình chung — không biết sân / khoá / coach nào).
+  // Mỗi đánh giá gắn lớp; thiếu khoá / coach / sân thì lấy theo lớp.
+  const ctx = reviews.map((r) => {
+    const cls = classes.find((c) => c.id === r.class_id);
+    return { r, course: r.course_id ?? cls?.course_id ?? null, coach: r.staff_user_id ?? cls?.main_coach_id ?? null, venue: r.venue_id ?? cls?.venue_id ?? null };
   });
-  const byCourse = groupBy((r) => r.course_id, (r) => r.course_stars).map((g) => ({ ...g, name: courseTitle(g.k || null) }));
-  const byVenue = groupBy((r) => r.venue_id, (r) => r.venue_stars).map((g) => ({ ...g, name: venueName(g.k || null) }));
+  type Ctx = (typeof ctx)[number];
+  const stat = (xs: (number | null)[]) => avg(xs);
+  const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => Boolean(x)))];
+  const group = (key: (c: Ctx) => string | null) => {
+    const m = new Map<string, Ctx[]>();
+    for (const c of ctx) m.set(key(c) ?? "", [...(m.get(key(c) ?? "") ?? []), c]);
+    return [...m.entries()].map(([k, xs]) => ({ k, xs }));
+  };
+  const sortBy = <T extends { main: { avg: number; n: number } | null }>(list: T[]) => list.sort((a, b) => (b.main?.avg ?? -1) - (a.main?.avg ?? -1) || (b.main?.n ?? 0) - (a.main?.n ?? 0));
+  const coachKeys = uniq([...ctx.map((c) => c.coach), ...sessionStars.map((x) => x.staff_user_id)]);
+  const byCoach = sortBy(
+    coachKeys.map((k) => {
+      const xs = ctx.filter((c) => c.coach === k);
+      const after = sessionStars.filter((x) => x.staff_user_id === k);
+      return {
+        k,
+        name: nameOf(k),
+        main: stat(xs.map((c) => c.r.coach_stars)),
+        after: after.length ? { avg: after.reduce((a, b) => a + b.stars, 0) / after.length, n: after.length } : null,
+        sub: uniq(xs.map((c) => c.course)).map(courseTitle).join(", "),
+      };
+    }),
+  );
+  const byCourse = sortBy(group((c) => c.course).map(({ k, xs }) => ({ k, name: courseTitle(k || null), main: stat(xs.map((c) => c.r.course_stars)), sub: uniq(xs.map((c) => c.coach)).map(nameOf).join(", ") })));
+  const byVenue = sortBy(group((c) => c.venue).map(({ k, xs }) => ({ k, name: venueName(k || null), main: stat(xs.map((c) => c.r.venue_stars)), sub: `${uniq(xs.map((c) => c.r.class_id)).length} lớp` })));
+  const byClass = group((c) => c.r.class_id)
+    .map(({ k, xs }) => ({
+      k,
+      title: classTitle(k || null),
+      course: courseTitle(xs[0].course),
+      coach: nameOf(xs[0].coach),
+      venue: venueName(xs[0].venue),
+      v: stat(xs.map((c) => c.r.venue_stars)),
+      c: stat(xs.map((c) => c.r.coach_stars)),
+      k2: stat(xs.map((c) => c.r.course_stars)),
+      n: xs.length,
+      fb: xs.filter((c) => c.r.feedback).length,
+    }))
+    .sort((a, b) => a.title.localeCompare(b.title, "vi"));
 
   const Z = session.base;
   const tab = (k: string) => `${Z}/hoc-vien/danh-gia${k === "tong-hop" ? "" : `?xem=${k}`}`;
@@ -121,59 +144,97 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
 
       {view === "tong-hop" && (
         <>
-          <div className="kpis">
-            {tiles.map((x) => (
-              <div key={x.label} className="card kpi">
-                <div className="l">{x.label}</div>
-                <div className="v">{x.s ? fmt(x.s.avg) : "—"}</div>
-                <div className="s">{x.s ? `${x.s.n} lượt chấm` : "chưa có lượt chấm"}</div>
-              </div>
-            ))}
-            <Link href={tab("gop-y")} className="card kpi">
-              <div className="l">Góp ý</div>
-              <div className="v">{feedback.length}</div>
-              <div className="s">từ học viên</div>
-            </Link>
-          </div>
-          {reviews.length === 0 && (
+          {reviews.length === 0 && sessionStars.length === 0 && (
             <div className="card text-muted">Chưa có học viên nào đánh giá. Học viên đánh giá ở khu học viên (Khoá học › Khoá của tôi) sau khi học ít nhất một buổi.</div>
           )}
-          {reviews.length > 0 && (
+          {(reviews.length > 0 || sessionStars.length > 0) && (
             <div className="grid items-start gap-4 lg:grid-cols-3">
-              <section className="card min-w-0">
-                <h2 className="h2">Theo coach</h2>
-                {byCoach.map((g, i) => (
-                  <div key={g.k} className={`py-2.5 ${i ? "divide-row" : ""}`}>
-                    <b className="block truncate">{g.name}</b>
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-[13.5px]">
-                      {score(g)}
-                      {g.after && <span className="text-faint">sau buổi {fmt(g.after.avg)} ★ ({g.after.n})</span>}
+              {(
+                [
+                  ["Theo coach", "Điểm coach (học viên chấm cuối khoá) · sau buổi", byCoach, "Chưa có lượt chấm coach."],
+                  ["Theo khoá học", "Điểm khoá học · coach dạy", byCourse, "Chưa có lượt chấm khoá học."],
+                  ["Theo sân", "Điểm chất lượng sân · số lớp", byVenue, "Chưa có lượt chấm sân."],
+                ] as const
+              ).map(([title, hint, list, empty]) => (
+                <section key={title} className="card min-w-0">
+                  <h2 className="h2">
+                    <span>
+                      {title}
+                      <span className="sub mt-0.5 block font-normal">{hint}</span>
+                    </span>
+                  </h2>
+                  {list.map((g, i) => (
+                    <div key={g.k} className={`py-2.5 ${i ? "divide-row" : ""}`}>
+                      <div className="flex items-center justify-between gap-3">
+                        <b className="min-w-0 truncate">{g.name}</b>
+                        <span className="flex-none text-[13.5px]">{score(g.main)}</span>
+                      </div>
+                      <div className="flex flex-wrap justify-between gap-x-3 text-[13px] text-faint">
+                        <span className="min-w-0 truncate">{g.sub || "—"}</span>
+                        {"after" in g && g.after && <span className="flex-none">sau buổi {fmt(g.after.avg)} ★ ({g.after.n})</span>}
+                      </div>
+                    </div>
+                  ))}
+                  {list.length === 0 && <p className="text-muted">{empty}</p>}
+                </section>
+              ))}
+            </div>
+          )}
+          {byClass.length > 0 && (
+            <section className="card mt-4">
+              <h2 className="h2">
+                <span>
+                  Theo lớp
+                  <span className="sub mt-0.5 block font-normal">Mỗi lớp: khoá học, coach dạy chính, sân — để biết điểm thấp nằm ở đâu</span>
+                </span>
+              </h2>
+              <div className="hide-m overflow-x-auto">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>Lớp</th>
+                      <th>Khoá học</th>
+                      <th>Coach</th>
+                      <th>Sân</th>
+                      <th className="text-right!">Sân</th>
+                      <th className="text-right!">Coach</th>
+                      <th className="text-right!">Khoá học</th>
+                      <th className="text-right!">Lượt</th>
+                      <th className="text-right!">Góp ý</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {byClass.map((x) => (
+                      <tr key={x.k}>
+                        <td className="font-semibold whitespace-nowrap">{x.k ? <Link href={`${Z}/khoa-hoc/${x.k}`}>{x.title}</Link> : x.title}</td>
+                        <td className="text-muted">{x.course}</td>
+                        <td className="text-muted">{x.coach}</td>
+                        <td className="text-muted">{x.venue}</td>
+                        <td className="num text-right">{x.v ? fmt(x.v.avg) : <span className="text-faint">—</span>}</td>
+                        <td className="num text-right">{x.c ? fmt(x.c.avg) : <span className="text-faint">—</span>}</td>
+                        <td className="num text-right">{x.k2 ? fmt(x.k2.avg) : <span className="text-faint">—</span>}</td>
+                        <td className="num text-right">{x.n}</td>
+                        <td className="num text-right">{x.fb || <span className="text-faint">—</span>}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="only-m">
+                {byClass.map((x, i) => (
+                  <div key={x.k} className={`py-2.5 ${i ? "divide-row" : ""}`}>
+                    <b className="block truncate">{x.title}</b>
+                    <div className="truncate text-[13px] text-faint">{[x.course, x.coach, x.venue].join(" · ")}</div>
+                    <div className="mt-1 flex flex-wrap gap-x-4 text-[13.5px]">
+                      <span>Sân <b className="num">{x.v ? fmt(x.v.avg) : "—"}</b></span>
+                      <span>Coach <b className="num">{x.c ? fmt(x.c.avg) : "—"}</b></span>
+                      <span>Khoá <b className="num">{x.k2 ? fmt(x.k2.avg) : "—"}</b></span>
+                      <span className="text-faint">{x.n} lượt</span>
                     </div>
                   </div>
                 ))}
-                {byCoach.length === 0 && <p className="text-muted">Chưa có lượt chấm coach.</p>}
-              </section>
-              <section className="card min-w-0">
-                <h2 className="h2">Theo khoá học</h2>
-                {byCourse.map((g, i) => (
-                  <div key={g.k} className={`py-2.5 ${i ? "divide-row" : ""}`}>
-                    <b className="block truncate">{g.name}</b>
-                    <div className="text-[13.5px]">{score(g)}</div>
-                  </div>
-                ))}
-                {byCourse.length === 0 && <p className="text-muted">Chưa có lượt chấm khoá học.</p>}
-              </section>
-              <section className="card min-w-0">
-                <h2 className="h2">Theo sân</h2>
-                {byVenue.map((g, i) => (
-                  <div key={g.k} className={`py-2.5 ${i ? "divide-row" : ""}`}>
-                    <b className="block truncate">{g.name}</b>
-                    <div className="text-[13.5px]">{score(g)}</div>
-                  </div>
-                ))}
-                {byVenue.length === 0 && <p className="text-muted">Chưa có lượt chấm sân.</p>}
-              </section>
-            </div>
+              </div>
+            </section>
           )}
         </>
       )}
