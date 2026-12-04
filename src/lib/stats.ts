@@ -71,3 +71,53 @@ export function statRange(raw: string | undefined, thisMonth: string) {
   const months = lastMonths(thisMonth, n);
   return { n, months, first: months[0], last: thisMonth };
 }
+
+/** Một dòng chia tiền (split_entries) — mỗi học viên × buổi có nhiều dòng (coach, sale, quỹ…) cùng base_amount. */
+export type RevenueEntry = { session_id: string | null; student_id: string | null; enrollment_id: string | null; base_amount: number; party_kind: string; party_user_id: string | null };
+
+/**
+ * Doanh thu đã dạy chia theo nguồn (Thống kê › Doanh thu, 04/12/2026): theo khoá học, hình thức, coach đứng lớp,
+ * học viên mới / học tiếp. Mỗi (buổi, học viên, đăng ký) tính một lần học phí (base_amount); coach đứng lớp lấy từ dòng phần coach.
+ */
+export function revenueBreakdown(
+  entries: RevenueEntry[],
+  sessionClass: Map<string, string | null>,
+  classes: { id: string; program?: string | null; format?: string | null }[],
+  enrollments: { id: string; student_id: string; created_at?: string | null }[],
+) {
+  const units = new Map<string, { amount: number; session: string | null; student: string | null; enrollment: string | null; coach: string | null }>();
+  for (const e of entries) {
+    const k = `${e.session_id}|${e.student_id}|${e.enrollment_id}`;
+    const u = units.get(k) ?? { amount: Number(e.base_amount) || 0, session: e.session_id, student: e.student_id, enrollment: e.enrollment_id, coach: null };
+    if (e.party_kind === "coach" && e.party_user_id) u.coach = e.party_user_id;
+    units.set(k, u);
+  }
+  const cls = new Map(classes.map((c) => [c.id, c]));
+  const enr = new Map(enrollments.map((e) => [e.id, e]));
+  // Đăng ký "học tiếp": học viên đã có đăng ký khác tạo trước đó.
+  const again = (id: string | null) => {
+    const e = id ? enr.get(id) : undefined;
+    if (!e?.created_at) return false;
+    return enrollments.some((o) => o.id !== e.id && o.student_id === e.student_id && (o.created_at ?? "") < e.created_at!);
+  };
+  const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+  const byProgram = new Map<string, number>();
+  const byFormat = new Map<string, number>();
+  const byCoach = new Map<string, number>();
+  let fresh = 0;
+  let repeat = 0;
+  const students = new Set<string>();
+  const sessions = new Set<string>();
+  for (const u of units.values()) {
+    const c = u.session ? cls.get(sessionClass.get(u.session) ?? "") : undefined;
+    add(byProgram, c?.program ?? "Khác", u.amount);
+    add(byFormat, c?.format ?? "Khác", u.amount);
+    add(byCoach, u.coach ?? "", u.amount);
+    if (again(u.enrollment)) repeat += u.amount;
+    else fresh += u.amount;
+    if (u.student) students.add(u.student);
+    if (u.session) sessions.add(u.session);
+  }
+  const sorted = (m: Map<string, number>) => [...m.entries()].map(([key, value]) => ({ key, value })).sort((a, b) => b.value - a.value);
+  return { byProgram: sorted(byProgram), byFormat: sorted(byFormat).sort((a, b) => a.key.localeCompare(b.key)), byCoach: sorted(byCoach), fresh, repeat, students: students.size, sessions: sessions.size };
+}
