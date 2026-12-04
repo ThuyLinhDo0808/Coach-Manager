@@ -118,6 +118,7 @@ Từ 30/11 mọi người đăng nhập bằng **tài khoản NexusZone** ở `/
 ### Hồ sơ trung tâm và hồ sơ coach
 
 - **Cài đặt › Hồ sơ trung tâm** (bảng `coaches`): tên trung tâm, logo, câu giới thiệu, khu vực, ảnh bìa / nền, bộ ảnh, giới thiệu trung tâm, phương pháp đào tạo, điểm mạnh, hành trình phát triển, số liệu, liên hệ. Tên và logo hiện ở thanh đầu trang, thẻ trung tâm, tiêu đề tab trình duyệt, trang đăng nhập.
+- **Đội ngũ › Phân công lớp** (`/quan-ly/doi-ngu/phan-cong`): một bảng các khoá đang chạy — coach chính, trợ giảng, buổi tiếp theo; khoá có buổi hôm nay tô xanh. **Đổi người** mở popup: đổi coach chính / trợ giảng cho cả khoá (áp cho buổi chưa diễn ra) hoặc thay coach từng buổi 14 ngày tới — buổi không do coach chính dạy ghi "dạy thay".
 - **Đội ngũ › Hồ sơ trên web** (bảng `team_profiles`, chỉ quản lý đào tạo): mỗi coach một hồ sơ — ảnh, chức danh, DUPR, giới thiệu, phong cách, điểm mạnh, kinh nghiệm, số liệu; bật **Coach trưởng** cho người đại diện (mỗi trung tâm một người), tắt **Hiện trên trang công khai** để ẩn. Trang công khai: `/doi-ngu` (danh sách) và `/doi-ngu/<mã>` (hồ sơ, có nút đăng ký học thử ghi sẵn tên coach).
 - Migration `20261129000000_academy_team_profiles.sql` chép hồ sơ cũ (đang là của Coach Trung Muối) thành hồ sơ Coach trưởng. Sau khi chạy: vào Hồ sơ trung tâm đổi **Tên trung tâm** thành NexusZone Academy, tải logo, viết lại phần giới thiệu cho trung tâm.
 
