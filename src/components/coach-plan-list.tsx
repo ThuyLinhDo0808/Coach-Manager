@@ -8,9 +8,9 @@ import { fold } from "@/lib/fold";
 
 const PAGE = 30;
 
-function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+function SearchBox({ value, onChange, placeholder, grey }: { value: string; onChange: (v: string) => void; placeholder: string; grey?: boolean }) {
   return (
-    <label className="flex h-11 w-full min-w-0 items-center gap-2 rounded-full bg-[var(--color-soft)] px-4">
+    <label className={`flex h-11 w-full min-w-0 items-center gap-2 rounded-full px-4 ${grey ? "bg-card" : "bg-[var(--color-soft)]"}`}>
       <SearchIcon />
       <span className="sr-only">{placeholder}</span>
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={60} className="h-full w-full min-w-0 bg-transparent text-[14px] outline-none" />
@@ -39,7 +39,7 @@ export type PlanItem = { id: string; title: string; course_id: string | null; co
  * tìm theo tên giáo án / khoá học (không dấu), lọc theo khoá học và Đang dùng / Chưa dùng; hiện 30 rồi "Xem thêm".
  * Dùng ở khu Coach (Giáo án của tôi) và khu Quản lý (giáo án của coach đang chọn).
  */
-export function PlanSearchList({ items, selected, hrefOf, courses, empty }: { items: PlanItem[]; selected?: string | null; hrefOf: string; courses: { id: string; title: string }[]; empty: string }) {
+export function PlanSearchList({ items, selected, hrefOf, courses, empty, grey }: { items: PlanItem[]; selected?: string | null; hrefOf: string; courses: { id: string; title: string }[]; empty: string; /** Đặt trên nền xám (gpanel, khu Coach). */ grey?: boolean }) {
   const [q, setQ] = useState("");
   const [course, setCourse] = useState("");
   const [use, setUse] = useState<"all" | "used" | "free">("all");
@@ -58,7 +58,7 @@ export function PlanSearchList({ items, selected, hrefOf, courses, empty }: { it
   if (!items.length) return <p className="py-8 text-center text-[13.5px] text-faint">{empty}</p>;
   return (
     <div className="min-w-0">
-      <SearchBox value={q} onChange={(v) => (setQ(v), reset())} placeholder="Tìm tên giáo án, khoá học…" />
+      <SearchBox grey={grey} value={q} onChange={(v) => (setQ(v), reset())} placeholder="Tìm tên giáo án, khoá học…" />
       <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Lọc giáo án">
         {chip("all", "Tất cả", base.length)}
         {chip("used", "Đang dùng", base.filter((r) => r.used > 0).length)}
@@ -78,7 +78,7 @@ export function PlanSearchList({ items, selected, hrefOf, courses, empty }: { it
       {hit.length === 0 && <p className="py-6 text-center text-[13px] text-faint">Không có giáo án phù hợp.</p>}
       <div className="mt-1 grid gap-1">
         {hit.slice(0, shown).map((r) => (
-          <Link key={r.id} href={`${hrefOf}${r.id}`} scroll={false} className={`block rounded-[14px] px-3 py-2.5 ${r.id === selected ? "bg-[var(--color-soft)]" : "hover:bg-[var(--color-hover)]"}`}>
+          <Link key={r.id} href={`${hrefOf}${r.id}`} scroll={false} className={`block rounded-[14px] px-3 py-2.5 ${r.id === selected ? (grey ? "bg-card shadow-[var(--ring)]" : "bg-[var(--color-soft)]") : "hover:bg-[var(--color-hover)]"}`}>
             <span className="flex min-w-0 items-center justify-between gap-2">
               <b className="min-w-0 truncate text-[14px]">{r.title}</b>
               {r.used > 0 ? <span className="pill lime flex-none">Đang dùng · {r.used}</span> : <span className="pill n flex-none">Chưa dùng</span>}
