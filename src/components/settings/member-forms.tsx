@@ -23,7 +23,7 @@ const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Thu nhập / tiền của tôi", perms: ["thu-nhap"] },
   { label: "Phần của tôi (cổ đông)", perms: ["phan-cua-toi"] },
   { label: "Khoá học, giáo án, thư viện, đánh giá, thống kê, đội ngũ", perms: ["goi-buoi", "giao-an", "thong-ke", "doi-ngu"] },
-  { label: "Cài đặt, tỉ lệ chia & cổ đông, chốt tháng", perms: ["cai-dat", "ti-le"] },
+  { label: "Cài đặt, chốt tháng", perms: ["cai-dat", "ti-le"] },
 ];
 
 export function PermissionsForm({ permissions, leadAssign }: { permissions: PermissionsSettings; leadAssign: LeadAssignSettings }) {
@@ -33,9 +33,16 @@ export function PermissionsForm({ permissions, leadAssign }: { permissions: Perm
   const has = (role: Role, perms: string[]) => perms.some((p) => (permsFor([role]) as string[]).includes(p));
   return (
     <form onSubmit={save.onSubmit} className="grid gap-4" noValidate>
-      <div className="card min-w-0">
-        <h2 className="h2">Quyền theo vai trò</h2>
-        <div className="overflow-x-auto">
+      <details className="card min-w-0 group">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0">
+            <h2 className="h2 mb-0">Quyền theo vai trò</h2>
+            <span className="text-[13px] text-faint">Mỗi vai trò được làm gì — bấm để xem bảng</span>
+          </span>
+          <span className="btn sm flex-none group-open:hidden">Xem</span>
+          <span className="btn sm hidden flex-none group-open:inline-flex">Thu gọn</span>
+        </summary>
+        <div className="mt-3 overflow-x-auto">
           <table className="tbl" style={{ minWidth: 640 }}>
             <thead>
               <tr>
@@ -63,7 +70,7 @@ export function PermissionsForm({ permissions, leadAssign }: { permissions: Perm
           Một người có nhiều vai trò thì có quyền của tất cả vai trò đó. Quyền được kiểm tra ở cả trang, thao tác và database.
           Trợ giảng không thấy học phí, số điện thoại và ghi chú của học viên.
         </div>
-      </div>
+      </details>
 
       <div className="card min-w-0">
         <h2 className="h2">Chia nhu cầu cho sale</h2>

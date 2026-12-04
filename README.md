@@ -78,6 +78,7 @@ Chạy theo thứ tự, mỗi file một lần. Nếu Supabase hiện cảnh bá
 42. `supabase/migrations/20261225000000_cancelled_session_not_used.sql` — **buổi đã huỷ không trừ vào gói**: `enrollment_used()` bỏ qua điểm danh của buổi có trạng thái *huỷ* (trước đây điểm danh ghi trước khi huỷ vẫn bị đếm, khu học viên hiện "Còn 9/10 buổi", tiến độ 10% dù buổi đã huỷ). Các trang quản lý (hồ sơ / danh sách học viên, trang khoá học, Tổng quan coach, Thống kê, Việc cần xử lý) đếm cùng cách.
 43. `supabase/migrations/20261226000000_open_classes_detail.sql` — **trang một lớp trên Academy đủ thông tin**: `list_open_classes()` trả thêm hình thức, học phí (cả khoá + mỗi buổi), phút / buổi, số buổi, số buổi đã dạy, ngày kết thúc, các buổi (ngày giờ, đã dạy), tiền sân / dịch vụ đã gồm, ưu đãi, tên + mã hồ sơ công khai của HLV dạy chính và trợ giảng (`team_profiles`). Cột cũ giữ nguyên; không lộ học viên / SĐT / tiền đã thu. Máy chủ NexusZone đọc ở `mapClass()` (`backend/src/services/coachManager.js` bên pickleball-manager).
 44. `supabase/migrations/20261227000000_sports.sql` — **Academy chia theo môn** (04/12): khoá học và bài viết có cột `sport` (pickleball, badminton, table_tennis, tennis, football, volleyball, basketball, padel — cùng mã với NexusZone Play; dữ liệu cũ là pickleball), hồ sơ coach có `sports` (nhiều môn); `list_open_classes()` trả thêm `sport` (theo khoá của lớp). Form khoá học, bài viết, hồ sơ đội ngũ có ô chọn môn. academy.nexuszone.vn dùng các cột này để chia khu `/<môn>`.
+45. `supabase/migrations/20261228000000_admin_email_log.sql` — **nhật ký email sang phần mềm Admin** (04/12): `nz_center_get()` trả thêm `email_ready` (Vault đã có `resend_api_key` chưa, không trả khoá) và `email_log` (20 email gần nhất). Web bỏ trang Cài đặt › Thông báo, Tỉ lệ chia & cổ đông và phần tài khoản nhận tiền (chỉ Admin sửa nên không hiện); Phân quyền thành danh bạ có lọc theo vai trò, tìm, xem thêm.
 35. `supabase/seed.sql` — nội dung mẫu (chạy lại nhiều lần cũng không sao). Sinh lại bằng `npm run seed:gen`.
 
 ### Dữ liệu demo (tuỳ chọn)
@@ -222,7 +223,7 @@ Tuyển sinh: chỉ chuyển sang **Đã chốt** qua nút Chốt / xác nhận 
 
 ## Chia tiền theo buổi
 
-Mỗi buổi học (không phải học thử, không bị huỷ) có học viên bị trừ buổi theo Quy định lớp học sinh **bút toán** cho từng học viên: khoản đem chia = phí buổi (trả theo buổi) hoặc giá gói ÷ số buổi (làm tròn xuống). Khoản này chia theo tỉ lệ ở Cài đặt › Tỉ lệ chia & cổ đông (mặc định sale 10%, coach đứng lớp 50%, quỹ dự phòng 5%, quỹ vận hành 10%, quỹ phát triển 5%, cổ đông 20%). Mỗi phần làm tròn xuống, phần lẻ vào quỹ vận hành. Sale = người chốt của đăng ký; coach = người dạy thực tế của buổi (kể cả dạy thay).
+Mỗi buổi học (không phải học thử, không bị huỷ) có học viên bị trừ buổi theo Quy định lớp học sinh **bút toán** cho từng học viên: khoản đem chia = phí buổi (trả theo buổi) hoặc giá gói ÷ số buổi (làm tròn xuống). Khoản này chia theo tỉ lệ do Admin NexusZone đặt trong phần mềm NexusZone Admin (*Cài đặt trung tâm › Tỉ lệ chia & cổ đông*; web không hiện) (mặc định sale 10%, coach đứng lớp 50%, quỹ dự phòng 5%, quỹ vận hành 10%, quỹ phát triển 5%, cổ đông 20%). Mỗi phần làm tròn xuống, phần lẻ vào quỹ vận hành. Sale = người chốt của đăng ký; coach = người dạy thực tế của buổi (kể cả dạy thay).
 
 Database tự ghi lại bút toán (`regen_session_split`) khi đổi điểm danh, trạng thái / người dạy / giờ của buổi, học phí / số buổi / người chốt của đăng ký, hoặc tỉ lệ — trừ khi tháng đó đã chốt (`split_months`). Bút toán không ai ghi tay qua API; quản lý đào tạo thấy hết, người khác chỉ thấy phần của mình. Kiểm tra trên Postgres thử: `psql -v ON_ERROR_STOP=1 -f supabase/tests/split_engine_test.sql`.
 
@@ -254,7 +255,7 @@ Bút toán chia theo buổi đã học, không đợi học viên đóng đủ t
 
 Database tự gửi email qua Resend (tiện ích **pg_net**), nhắc lịch theo giờ bằng **pg_cron** của Supabase — không có workflow GitHub Actions theo lịch. Web vẫn chỉ dùng khoá công khai; khoá Resend nằm trong **Supabase Vault**.
 
-| Sự kiện (Cài đặt › Thông báo, kênh Email) | Gửi cho |
+| Sự kiện (bật / tắt trong phần mềm NexusZone Admin › Cài đặt trung tâm › Email thông báo) | Gửi cho |
 |---|---|
 | Nhu cầu mới | Sale phụ trách; chưa có thì sale + quản lý; không có ai thì quản lý |
 | Học viên báo đã chuyển khoản | Sale phụ trách nhu cầu (chưa giao ai thì mọi sale) + Quản lý đào tạo |
@@ -266,7 +267,7 @@ Database tự gửi email qua Resend (tiện ích **pg_net**), nhắc lịch the
 | Gói còn ≤ 2 buổi / hết buổi (08:00, báo lại khi số buổi đổi) | Người chốt gói; chưa có thì quản lý |
 | Sinh nhật học viên trong 3 ngày (08:00) | Coach chính của lớp + quản lý |
 
-Mặc định chỉ bật email cho nhu cầu mới, báo chuyển khoản, báo nghỉ, nhắc lịch học và đánh giá mới; các cảnh báo 08:00 bật ở Cài đặt › Thông báo.
+Mặc định chỉ bật email cho nhu cầu mới, báo chuyển khoản, báo nghỉ, nhắc lịch học và đánh giá mới; các cảnh báo 08:00 bật trong phần mềm NexusZone Admin.
 
 Cài đặt một lần:
 1. Resend: dùng tên miền đã xác minh (ví dụ `nexuszone.vn`), tạo API key.
@@ -279,7 +280,7 @@ Cài đặt một lần:
    ```
 4. Chạy migration `20261204000000_email_notify.sql` (nếu đã chạy trước khi bật pg_cron thì chạy lại để đặt lịch nhắc).
 
-Mỗi email chỉ gửi một lần (bảng `notify_log`); Cài đặt › Thông báo hiện 20 email gần nhất và trạng thái (*Đã gửi*, *Chưa có khoá Resend*, *Lỗi*). Lỗi gửi không làm hỏng thao tác chính. Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/email_notify_test.sql` và `email_alerts_test.sql`.
+Mỗi email chỉ gửi một lần (bảng `notify_log`); phần mềm NexusZone Admin (*Cài đặt trung tâm › Email gần đây*, qua `nz_center_get`, migration `20261228000000_admin_email_log.sql`) hiện 20 email gần nhất và trạng thái (*Đã gửi*, *Chưa có khoá Resend*, *Lỗi*). Lỗi gửi không làm hỏng thao tác chính. Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/email_notify_test.sql` và `email_alerts_test.sql`.
 
 ### Đối soát ngân hàng (SePay)
 
@@ -330,7 +331,7 @@ Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 
 - **Báo cáo lãi / lỗ** (quản lý, cổ đông): theo buổi đã dạy — doanh thu đã dạy − coach − sale = phần trung tâm giữ; lãi / lỗ = cổ đông nhận + quỹ tăng thêm (vào − chi quỹ) + (học viên trả trợ giảng − phải trả trợ giảng). Số lấy qua hàm `split_summary` nên quản lý / cổ đông không thấy học phí từng học viên.
 - **Thống kê** (quản lý đào tạo): Doanh thu, Tuyển sinh (phễu, nguồn, theo người chốt), Học viên (mới, chuyên cần, học tiếp, DUPR), Hiệu suất coach (buổi, dạy thay, lượt học viên, doanh thu, phần coach).
-- **Thu nhập của tôi** (coach, sale, trợ giảng): phần dạy, phần chốt, trợ giảng của tháng (tạm tính tới khi chốt) và lịch sử chi trả. **Phần của tôi** (cổ đông): phần cổ đông theo tháng; cần gắn tài khoản cho cổ đông ở Cài đặt › Tỉ lệ chia & cổ đông.
+- **Thu nhập của tôi** (coach, sale, trợ giảng): phần dạy, phần chốt, trợ giảng của tháng (tạm tính tới khi chốt) và lịch sử chi trả. **Phần của tôi** (cổ đông): phần cổ đông theo tháng; Admin NexusZone gắn tài khoản cho cổ đông trong phần mềm NexusZone Admin.
 - Tab "Lương & hoa hồng" cũ trong Sổ thu chi đã bỏ: hoa hồng theo % offer được thay bằng 10% theo buổi cho người chốt.
 
 ## Kết nối NexusZone Play

@@ -87,26 +87,6 @@ export function ProfileForm({ coach }: { coach: Coach }) {
         <SaveError save={save} />
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="grid min-w-0 gap-4 *:min-w-0">
-            <div className="card">
-              <SectionHead icon="users" color="blue" title="Thông tin trung tâm" caption="Do Admin NexusZone đặt trong phần mềm NexusZone Admin. Cần đổi thì nhắn Admin." />
-              <div className="flex items-center gap-3.5">
-                <Avatar name={coach.display_name} url={coach.avatar_url} size={64} />
-                <div className="min-w-0">
-                  <b className="block truncate text-[17px]">{coach.display_name}</b>
-                  {coach.tagline && <span className="block text-[13px] text-muted">{coach.tagline}</span>}
-                </div>
-              </div>
-              <dl className="mt-4 grid gap-3 text-[13px] sm:grid-cols-2">
-                <div>
-                  <dt className="text-faint">Khu vực</dt>
-                  <dd className="font-semibold">{coach.area || "—"}</dd>
-                </div>
-                <div>
-                  <dt className="text-faint">Mã trung tâm (nội bộ, dùng để nối hệ thống)</dt>
-                  <dd className="font-semibold">{coach.slug}</dd>
-                </div>
-              </dl>
-            </div>
 
             <div className="card">
               <SectionHead icon="star" color="amber" title="Trang trí hồ sơ" caption="Ảnh bìa trên đầu trang, ảnh nền và bộ ảnh ở tab Giới thiệu." />
