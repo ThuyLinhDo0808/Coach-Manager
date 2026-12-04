@@ -74,7 +74,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
       <PageHead icon="team" color="teal" title="Danh sách" sub={`${rows.length} người · số liệu tháng ${month.slice(5)}/${month.slice(0, 4)}`} />
       <TeamDirectory rows={rows} initial={initial} />
       <p className="mt-3 text-xs text-faint">
-        Coach đứng lớp nhận 50% mỗi buổi đã dạy (kể cả dạy thay); sale nhận 10% theo người chốt của từng đăng ký. Trợ giảng thoả thuận riêng với học viên, ngoài học phí.
+        Coach đứng lớp nhận 50% mỗi buổi đã dạy (kể cả dạy thay); sale nhận 10% theo người chốt của từng đăng ký. Trợ giảng do trung tâm trả theo mức đặt cho từng lớp (tiền / buổi, tiền / tháng), tính riêng ngoài phần chia học phí.
       </p>
     </>
   );
