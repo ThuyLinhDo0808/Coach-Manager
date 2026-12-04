@@ -11,7 +11,7 @@ const COLOR: Record<Role, string> = {
   chu: "var(--indigo)", "quan-ly": "var(--indigo)", "co-dong": "var(--slate)", coach: "var(--teal)", sale: "var(--pink)", "tro-giang": "var(--cyan)",
 };
 const PAGE = 25;
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+import { fold } from "@/lib/fold";
 
 /**
  * Đội ngũ › Danh sách (04/12, chủ sản phẩm: phải dùng được khi có hàng trăm coach / trợ giảng / nhân sự): hàng nút lọc

@@ -11,6 +11,7 @@ import { cleanDuprId } from "@/lib/dupr";
 import { syncDuprFromNexusZone } from "@/lib/nexuszone-dupr";
 import { tuition } from "@/lib/teach-price";
 import { pickPlan } from "@/lib/course-plans";
+import { parsePlanChoice } from "@/lib/coach-plans";
 import { serverClient } from "@/lib/supabase/server";
 import { classCode, FORMATS, generateSessions, overlaps, PROGRAMS, renumberSessions, SKILLS, type AttendanceStatus, type SessionRow } from "@/lib/teaching";
 import { addDays, addMinutes, dmy, isDate, isTime, vnDate, vnIso, vnTime } from "@/lib/time";
@@ -166,14 +167,29 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
     return { message: "Chưa tạo được lớp, bạn thử lại nhé." };
   }
 
+  // Giáo án của khoá (04/12/2026): Quản lý đào tạo chọn theo yêu cầu học viên — giáo án trung tâm (tự chọn hoặc một phiên bản)
+  // hoặc giáo án riêng của coach dạy chính. Nội dung từng buổi chép vào buổi học.
+  const choice = parsePlanChoice(str(f, "plan", 80)) ?? { course: null, coach: null };
+  let picked: { course: string | null; coach: string | null } = { course: null, coach: null };
   if (planned.length) {
     let curriculum: { title: string; content: string }[] = [];
-    if (courseId) {
+    if (choice.coach) {
+      // Chỉ giáo án riêng của coach dạy chính khoá này.
+      const { data: own } = await db.from("coach_plans").select("id, lessons").eq("id", choice.coach).eq("owner_id", opt(f, "main_coach_id") ?? "").maybeSingle();
+      if (own) {
+        curriculum = (own.lessons as typeof curriculum) ?? [];
+        picked = { course: null, coach: own.id as string };
+      }
+    }
+    if (!picked.coach && courseId) {
       // Giáo án đúng số buổi + thời lượng của lớp (Đào tạo › Giáo án); chưa có thì giáo án mặc định của khoá.
-      const { data: plans } = await db.from("course_plans").select("sessions, minutes, audience, lessons").eq("course_id", courseId);
-      const plan = pickPlan((plans ?? []) as { sessions: number; minutes: number; audience: string; lessons: typeof curriculum }[], planned.length, int(f, "minutes") ?? 120);
-      if (plan) curriculum = plan.lessons ?? [];
-      else {
+      const { data: plans } = await db.from("course_plans").select("id, sessions, minutes, audience, lessons").eq("course_id", courseId);
+      const list = (plans ?? []) as { id: string; sessions: number; minutes: number; audience: string; lessons: typeof curriculum }[];
+      const plan = list.find((p) => p.id === choice.course) ?? pickPlan(list, planned.length, int(f, "minutes") ?? 120);
+      if (plan) {
+        curriculum = plan.lessons ?? [];
+        picked = { course: choice.course && plan.id === choice.course ? plan.id : null, coach: null };
+      } else {
         const { data: course } = await db.from("courses").select("curriculum").eq("id", courseId).maybeSingle();
         curriculum = (course?.curriculum as typeof curriculum) ?? [];
       }
@@ -196,6 +212,11 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
       await db.from("classes").delete().eq("id", cls.id).eq("coach_id", coachId);
       return { message: /is_free/.test(e2.message ?? "") ? "Database chưa có cột buổi tặng — cần chạy migration 20261218000000_class_pricing.sql." : "Chưa tạo được các buổi học, lớp chưa được tạo — bạn thử lại nhé." };
     }
+  }
+  // Ghi giáo án đã chọn vào khoá (database kiểm giáo án riêng thuộc coach dạy chính). Chưa chạy migration thì bỏ qua.
+  if (picked.course || picked.coach) {
+    const { error: e3 } = await db.from("classes").update({ course_plan_id: picked.course, coach_plan_id: picked.coach }).eq("id", cls.id).eq("coach_id", coachId);
+    if (e3) console.error("createClass plan", e3);
   }
   // Học viên của khoá (chọn ngay trong form): học viên có sẵn ghi danh luôn, học viên mới tạo hồ sơ rồi ghi danh.
   const failed = await enrollFromForm(db, coachId, cls.id, str(f, "students_json", 20000), me.userId);
@@ -310,6 +331,13 @@ export async function updateClass(f: FormData) {
     q = before[key] ? q.eq(col, before[key]) : q.is(col, null);
     const { error: e2 } = await q;
     if (e2) throw e2;
+  }
+  // Giáo án của khoá (Quản lý đào tạo chọn): đổi thì nội dung các buổi chưa dạy đổi theo, buổi đã dạy giữ nguyên.
+  const planPick = str(f, "plan", 80);
+  const choice = f.has("plan") && planPick !== str(f, "plan_was", 80) ? parsePlanChoice(planPick) : null;
+  if (choice) {
+    const { error: e3 } = await db.rpc("set_class_plan", { p_class: id, p_course_plan: choice.course, p_coach_plan: choice.coach });
+    if (e3) throw new Error(/coach_plan_owner/.test(e3.message ?? "") ? "Giáo án riêng chỉ chọn được cho khoá mà coach đó dạy chính." : e3.message);
   }
   refresh();
   const back = backTo(f);

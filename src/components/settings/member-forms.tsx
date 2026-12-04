@@ -23,6 +23,7 @@ const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Thu nhập / tiền của tôi", perms: ["thu-nhap"] },
   { label: "Phần của tôi (cổ đông)", perms: ["phan-cua-toi"] },
   { label: "Khoá học, giáo án, thư viện, đánh giá, thống kê, đội ngũ", perms: ["goi-buoi", "giao-an", "thong-ke", "doi-ngu"] },
+  { label: "Giáo án riêng (coach tự xây cho học viên của mình)", perms: ["giao-an-rieng"] },
   { label: "Cài đặt, chốt tháng", perms: ["cai-dat", "ti-le"] },
 ];
 

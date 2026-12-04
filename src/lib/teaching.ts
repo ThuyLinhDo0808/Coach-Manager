@@ -82,6 +82,9 @@ export type ClassRow = {
   price_per_session?: number | null;
   paid_sessions?: number | null;
   minutes_per_session?: number | null;
+  /** Giáo án của khoá (20261231000000_coach_plans.sql): giáo án trung tâm đã chọn / giáo án riêng của coach chính. */
+  course_plan_id?: string | null;
+  coach_plan_id?: string | null;
 };
 
 export type SessionRow = {

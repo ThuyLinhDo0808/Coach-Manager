@@ -5,6 +5,8 @@ import { Icon } from "@/components/icon";
 import { closerCandidates } from "@/components/closer-select";
 import type { Member } from "@/lib/types";
 import { requirePerm } from "@/lib/auth";
+import { getPlanChoices } from "@/lib/coach-plans";
+import { getCourseOptions } from "@/lib/settings-data";
 import { readServicePrices, readTeachPrices } from "@/lib/teach-price";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { readRules } from "@/lib/venue-price";
@@ -19,7 +21,9 @@ export default async function TaoLichDayPage() {
   const session = await requirePerm("lop-sua");
   const Z = session.base;
   const t = await teachingFor(session);
-  const [venues, classes, members, students, enrollments] = await Promise.all([t.venues(), t.classes(), t.members(), t.students(), t.enrollments()]);
+  const [venues, classes, members, students, enrollments, plans, courses] = await Promise.all([
+    t.venues(), t.classes(), t.members(), t.students(), t.enrollments(), getPlanChoices(session.coach.id), getCourseOptions(session.coach.id),
+  ]);
   const busy = new Set(enrollments.filter((e) => e.status === "dang-hoc").map((e) => e.student_id));
   const closers = closerCandidates(members.map((m) => ({ ...m, role: m.role as Member["role"], roles: m.roles ?? undefined }))).map((m) => ({ id: m.user_id, name: m.display_name ?? "Thành viên" }));
   const people = peopleOf(members);
@@ -46,6 +50,8 @@ export default async function TaoLichDayPage() {
         assistants={withRole(people, "tro-giang")}
         meId={session.userId}
         closers={closers}
+        plans={plans}
+        courses={courses}
         students={students.filter((s) => s.status !== "da-nghi").map((s) => ({ id: s.id, name: s.full_name, phone: s.phone, busy: busy.has(s.id) }))}
       />
     </>
