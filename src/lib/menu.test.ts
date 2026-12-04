@@ -11,7 +11,8 @@ describe("menu", () => {
     expect(activeChild("/quan-ly/lich-day/123e4567-e89b-12d3-a456-426614174000")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/lich-day/diem-danh")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/cai-dat/mau-khoa")?.group.key).toBe("lop");
-    expect(activeChild("/quan-ly/noi-dung")?.child.label).toBe("Thư viện giảng dạy");
+    expect(activeChild("/quan-ly/noi-dung")?.child.label).toBe("Video");
+    expect(activeChild("/quan-ly/bai-viet")?.group.label).toBe("Thư viện giảng dạy");
     expect(activeChild("/quan-ly/bai-viet")?.child.label).toBe("Bài viết");
     expect(activeChild("/quan-ly/giao-an")?.child.label).toBe("Giáo án");
   });

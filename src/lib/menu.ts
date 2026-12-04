@@ -74,12 +74,11 @@ export const MENU: MenuGroup[] = [
   },
   {
     key: "thu-vien", label: "Thư viện giảng dạy", icon: "video", color: "indigo", section: "dao-tao",
-    children: [{ label: "Thư viện giảng dạy", href: `${Q}/noi-dung`, perm: "giao-an" }],
-  },
-  {
-    // Bài viết đăng lên trang chủ academy.nexuszone.vn (04/12: tách khỏi Thư viện giảng dạy cho dễ tìm).
-    key: "bai-viet", label: "Bài viết", icon: "pen", color: "indigo", section: "kinh-doanh",
-    children: [{ label: "Bài viết", href: `${Q}/bai-viet`, perm: "giao-an" }],
+    // Bài viết đăng lên academy.nexuszone.vn là mục con của Thư viện giảng dạy (04/12/2026, chủ sản phẩm — bỏ khỏi Kinh doanh).
+    children: [
+      { label: "Video", href: `${Q}/noi-dung`, perm: "giao-an" },
+      { label: "Bài viết", href: `${Q}/bai-viet`, perm: "giao-an" },
+    ],
   },
   {
     key: "tuyen-sinh", label: "Tuyển sinh", icon: "inbox", color: "pink", section: "kinh-doanh",

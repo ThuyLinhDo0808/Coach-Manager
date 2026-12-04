@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
-import { LeadCard, type Trial } from "@/components/lead-card";
+import { LEAD_COLS, LeadCard, LeadRow, type Trial } from "@/components/lead-card";
 import { LeadDetail } from "@/components/lead-detail";
 import { NewLeadForm } from "@/components/new-lead-form";
 import { getAdminCourses, getLeadNotes, getLeads, getMembers } from "@/lib/admin-data";
@@ -97,6 +97,40 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   const card = (l: (typeof leads)[number]) => (
     <LeadCard key={l.id} lead={l} trial={lastTrial(l.id)} courseTitle={courseTitle(l.course_id)} assignee={memberName(l.assigned_to)} href={href({ id: l.id }) + "#chi-tiet"} selected={l.id === selected?.id} />
   );
+  const row = (l: (typeof leads)[number]) => (
+    <LeadRow key={l.id} lead={l} trial={lastTrial(l.id)} courseTitle={courseTitle(l.course_id)} assignee={memberName(l.assigned_to)} href={href({ id: l.id }) + "#chi-tiet"} selected={l.id === selected?.id} />
+  );
+  // Bảng của một trạng thái: tiêu đề (chấm màu, tên, số) + hàng cột + các dòng; trống thì một dòng "Chưa có".
+  const table = (s: LeadStatus, extra?: React.ReactNode) => {
+    const list = sortLeads(s);
+    return (
+      <section key={s} className="card overflow-hidden !p-0" aria-label={LEAD_STATUSES.find((x) => x.value === s)!.label}>
+        <header className="flex items-center gap-2.5 px-5 py-3.5">
+          <i className="size-2.5 flex-none rounded-full" style={{ background: STATUS_DOT[s] }} />
+          <h2 className="text-[16px] font-semibold">{LEAD_STATUSES.find((x) => x.value === s)!.label}</h2>
+          <span className="pill n num">{list.length}</span>
+        </header>
+        {list.length === 0 ? (
+          <p className="border-t border-[var(--color-line)] px-5 py-3 text-[13.5px] text-faint">Chưa có nhu cầu nào.</p>
+        ) : (
+          <>
+            <div className={`${LEAD_COLS} border-t border-[var(--color-line)] bg-[var(--color-soft)] px-5 py-2 text-[12.5px] font-medium text-faint`}>
+              <span>Họ tên</span>
+              <span>Điện thoại</span>
+              <span>Khoá học</span>
+              <span>Giờ rảnh</span>
+              <span>Phụ trách</span>
+              <span>Học thử / ghi chú</span>
+              <span className="text-right">Đã chờ</span>
+            </div>
+            {list.slice(0, 50).map(row)}
+            {list.length > 50 && <p className="border-t border-[var(--color-line)] px-5 py-2.5 text-[13px] text-faint">Đang hiện 50 / {list.length} — lọc theo người phụ trách để xem gọn hơn.</p>}
+          </>
+        )}
+        {extra}
+      </section>
+    );
+  };
   const sideStatuses: LeadStatus[] = ["danh-sach-cho", "khong-thanh"];
   // Danh sách chờ / Không thành: hai nút gọn cạnh bộ lọc, bấm mới mở danh sách (không chiếm chỗ khi trống).
   const sideOpen = (sp.xem === "danh-sach-cho" || sp.xem === "khong-thanh" ? sp.xem : selected && sideStatuses.includes(selected.status) ? selected.status : null) as LeadStatus | null;
@@ -141,39 +175,20 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      {/* Máy tính: bảng Kanban — mỗi cột một thẻ: chấm màu trạng thái, tên, số lượng */}
-      <div className="hide-m grid items-stretch gap-3" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
-        {BOARD_STATUSES.map((s) => (
-          <section key={s} className="lcol">
-            <header>
-              <i style={{ background: STATUS_DOT[s] }} />
-              <b>{LEAD_STATUSES.find((x) => x.value === s)!.label}</b>
-              <span>{s === "da-chot" ? counts[s] - oldClosed : counts[s]}</span>
-            </header>
-            {sortLeads(s).slice(0, 30).map(card)}
-            {sortLeads(s).length === 0 && <div className="lempty">Chưa có</div>}
-            {s === "da-chot" && oldClosed > 0 && (
-              <Link href="/quan-ly/hoc-vien" className="mt-2 block rounded-[12px] px-3 py-2 text-[12.5px] text-faint hover:bg-[var(--color-soft)]">
+      {/* Máy tính: mỗi trạng thái một bảng riêng, rộng cả trang (04/12/2026, chủ sản phẩm — thay 5 cột Kanban hẹp). */}
+      <div className="hide-m grid gap-3">
+        {BOARD_STATUSES.map((s) =>
+          table(
+            s,
+            s === "da-chot" && oldClosed > 0 ? (
+              <Link href="/quan-ly/hoc-vien" className="block border-t border-[var(--color-line)] px-5 py-2.5 text-[13px] text-faint hover:bg-[var(--color-hover)]">
                 {oldClosed} người đã vào lớp và đi học · xem ở Học viên ›
               </Link>
-            )}
-          </section>
-        ))}
+            ) : undefined,
+          ),
+        )}
+        {sideOpen && table(sideOpen)}
       </div>
-      {sideOpen && (
-        <section className="lcol lside hide-m mt-3">
-          <header>
-            <i style={{ background: STATUS_DOT[sideOpen] }} />
-            <b>{LEAD_STATUSES.find((x) => x.value === sideOpen)!.label}</b>
-            <span>{counts[sideOpen]}</span>
-          </header>
-          {counts[sideOpen] === 0 ? (
-            <div className="lempty">Chưa có</div>
-          ) : (
-            <div className="grid grid-cols-5 gap-2 [&>a]:mb-0">{sortLeads(sideOpen).slice(0, 30).map(card)}</div>
-          )}
-        </section>
-      )}
 
       {/* Điện thoại: nhóm nút trạng thái + danh sách */}
       {!selected && (
