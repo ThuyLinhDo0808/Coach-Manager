@@ -328,7 +328,7 @@ Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/sepay_test.sql`.
 - **Chốt tháng** (Tài chính › Chia tiền tháng, chỉ quản lý đào tạo): tính lại cả tháng, khoá số (`split_months`) và lập bảng phải trả (`split_payouts`) — mỗi người một dòng gộp phần dạy, chốt, cổ đông, trợ giảng, điều chỉnh tháng trước; mỗi quỹ một dòng.
 - **Chi trả**: xem trạng thái đã trả — **Admin NexusZone chuyển tiền và đánh dấu đã trả** trong phần mềm NexusZone Admin (từ 04/12/2026, migration 47). Sau khi chốt chỉ quản lý đào tạo sửa số, bắt buộc lý do, ghi `split_audit` (ai, lúc nào, số cũ, số mới). Khoản đã trả mà sửa thì chênh lệch thành điều chỉnh tháng sau (`split_adjustments`).
 - **Các quỹ**: số dư = phần vào từ bút toán chia − khoản chi (`fund_expenses`, có loại, ngày, ghi chú, ảnh chứng từ). Quảng cáo chi từ quỹ dự phòng; tiền sân / bóng lớp đặc thù chi từ quỹ vận hành (database chặn sai quỹ).
-- **Trợ giảng** (ngoài 6 phần): cơ chế theo lớp (tiền / buổi, tiền / tháng), học viên đã trả, đã chuyển cho trợ giảng + ảnh.
+- **Trợ giảng** (ngoài 6 phần): mức trả trợ giảng theo lớp (tiền / buổi, tiền / tháng), học viên đã trả, đã chuyển cho trợ giảng + ảnh.
 - Ảnh lưu ở kho riêng tư `chung-tu` của Supabase Storage, xem qua đường dẫn ký tạm 1 giờ.
 - Kiểm tra: `psql -v ON_ERROR_STOP=1 -f supabase/tests/month_close_test.sql`.
 

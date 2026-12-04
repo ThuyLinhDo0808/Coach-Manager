@@ -143,7 +143,7 @@ export async function saveAssistantRate(form: FormData) {
   );
   if (error) {
     console.error("saveAssistantRate", error);
-    back(TRO_GIANG, "Chưa lưu được cơ chế trợ giảng.");
+    back(TRO_GIANG, "Chưa lưu được mức trả trợ giảng.");
   }
   revalidatePath(TRO_GIANG);
   redirect(`${TRO_GIANG}?thang=${String(form.get("month") ?? "")}`);
