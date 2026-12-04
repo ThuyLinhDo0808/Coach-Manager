@@ -5,7 +5,8 @@ import { RankCards } from "@/components/rank-cards";
 import { monthRankings } from "@/lib/rankings";
 import { CoachHome } from "./coach-home";
 import { Avatar } from "@/components/avatar";
-import { Icon, Tile } from "@/components/icon";
+import { Icon } from "@/components/icon";
+import { TodoBoard } from "@/components/todo-board";
 import { markBirthdayGift } from "@/app/quan-ly/_actions/teaching";
 import { getLeads } from "@/lib/admin-data";
 import { can, requireSession } from "@/lib/auth";
@@ -22,17 +23,6 @@ import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { addDays, daysToBirthday, dmy, nowMs, vnDate, vnIso } from "@/lib/time";
 
 export const metadata = { title: "Tổng quan" };
-
-/** Nút vuông mũi tên ↗ ở góc thẻ (mẫu Arpeo). */
-function Arrow({ href, label }: { href: string; label: string }) {
-  return (
-    <Link href={href} className="sq" title={label} aria-label={label}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M7 17 17 7M8 7h9v9" />
-      </svg>
-    </Link>
-  );
-}
 
 /** Lời chào theo giờ Việt Nam. */
 function greeting(): string {
@@ -141,8 +131,11 @@ export default async function TongQuanPage() {
         )}
       </PageHead>
 
+      {/* Cần xử lý (04/12/2026: gộp trang Cần xử lý vào Tổng quan) */}
+      <TodoBoard groups={todo} />
+
       {/* Lịch dạy sắp tới (dạng thẻ sự kiện như NexusZone Play) */}
-      <section className="card">
+      <section className="card mt-5">
         <div className="h2">
           <span>
             Lịch dạy sắp tới
@@ -211,35 +204,70 @@ export default async function TongQuanPage() {
         <RankCards {...ranks} limit={3} />
       </section>
 
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
-        {/* Việc cần xử lý */}
-        <section className="card">
-          <div className="h2 !mb-2">
-            <span>
-              Việc cần xử lý
-              <span className="sub mt-0.5 block font-normal">{todoCount ? `${todoCount} việc cần làm` : "Không còn việc tồn"}</span>
-            </span>
-            {may("can-xu-ly") && <Arrow href={`${Z}/can-xu-ly`} label="Xem hết" />}
-          </div>
-          {todo.map((g) => (
-            <div key={g.key} className="flex items-center gap-3 py-2.5">
-              <Tile icon={g.icon} color={g.color} />
-              <span className="min-w-0 flex-1">
-                <b className="block truncate font-medium">
-                  {g.items.length > 1 ? `${g.items.length} · ` : ""}
-                  {g.title}
-                </b>
-                <span className="sub block truncate">{g.items.slice(0, 2).map((x) => x.title).join(", ")}</span>
+      <div className={`mt-5 grid items-start gap-5 ${may("tuyen-sinh") && latest.length > 0 ? "xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" : "lg:grid-cols-2"}`}>
+        {may("tuyen-sinh") && latest.length > 0 && (
+          <section className="card min-w-0 !p-0">
+            <div className="h2 !mb-0 p-[22px]">
+              <span>
+                Nhu cầu mới nhất
+                <span className="sub mt-0.5 block font-normal">Người đăng ký học, mới nhất trước</span>
               </span>
-              <Link href={g.items.length === 1 || !may("can-xu-ly") ? g.items[0].href : `${Z}/can-xu-ly`} className="btn sm">
-                Mở
+              <Link href={`${Z}/nhu-cau`} className="btn">
+                Tất cả nhu cầu <Icon name="right" size={15} />
               </Link>
             </div>
-          ))}
-        </section>
-
+            <table className="tbl hide-m">
+              <thead>
+                <tr>
+                  <th className="!pl-[22px]">Người đăng ký</th>
+                  <th>Quan tâm</th>
+                  <th>Nguồn</th>
+                  <th>Trạng thái</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {latest.map((l) => (
+                  <tr key={l.id}>
+                    <td className="!pl-[22px]">
+                      <Link href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="flex items-center gap-3">
+                        <Avatar name={l.full_name} size={34} soft />
+                        <span>
+                          <b className="block font-medium">{l.full_name}</b>
+                          <span className="sub">{ago(l.created_at)}</span>
+                        </span>
+                      </Link>
+                    </td>
+                    <td className="text-muted">{l.interests.join(", ") || "—"}</td>
+                    <td className="text-muted">{l.source || (l.origin === "nexuszone" ? "NexusZone Play" : "Form trên web")}</td>
+                    <td>
+                      <span className={`pill ${l.status === "da-chot" ? "good" : l.status === "moi" ? "warn" : "n"}`}>{leadLabel(l.status)}</span>
+                    </td>
+                    <td className="!pr-[22px] text-right">
+                      <Link href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="btn sm">
+                        Mở
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div className="only-m px-4 pb-3">
+              {latest.map((l) => (
+                <Link key={l.id} href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="divide-row flex items-center gap-3 py-3 first:border-t-0">
+                  <Avatar name={l.full_name} size={34} soft />
+                  <span className="min-w-0 flex-1">
+                    <b className="block truncate font-medium">{l.full_name}</b>
+                    <span className="sub block truncate">{l.interests.join(", ") || ago(l.created_at)}</span>
+                  </span>
+                  <span className={`pill ${l.status === "da-chot" ? "good" : l.status === "moi" ? "warn" : "n"}`}>{leadLabel(l.status)}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
         {/* Sinh nhật */}
-        <section className="card">
+        <section className="card min-w-0">
           <div className="h2 !mb-2">
             <span>
               Sinh nhật
@@ -279,68 +307,6 @@ export default async function TongQuanPage() {
           })}
         </section>
       </div>
-
-      {may("tuyen-sinh") && latest.length > 0 && (
-        <section className="card mt-5 !p-0">
-          <div className="h2 !mb-0 p-[22px]">
-            <span>
-              Nhu cầu mới nhất
-              <span className="sub mt-0.5 block font-normal">Người đăng ký học, mới nhất trước</span>
-            </span>
-            <Link href={`${Z}/nhu-cau`} className="btn">
-              Tất cả nhu cầu <Icon name="right" size={15} />
-            </Link>
-          </div>
-          <table className="tbl hide-m">
-            <thead>
-              <tr>
-                <th className="!pl-[22px]">Người đăng ký</th>
-                <th>Quan tâm</th>
-                <th>Nguồn</th>
-                <th>Trạng thái</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {latest.map((l) => (
-                <tr key={l.id}>
-                  <td className="!pl-[22px]">
-                    <Link href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="flex items-center gap-3">
-                      <Avatar name={l.full_name} size={34} soft />
-                      <span>
-                        <b className="block font-medium">{l.full_name}</b>
-                        <span className="sub">{ago(l.created_at)}</span>
-                      </span>
-                    </Link>
-                  </td>
-                  <td className="text-muted">{l.interests.join(", ") || "—"}</td>
-                  <td className="text-muted">{l.source || (l.origin === "nexuszone" ? "NexusZone Play" : "Form trên web")}</td>
-                  <td>
-                    <span className={`pill ${l.status === "da-chot" ? "good" : l.status === "moi" ? "warn" : "n"}`}>{leadLabel(l.status)}</span>
-                  </td>
-                  <td className="!pr-[22px] text-right">
-                    <Link href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="btn sm">
-                      Mở
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="only-m px-4 pb-3">
-            {latest.map((l) => (
-              <Link key={l.id} href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="divide-row flex items-center gap-3 py-3 first:border-t-0">
-                <Avatar name={l.full_name} size={34} soft />
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate font-medium">{l.full_name}</b>
-                  <span className="sub block truncate">{l.interests.join(", ") || ago(l.created_at)}</span>
-                </span>
-                <span className={`pill ${l.status === "da-chot" ? "good" : l.status === "moi" ? "warn" : "n"}`}>{leadLabel(l.status)}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
     </>
   );
 }

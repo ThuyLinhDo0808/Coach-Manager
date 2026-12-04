@@ -38,10 +38,8 @@ const UUID = "[0-9a-f-]{36}";
 export const MENU: MenuGroup[] = [
   {
     key: "tong-quan", label: "Tổng quan", icon: "home", color: "blue", section: "hang-ngay",
-    children: [
-      { label: "Hôm nay", href: Q, perm: "tong-quan" },
-      { label: "Cần xử lý", href: `${Q}/can-xu-ly`, perm: "can-xu-ly" },
-    ],
+    // 04/12/2026: gộp "Hôm nay" và "Cần xử lý" thành một trang Tổng quan.
+    children: [{ label: "Tổng quan", href: Q, perm: "tong-quan" }],
   },
   {
     key: "lich", label: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
