@@ -50,9 +50,6 @@ export default async function LichDayPage({
   );
   const head = (
     <PageHead icon="cal" color="cyan" title="Lịch dạy" sub={view === "lich" ? "Lịch từng coach theo giờ — đỏ: đang dạy · xám: khoá lịch · trắng: trống" : "Các khoá học của trung tâm"}>
-      <Link href={`${Z}/lich-day/khung-gio`} className="btn">
-        <Icon name="clock" /> Khung giờ dạy
-      </Link>
       {can(session, "lop-sua") && (
         // trên máy tính nút này có sẵn ở thanh trên cùng; điện thoại không có thanh đó
         <Link href={`${Z}/lich-day/tao`} className="btn primary only-m">

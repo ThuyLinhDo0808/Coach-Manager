@@ -1,12 +1,11 @@
-import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
 import { Icon } from "@/components/icon";
 import { addCoachBlock, addCoachHours, deleteCoachBlock, deleteCoachHour } from "@/app/quan-ly/_actions/coach-hours";
-import { can, requirePerm } from "@/lib/auth";
+import { requirePerm } from "@/lib/auth";
 import { DAY_END, DAY_START, lockedSpans, minText, toMin } from "@/lib/coach-hours";
 import { getCoachHours } from "@/lib/coach-hours-data";
-import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, dayLabel, vnDate, WEEKDAY_LONG, WEEKDAY_SHORT, weekStart } from "@/lib/time";
 
 export const metadata = { title: "Khung giờ dạy" };
@@ -35,21 +34,13 @@ function TimeSelect({ id, name, label, value }: { id: string; name: string; labe
 /**
  * Khung giờ dạy (04/12/2026, chủ sản phẩm): coach khai báo giờ nhận dạy hằng tuần + khoá lịch theo ngày (nghỉ, bận).
  * Ngoài khung giờ dạy và ngày khoá là ô xám trên Lịch dạy; Tạo khoá học chỉ cho chọn coach trống ở mọi buổi.
- * Khu Coach: của mình. Khu Quản lý: chọn coach để xem / sửa (Quản lý đào tạo).
+ * Chỉ coach khai báo, trong khu Coach (chủ sản phẩm 05/12): khu Quản lý không có trang này, chỉ xem kết quả trên Lịch dạy.
  */
-export default async function KhungGioPage({ searchParams }: { searchParams: Promise<{ coach?: string }> }) {
-  const sp = await searchParams;
+export default async function KhungGioPage() {
   const session = await requirePerm("lich-cua-toi");
-  const Z = session.base;
-  const manage = can(session, "lich-trung-tam");
+  if (session.zone !== "coach") redirect(`${session.base}/lich-day`);
+  const who = session.userId;
   const today = vnDate();
-  let coaches: { id: string; name: string }[] = [];
-  if (manage) {
-    const t = await teachingFor(session);
-    coaches = withRole(peopleOf(await t.members()), "coach", "chu");
-  }
-  const who = manage && sp.coach && coaches.some((c) => c.id === sp.coach) ? sp.coach : session.userId;
-  const whoName = who === session.userId ? null : coaches.find((c) => c.id === who)?.name;
   const { ok, hours, blocks } = await getCoachHours(session.coach.id, { userId: who, fromDay: today });
   const sched = { hours: hours.map((h) => ({ weekday: h.weekday, start: h.start_time, end: h.end_time })), blocks: [] };
   const ws = weekStart(today);
@@ -60,15 +51,9 @@ export default async function KhungGioPage({ searchParams }: { searchParams: Pro
       <PageHead
         icon="clock"
         color="cyan"
-        title={whoName ? `Khung giờ dạy · ${whoName}` : "Khung giờ dạy"}
+        title="Khung giờ dạy"
         sub={hours.length ? `${String(Math.round((total / 60) * 10) / 10).replace(".", ",")} giờ nhận dạy mỗi tuần · ngoài khung là khoá lịch` : "Chưa khai báo — đang coi như trống cả ngày"}
-      >
-        {manage && (
-          <Link href={`${Z}/lich-day`} className="btn">
-            <Icon name="cal" /> Lịch dạy
-          </Link>
-        )}
-      </PageHead>
+      />
 
       {!ok && (
         <p className="mb-4 rounded-[12px] bg-[var(--color-warnbg)] px-3 py-2 text-[13.5px]">
@@ -76,22 +61,6 @@ export default async function KhungGioPage({ searchParams }: { searchParams: Pro
         </p>
       )}
 
-      {manage && coaches.length > 0 && (
-        <form className="mb-4 flex flex-wrap items-center gap-2">
-          <label htmlFor="kg_coach" className="text-[13.5px] text-muted">
-            Coach
-          </label>
-          <select id="kg_coach" name="coach" defaultValue={who} className="input !h-10 !w-auto">
-            {coaches.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.id === session.userId ? " (tôi)" : ""}
-              </option>
-            ))}
-          </select>
-          <button className="btn sm navy">Xem</button>
-        </form>
-      )}
 
       <section className="card mb-4">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
