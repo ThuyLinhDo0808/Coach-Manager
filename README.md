@@ -14,6 +14,10 @@ npm run dev
 
 Chỉ nhánh `main` được deploy (02/12/2026): `vercel.json` đặt *Ignored Build Step* = `scripts/vercel-ignore.sh`, bản xem thử của PR / nhánh khác bị bỏ qua vì gói miễn phí của team chỉ có 10 GB lưu bản deploy (dùng chung với play.nexuszone.vn). GitHub Actions vẫn kiểm tra mọi PR (lint, typecheck, test, build).
 
+Biến môi trường thêm cho việc gộp database vào NexusZone Play (xem `pickleball-manager/docs/academy-merge.md`):
+- `NEXT_PUBLIC_SUPABASE_SCHEMA` — khu chứa bảng / hàm Academy. Bỏ trống = `public` (project riêng như hiện nay); sau khi gộp đặt `academy` cùng lúc đổi `NEXT_PUBLIC_SUPABASE_URL` / khoá công khai sang project Play.
+- `MAINTENANCE` — đặt `1` rồi Redeploy để mọi trang hiện *Đang nâng cấp* (mã 503) trong lúc chuyển dữ liệu; xoá đi và Redeploy để mở lại.
+
 ## Lệnh
 
 | Lệnh | Việc |
