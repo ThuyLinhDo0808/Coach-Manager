@@ -71,6 +71,8 @@ export type TeamProfile = {
   teaching_style: string[];
   strengths: { title: string; text: string }[];
   experience: { year: string; title: string; detail?: string }[];
+  /** Các môn coach dạy (mã như NexusZone Play); chưa chạy migration 20261227000000 thì không có. */
+  sports?: string[];
   is_head: boolean;
   is_public: boolean;
   sort: number;
@@ -91,6 +93,8 @@ export type Course = {
   slug: string;
   title: string;
   kind: CourseKind;
+  /** Môn của khoá (mã như NexusZone Play); chưa chạy migration 20261227000000 thì không có. */
+  sport?: string;
   cover_url: string | null;
   summary: string | null;
   audience: string | null;
@@ -238,6 +242,8 @@ export type Post = {
   title: string;
   excerpt: string | null;
   topic: PostTopic;
+  /** Môn của bài (mã như NexusZone Play); chưa chạy migration 20261227000000 thì không có. */
+  sport?: string;
   cover_url: string | null;
   youtube_id: string | null;
   body: string;

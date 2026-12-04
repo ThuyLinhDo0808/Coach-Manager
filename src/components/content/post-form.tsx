@@ -1,4 +1,5 @@
 "use client";
+import { SPORTS } from "@/lib/sports";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -21,6 +22,7 @@ export function PostForm({ post, courses }: { post: PostAdmin | null; courses: C
     title: post?.title ?? "",
     excerpt: post?.excerpt ?? "",
     topic: post?.topic ?? "ky-thuat",
+    sport: post?.sport ?? "pickleball",
     cover_url: post?.cover_url ?? "",
     youtube: post?.youtube_id ? `https://youtu.be/${post.youtube_id}` : "",
     body: post?.body ?? "",
@@ -95,6 +97,15 @@ export function PostForm({ post, courses }: { post: PostAdmin | null; courses: C
                 {post?.published_at ? `Đăng lần đầu ngày ${day(post.published_at)}.` : "Chưa đăng lần nào."} Chỉ bài “Đã đăng” hiện trên trang công khai.
               </span>
             </div>
+            <Field label="Môn" error={save.err("sport")}>
+              <select className="input" value={v.sport} onChange={(e) => set("sport", e.target.value)}>
+                {SPORTS.map((x) => (
+                  <option key={x.key} value={x.key}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
             <Field label="Chủ đề" error={save.err("topic")}>
               <select className="input" value={v.topic} onChange={(e) => set("topic", e.target.value as V["topic"])}>
                 {POST_TOPICS.map((t) => (
