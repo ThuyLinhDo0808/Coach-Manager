@@ -13,7 +13,7 @@ import { LeadOffers } from "@/components/lead-offers";
 import { moneyDb } from "@/lib/money-data";
 import { getSettings } from "@/lib/settings";
 import { teachingFor } from "@/lib/teaching-data";
-import { BOARD_STATUSES, closeRate, countByStatus, isOverdue, OPEN_STATUSES } from "@/lib/leads";
+import { closeRate, countByStatus, isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { LEAD_STATUSES, ROLE_LABEL, type LeadStatus } from "@/lib/types";
 
 export const metadata = { title: "Nhu cầu & chốt khoá" };
@@ -57,7 +57,9 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? ""}`;
   const openClasses = classes.filter((c) => c.status === "sap-dien-ra" || c.status === "dang-dien-ra").map((c) => ({ id: c.id, label: c.title, price: c.price }));
 
-  const mobileStatus = (LEAD_STATUSES.some((s) => s.value === sp.cot) ? sp.cot : "moi") as LeadStatus;
+  // Tab đang mở (04/12/2026, chủ sản phẩm: mỗi trạng thái một tab, không xếp chồng nhiều bảng). `xem` là tham số cũ.
+  const asked = sp.cot ?? sp.xem;
+  const tab = (LEAD_STATUSES.some((s) => s.value === asked) ? asked : (selected?.status ?? "moi")) as LeadStatus;
   const courseTitle = (id: string | null) => courses.find((c) => c.id === id)?.title;
   const memberName = (id: string | null) => {
     const m = members.find((x) => x.user_id === id);
@@ -65,7 +67,7 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   };
   const href = (patch: Partial<Search>) => {
     const q = new URLSearchParams();
-    const merged = { cot: sp.cot, sale: sp.sale, id: sp.id, xem: sp.xem, ...patch };
+    const merged = { cot: sp.cot ?? sp.xem, sale: sp.sale, id: sp.id, ...patch };
     for (const [k, v] of Object.entries(merged)) if (v) q.set(k, v);
     const s = q.toString();
     return `/quan-ly/nhu-cau${s ? `?${s}` : ""}`;
@@ -100,21 +102,16 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
   const row = (l: (typeof leads)[number]) => (
     <LeadRow key={l.id} lead={l} trial={lastTrial(l.id)} courseTitle={courseTitle(l.course_id)} assignee={memberName(l.assigned_to)} href={href({ id: l.id }) + "#chi-tiet"} selected={l.id === selected?.id} />
   );
-  // Bảng của một trạng thái: tiêu đề (chấm màu, tên, số) + hàng cột + các dòng; trống thì một dòng "Chưa có".
+  // Bảng của tab đang mở: hàng cột + các dòng; trống thì một dòng "Chưa có". Tên + số đã ở tab nên bảng không lặp tiêu đề.
   const table = (s: LeadStatus, extra?: React.ReactNode) => {
     const list = sortLeads(s);
     return (
       <section key={s} className="card overflow-hidden !p-0" aria-label={LEAD_STATUSES.find((x) => x.value === s)!.label}>
-        <header className="flex items-center gap-2.5 px-5 py-3.5">
-          <i className="size-2.5 flex-none rounded-full" style={{ background: STATUS_DOT[s] }} />
-          <h2 className="text-[16px] font-semibold">{LEAD_STATUSES.find((x) => x.value === s)!.label}</h2>
-          <span className="pill n num">{list.length}</span>
-        </header>
         {list.length === 0 ? (
-          <p className="border-t border-[var(--color-line)] px-5 py-3 text-[13.5px] text-faint">Chưa có nhu cầu nào.</p>
+          <p className="px-5 py-4 text-[13.5px] text-faint">Chưa có nhu cầu nào ở mục này.</p>
         ) : (
           <>
-            <div className={`${LEAD_COLS} border-t border-[var(--color-line)] bg-[var(--color-soft)] px-5 py-2 text-[12.5px] font-medium text-faint`}>
+            <div className={`${LEAD_COLS} bg-[var(--color-soft)] px-5 py-2 text-[12.5px] font-medium text-faint`}>
               <span>Họ tên</span>
               <span>Điện thoại</span>
               <span>Khoá học</span>
@@ -131,9 +128,6 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
       </section>
     );
   };
-  const sideStatuses: LeadStatus[] = ["danh-sach-cho", "khong-thanh"];
-  // Danh sách chờ / Không thành: hai nút gọn cạnh bộ lọc, bấm mới mở danh sách (không chiếm chỗ khi trống).
-  const sideOpen = (sp.xem === "danh-sach-cho" || sp.xem === "khong-thanh" ? sp.xem : selected && sideStatuses.includes(selected.status) ? selected.status : null) as LeadStatus | null;
   const STATUS_DOT: Record<LeadStatus, string> = {
     moi: "#3b82f6",
     "da-lien-he": "#06b6d4",
@@ -162,48 +156,35 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
             ))}
             <Link href={href({ sale: "chua-giao" })} className={`chip ${sp.sale === "chua-giao" ? "on" : ""}`}>Chưa giao</Link>
           </div>
-        ) : (
-          <span />
-        )}
-        <div className="hide-m flex gap-2">
-          {sideStatuses.map((st) => (
-            <Link key={st} href={href({ xem: sideOpen === st ? undefined : st })} scroll={false} className={`chip ${sideOpen === st ? "on" : ""}`}>
-              <i className="size-2 rounded-full" style={{ background: STATUS_DOT[st] }} />
-              {LEAD_STATUSES.find((x) => x.value === st)!.label} {counts[st]}
+        ) : null}
+      </div>
+
+      {/* Mỗi trạng thái một tab; máy tính xem dạng bảng rộng, điện thoại dạng thẻ. */}
+      <div className={`seg mb-3 ${selected ? "hide-m" : ""}`} role="tablist" aria-label="Trạng thái nhu cầu">
+        {LEAD_STATUSES.map((s) => (
+          <Link key={s.value} href={href({ cot: s.value, id: undefined })} scroll={false} role="tab" aria-selected={tab === s.value} className={`flex items-center gap-1.5 ${tab === s.value ? "on" : ""}`}>
+            <i className="size-2 flex-none rounded-full" style={{ background: STATUS_DOT[s.value] }} />
+            {s.label}
+            <span className="num text-faint">{counts[s.value]}</span>
+          </Link>
+        ))}
+      </div>
+
+      <div className="hide-m">
+        {table(
+          tab,
+          tab === "da-chot" && oldClosed > 0 ? (
+            <Link href="/quan-ly/hoc-vien" className="block border-t border-[var(--color-line)] px-5 py-2.5 text-[13px] text-faint hover:bg-[var(--color-hover)]">
+              {oldClosed} người đã vào lớp và đi học · xem ở Học viên ›
             </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* Máy tính: mỗi trạng thái một bảng riêng, rộng cả trang (04/12/2026, chủ sản phẩm — thay 5 cột Kanban hẹp). */}
-      <div className="hide-m grid gap-3">
-        {BOARD_STATUSES.map((s) =>
-          table(
-            s,
-            s === "da-chot" && oldClosed > 0 ? (
-              <Link href="/quan-ly/hoc-vien" className="block border-t border-[var(--color-line)] px-5 py-2.5 text-[13px] text-faint hover:bg-[var(--color-hover)]">
-                {oldClosed} người đã vào lớp và đi học · xem ở Học viên ›
-              </Link>
-            ) : undefined,
-          ),
+          ) : undefined,
         )}
-        {sideOpen && table(sideOpen)}
       </div>
 
-      {/* Điện thoại: nhóm nút trạng thái + danh sách */}
       {!selected && (
-        <div className="only-m">
-          <div className="seg mb-3">
-            {LEAD_STATUSES.map((s) => (
-              <Link key={s.value} href={href({ cot: s.value })} className={mobileStatus === s.value ? "on" : ""}>
-                {s.label} {counts[s.value]}
-              </Link>
-            ))}
-          </div>
-          <div className="lcol">
-            {sortLeads(mobileStatus).map(card)}
-            {counts[mobileStatus] === 0 && <div className="lempty">Không có nhu cầu nào ở mục này.</div>}
-          </div>
+        <div className="only-m lcol">
+          {sortLeads(tab).map(card)}
+          {sortLeads(tab).length === 0 && <div className="lempty">Không có nhu cầu nào ở mục này.</div>}
         </div>
       )}
 
