@@ -244,7 +244,7 @@ export async function saveTemplate(_prev: FormState, payload: unknown): Promise<
 }
 
 // ---------------------------------------------------------------- ảnh công khai
-const IMAGE_KINDS = ["avatar", "bia", "nen", "gioi-thieu"] as const;
+const IMAGE_KINDS = ["avatar", "bia", "nen", "gioi-thieu", "tuyen-sinh"] as const;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 /**
