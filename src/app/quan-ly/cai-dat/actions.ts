@@ -11,7 +11,7 @@ import { getMyTeamProfile } from "@/lib/settings-data";
 import {
   courseSchema,
   permissionsSchema,
-  profileSchema,
+  contactSchema,
   rulesSchema,
   myProfileSchema,
   templateSchema,
@@ -37,14 +37,13 @@ const refresh = () => revalidatePath("/", "layout");
 // ---------------------------------------------------------------- hồ sơ coach
 export async function saveProfile(_prev: FormState, payload: unknown): Promise<FormState> {
   const session = await requireOwner();
-  const parsed = profileSchema.safeParse(payload);
+  // Chỉ còn liên hệ + đang nhận học viên (05/12/2026). Tên, logo, câu giới thiệu, khu vực do Admin NexusZone đặt;
+  // ảnh, giới thiệu, số liệu cũ của trung tâm không còn hiện ở đâu nên không sửa nữa (dữ liệu vẫn giữ trong database).
+  const parsed = contactSchema.safeParse(payload);
   if (!parsed.success) return invalid(parsed.error);
 
   const supabase = await serverClient();
-  // Tên, logo, câu giới thiệu ngắn, khu vực do Admin NexusZone đặt: không gửi lên (database cũng chặn).
-  const { display_name: _n, avatar_url: _a, tagline: _t, area: _r, ...rest } = parsed.data;
-  void _n; void _a; void _t; void _r;
-  const { data, error } = await supabase.from("coaches").update(rest).eq("id", session.coach.id).select("id");
+  const { data, error } = await supabase.from("coaches").update(parsed.data).eq("id", session.coach.id).select("id");
   if (error || !data.length) return failed("saveProfile", error);
   refresh();
   return SAVED;
