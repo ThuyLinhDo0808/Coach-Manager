@@ -107,6 +107,14 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
   const suaS = sp.sua ? sessions.find((s) => s.id === sp.sua) : undefined;
   const hvE = sp.hv ? active.find((e) => e.id === sp.hv) : undefined;
   const roster = ddS ? await t.roster(ddS.id) : [];
+  // Nhận xét sau buổi (04/12/2026, chủ sản phẩm): khu Quản lý thấy buổi / học viên nào coach chưa nhận xét — khớp với
+  // việc cần xử lý "Buổi đã dạy chưa nhận xét đủ" (src/lib/todo.ts: học viên có mặt mà chưa có nhận xét).
+  const ended = daySessions.filter((s) => s.status !== "huy" && new Date(s.ends_at).getTime() < now);
+  const [fbAll, ddFeedback] = await Promise.all([t.feedbackOfSessions(ended.map((s) => s.id)), ddS ? t.feedbackOfSession(ddS.id) : Promise.resolve([])]);
+  const noFeedback = (s: SessionRow) =>
+    new Date(s.ends_at).getTime() < now && s.status !== "huy"
+      ? marks.filter((a) => a.session_id === s.id && a.status === "co-mat" && !fbAll.some((f) => f.session_id === s.id && f.student_id === a.student_id)).length
+      : 0;
   let checkinUrl: string | null = null;
   if (ddS?.checkin_code) {
     const h = await headers();
@@ -282,6 +290,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                         </span>
                       ))}
                       {missing > 0 && <span className="pill n">{missing} chưa điểm danh</span>}
+                      {noFeedback(s) > 0 && <span className="pill warn">{noFeedback(s)} chưa nhận xét</span>}
                       {s.status === "da-day" && <span className="pill lime">Đã hoàn tất</span>}
                     </>
                   )}
@@ -355,6 +364,8 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
             <div className="grid gap-2">
               {roster.map((r) => {
                 const a = marks.find((x) => x.session_id === ddS.id && x.student_id === r.student_id);
+                const fb = ddFeedback.find((f) => f.student_id === r.student_id);
+                const needFb = a?.status === "co-mat" && new Date(ddS.ends_at).getTime() < now;
                 return (
                   <div key={r.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[14px] bg-[var(--color-soft)] p-3">
                     <Avatar name={r.full_name} />
@@ -371,12 +382,37 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                     ) : (
                       <span>{ATT_CHOICES.find((c) => c.value === a?.status)?.label ?? "—"}</span>
                     )}
+                    {(needFb || fb) && (
+                      <div className="basis-full border-t border-[var(--color-line)] pt-2 text-[13px]">
+                        {fb ? (
+                          <>
+                            <span className="pill good">Đã nhận xét</span>
+                            {fb.comment && <span className="mt-1 block text-muted">“{fb.comment}”</span>}
+                          </>
+                        ) : (
+                          <span className="pill warn">Chưa nhận xét</span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
             </div>
           )}
-          {!coachZone && <p className="mt-2.5 text-[13px] text-faint">Trung tâm điểm danh hộ coach; nhận xét học viên do coach viết ở khu Coach.</p>}
+          {(() => {
+            if (new Date(ddS.ends_at).getTime() >= now) return !coachZone ? <p className="mt-2.5 text-[13px] text-faint">Trung tâm điểm danh hộ coach; nhận xét học viên do coach viết ở khu Coach sau buổi.</p> : null;
+            const shown = roster.filter((r) => marks.some((a) => a.session_id === ddS.id && a.student_id === r.student_id && a.status === "co-mat"));
+            const doneFb = shown.filter((r) => ddFeedback.some((f) => f.student_id === r.student_id)).length;
+            const who = personName(ddS.teacher_id ?? cls.main_coach_id) ?? "Coach";
+            if (!shown.length) return <p className="mt-2.5 text-[13px] text-faint">Chưa có học viên có mặt — điểm danh trước, coach nhận xét sau.</p>;
+            return (
+              <p className={`mt-2.5 text-[13px] ${doneFb < shown.length ? "font-semibold text-warn" : "text-faint"}`}>
+                Nhận xét: {doneFb}/{shown.length} học viên có mặt
+                {doneFb < shown.length ? ` · ${who} chưa nhận xét ${shown.length - doneFb} học viên` : " · đủ"}
+                {!coachZone ? " (coach viết ở khu Coach)" : ""}
+              </p>
+            );
+          })()}
           {coachZone && (
           <div className="mt-3">
             <CheckinQr

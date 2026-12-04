@@ -37,6 +37,8 @@ export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPric
     <form onSubmit={save.onSubmit} noValidate>
       <SettingsShell on="gia-day" sub={`${rows.length} mức`} act={<SaveAct save={save} />}>
         <SaveError save={save} />
+        {/* Bảng học phí đã lưu đứng đầu trang (04/12/2026, chủ sản phẩm) — xem nhanh rồi mới sửa từng mức bên dưới. */}
+        {matrix}
         <div className="card">
           <h2 className="h2">
             <span>
@@ -122,7 +124,6 @@ export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPric
           </div>
           <Hint>Thời lượng mỗi buổi chọn khi Tạo khoá học: học phí buổi = học phí 1 giờ × số giờ. Lớp học ghép mặc định đã gồm tiền sân.</Hint>
         </div>
-        {matrix}
 
         <div className="card">
           <h2 className="h2">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
+import { PrintButton } from "@/components/print-button";
 import { requirePerm } from "@/lib/auth";
 import { summarizeSkills } from "@/lib/skills";
 import { SKILLS } from "@/lib/teaching";
@@ -30,7 +31,7 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
   };
 
   const active = enrollments.filter((e) => e.status === "dang-hoc");
-  const all = students
+  const base = students
     .filter((st) => st.status === "dang-hoc")
     .map((st) => {
       const enr = active.find((e) => e.student_id === st.id);
@@ -39,8 +40,13 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
         .filter((f) => f.student_id === st.id && startsOf.has(f.session_id))
         .map((f) => ({ starts_at: startsOf.get(f.session_id)!, scores: f.scores }));
       return { st, cls, kind: kindOfClass(cls?.id), sum: summarizeSkills(fb, now) };
-    })
-    .filter((r) => (!sp.lop || r.cls?.id === sp.lop) && (!sp.coach || r.cls?.main_coach_id === sp.coach));
+    });
+  // Lọc theo mã lớp (04/12/2026, chủ sản phẩm): mọi lớp đang có học viên học, để in / gửi riêng bảng của một lớp cho học viên lớp đó.
+  const classOptions = classes
+    .filter((c) => c.id === sp.lop || base.some((r) => r.cls?.id === c.id))
+    .sort((a, b) => a.title.localeCompare(b.title, "vi"));
+  const picked = sp.lop ? classes.find((c) => c.id === sp.lop) : undefined;
+  const all = base.filter((r) => (!sp.lop || r.cls?.id === sp.lop) && (!sp.coach || r.cls?.main_coach_id === sp.coach));
 
   const tabs = [...COURSE_KINDS.map((k) => ({ value: k.value as string, label: k.label })), { value: "khac", label: "Chưa gắn khoá" }]
     .map((k) => ({ ...k, count: all.filter((r) => r.kind === k.value).length }))
@@ -63,7 +69,7 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
     <>
       <PageHead icon="users" color="violet" title="Tiến độ kỹ năng" sub={`${all.length} học viên đang học · điểm 1–5 gần nhất từ nhận xét sau buổi`} />
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="no-print mb-3 flex flex-wrap items-center gap-2">
         <nav className="seg max-w-full overflow-x-auto" aria-label="Loại khoá học">
           <Link href={q({ loai: undefined })} className={!sp.loai ? "on" : ""}>
             Tất cả <span className="num opacity-70">{all.length}</span>
@@ -76,9 +82,9 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
         </nav>
         <form className="ml-auto flex flex-wrap gap-2" action={`${Z}/hoc-vien/ky-nang`}>
           {sp.loai && <input type="hidden" name="loai" value={sp.loai} />}
-          <select name="lop" defaultValue={sp.lop ?? ""} className="input" style={{ height: 40, width: "auto" }} aria-label="Lớp">
-            <option value="">Mọi lớp</option>
-            {classes.filter((c) => c.status === "dang-dien-ra" || c.id === sp.lop).map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          <select name="lop" defaultValue={sp.lop ?? ""} className="input" style={{ height: 40, width: "auto" }} aria-label="Mã lớp">
+            <option value="">Mọi mã lớp</option>
+            {classOptions.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
           </select>
           {coachOptions.length > 1 && (
             <select name="coach" defaultValue={sp.coach ?? ""} className="input" style={{ height: 40, width: "auto" }} aria-label="Coach">
@@ -90,6 +96,18 @@ export default async function TienDoKyNangPage({ searchParams }: { searchParams:
         </form>
       </div>
 
+      {picked && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-[19px] font-semibold">Lớp {picked.title}</h2>
+            <p className="text-[13.5px] text-muted">{rows.length} học viên · điểm 1–5 gần nhất từ nhận xét sau buổi</p>
+          </div>
+          <span className="no-print flex gap-2">
+            <Link href={q({ lop: undefined })} className="btn">Bỏ lọc</Link>
+            <PrintButton label="In / lưu PDF bảng lớp này" />
+          </span>
+        </div>
+      )}
       <div className="card">
         {rows.length === 0 && <div className="text-muted">Không có học viên nào. Điểm kỹ năng do coach chấm khi nhận xét sau buổi học.</div>}
         {rows.length > 0 && (
