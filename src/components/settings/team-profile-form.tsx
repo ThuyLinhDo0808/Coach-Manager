@@ -1,4 +1,5 @@
 "use client";
+import { SPORTS } from "@/lib/sports";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -45,6 +46,7 @@ function initial(t: TeamProfile | null, nextSort: number) {
     teaching_style: [...(t?.teaching_style ?? [])],
     strengths: (t?.strengths ?? []).map((s) => ({ title: s.title ?? "", text: s.text ?? "" })),
     experience: (t?.experience ?? []).map((e) => ({ year: e.year ?? "", title: e.title ?? "", detail: e.detail ?? "" })),
+    sports: t?.sports?.length ? [...t.sports] : ["pickleball"],
     is_head: t?.is_head ?? false,
     is_public: t?.is_public ?? true,
     sort: String(t?.sort ?? nextSort),
@@ -102,6 +104,26 @@ export function TeamProfileForm({ profile, members, nextSort }: { profile: TeamP
             <Field label="Thứ tự hiện" error={save.err("sort")}>
               <input className="input num" inputMode="numeric" maxLength={3} {...txt("sort")} />
             </Field>
+          </div>
+          <div className="field mt-3.5">
+            <span className="label">Môn dạy <span className="font-normal text-faint">· hồ sơ hiện ở khu các môn này trên trang Academy</span></span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Môn dạy">
+              {SPORTS.map((x) => {
+                const on = v.sports.includes(x.key);
+                return (
+                  <button
+                    key={x.key}
+                    type="button"
+                    aria-pressed={on}
+                    className={`chip ${on ? "on" : ""}`}
+                    onClick={() => set("sports", on ? (v.sports.length > 1 ? v.sports.filter((k) => k !== x.key) : v.sports) : [...v.sports, x.key])}
+                  >
+                    {x.label}
+                  </button>
+                );
+              })}
+            </div>
+            {save.err("sports") && <span className="err">{save.err("sports")}</span>}
           </div>
           <div className="mt-2">
             <SwitchRow first title="Coach trưởng" sub="Đại diện của trung tâm: hiện nổi bật ở cột trái và tab Giới thiệu. Mỗi trung tâm một người." checked={v.is_head} onChange={(b) => set("is_head", b)} />

@@ -102,7 +102,7 @@ export async function getAdminPosts(coachId: string): Promise<PostAdmin[]> {
   const supabase = await serverClient();
   const { data, error } = await supabase
     .from("posts")
-    .select("id, slug, title, excerpt, topic, cover_url, youtube_id, body, read_minutes, is_featured, status, published_at, course_id, updated_at")
+    .select("*")
     .eq("coach_id", coachId)
     .order("updated_at", { ascending: false });
   if (error) throw error;

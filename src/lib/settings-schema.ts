@@ -1,3 +1,4 @@
+import { SPORT_KEYS } from "@/lib/sports";
 import { z } from "zod";
 import { parseYoutubeId } from "@/lib/content";
 import { DEFAULT_TEMPLATES } from "@/lib/message-templates";
@@ -112,6 +113,11 @@ export const teamProfileSchema = z.object({
     .array(z.object({ year: text(20), title: text(160), detail: text(300).optional().default("") }))
     .max(60)
     .transform((a) => a.filter((e) => e.title).slice(0, 20)),
+  sports: z
+    .array(z.enum(SPORT_KEYS))
+    .max(SPORT_KEYS.length)
+    .default(["pickleball"])
+    .transform((a) => (a.length ? [...new Set(a)] : ["pickleball" as const])),
   is_head: z.boolean(),
   is_public: z.boolean(),
   sort: int(0, 999, "Thứ tự là số từ 0 trở lên"),
@@ -150,6 +156,7 @@ export const courseSchema = z.object({
   id: optId,
   title: reqText(2, 120, "Bạn điền tên khoá nhé"),
   kind: z.enum(COURSE_KIND_VALUES, { error: "Bạn chọn loại khoá nhé" }),
+  sport: z.enum(SPORT_KEYS, { error: "Bạn chọn môn nhé" }).default("pickleball"),
   cover_url: url,
   summary: nullText(300),
   audience: nullText(300),
@@ -283,6 +290,7 @@ export const postSchema = z
     title: reqText(4, 160, "Tiêu đề cần ít nhất 4 ký tự"),
     excerpt: nullText(300),
     topic: z.enum(["luat", "ky-thuat", "chien-thuat", "the-luc", "dung-cu"], { error: "Bạn chọn chủ đề nhé" }),
+    sport: z.enum(SPORT_KEYS, { error: "Bạn chọn môn nhé" }).default("pickleball"),
     cover_url: url,
     youtube: z.string().transform((v, ctx) => {
       if (!v.trim()) return null;

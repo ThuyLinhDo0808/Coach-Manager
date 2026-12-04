@@ -1,4 +1,5 @@
 "use client";
+import { SPORTS } from "@/lib/sports";
 
 import { useState } from "react";
 import { deleteCourse, saveCourse } from "@/app/quan-ly/cai-dat/actions";
@@ -55,6 +56,7 @@ export function CourseForm({
     id: course?.id ?? "",
     title: course?.title ?? "",
     kind: course?.kind ?? "co-ban",
+    sport: course?.sport ?? "pickleball",
     cover_url: course?.cover_url ?? "",
     summary: course?.summary ?? "",
     audience: course?.audience ?? "",
@@ -146,6 +148,29 @@ export function CourseForm({
               />
               {save.err("title") && (
                 <span className="err">{save.err("title")}</span>
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="co_sport">
+                Môn{" "}
+                <span className="font-normal text-faint">
+                  · khoá hiện ở khu môn này trên trang Academy
+                </span>
+              </label>
+              <select
+                id="co_sport"
+                className="input"
+                value={v.sport}
+                onChange={(e) => set("sport", e.target.value)}
+              >
+                {SPORTS.map((x) => (
+                  <option key={x.key} value={x.key}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+              {save.err("sport") && (
+                <span className="err">{save.err("sport")}</span>
               )}
             </div>
             <div className="field">

@@ -235,3 +235,16 @@ describe("teamProfileSchema", () => {
     expect(teamProfileSchema.safeParse({ ...base, dupr: "9" }).success).toBe(false);
   });
 });
+
+describe("môn (04/12/2026)", () => {
+  it("khoá / bài / hồ sơ cũ không gửi môn thì là pickleball", () => {
+    expect(teamProfileSchema.shape.sports.parse(undefined)).toEqual(["pickleball"]);
+    expect(teamProfileSchema.shape.sports.parse([])).toEqual(["pickleball"]);
+    expect(teamProfileSchema.shape.sports.parse(["badminton", "badminton", "pickleball"])).toEqual(["badminton", "pickleball"]);
+    expect(courseSchema.shape.sport.parse(undefined)).toBe("pickleball");
+  });
+  it("từ chối mã môn lạ", () => {
+    expect(courseSchema.shape.sport.safeParse("golf").success).toBe(false);
+    expect(teamProfileSchema.shape.sports.safeParse(["golf"]).success).toBe(false);
+  });
+});
