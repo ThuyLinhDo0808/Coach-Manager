@@ -24,6 +24,16 @@ export type AdmissionPlan = {
 };
 
 export const PLAN_STATUS_LABEL = { nhap: "Nháp", "da-dang": "Đã đăng" } as const;
+
+/**
+ * Trạng thái hiển thị của một bài tuyển sinh (05/12/2026: công tắc "Đang tuyển sinh" nằm trong từng bài).
+ * Bật = status "da-dang". Trang Academy chỉ hiện bài đang bật của tháng này trở đi, nên bài đang bật mà tháng đã qua
+ * là "Đã hết hạn" (tự ẩn). Tắt sau khi đã từng đăng là "Đã đóng", chưa đăng lần nào là "Nháp".
+ */
+export function planState(p: Pick<AdmissionPlan, "status" | "month" | "published_at">, thisMonth: string): { label: string; tone: "good" | "warn" | "n" } {
+  if (p.status === "da-dang") return p.month < thisMonth ? { label: "Đã hết hạn", tone: "warn" } : { label: "Đang tuyển sinh", tone: "good" };
+  return p.published_at ? { label: "Đã đóng", tone: "n" } : { label: "Nháp", tone: "n" };
+}
 export const SIZE_OPTIONS = ["1:1", "1:2", "1:3", "1:4", "Lớp ghép"];
 export const DEFAULT_FEE_NOTE = "Học phí: inbox hotline phòng tuyển sinh";
 

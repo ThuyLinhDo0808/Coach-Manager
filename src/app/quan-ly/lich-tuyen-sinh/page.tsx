@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
-import { AdmissionContact } from "@/components/admission-contact";
 import { AdmissionPlanForm } from "@/components/admission-plan-form";
 import { Icon } from "@/components/icon";
-import { monthLabel, PLAN_STATUS_LABEL } from "@/lib/admission-plans";
+import { monthLabel, planState } from "@/lib/admission-plans";
 import { ACADEMY_URL } from "@/lib/env";
 import { requireOwner } from "@/lib/owner";
 import { getAdminVenues, getAdmissionPlans, getCourseOptions, getTeamProfiles } from "@/lib/settings-data";
@@ -19,13 +18,14 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { day: "2
  * Tuyển sinh › Lịch tuyển sinh (04/12/2026, chủ sản phẩm): soạn thông báo tuyển sinh từng đợt dạng nháp
  * (bảng lịch: ngày, thứ, giờ, khoá học, size lớp, sân, coach; học phí / hotline; ảnh), bấm "Đăng lên trang chính"
  * thì hiện ở mục Tuyển sinh của academy.nexuszone.vn. Chỉ Quản lý đào tạo sửa.
- * Đầu trang là ô Nhận đăng ký (đang nhận học viên, Zalo, hotline) — thay trang Cài đặt › Hồ sơ trung tâm cũ (05/12/2026).
+ * Mỗi bài có công tắc "Đang tuyển sinh" riêng (05/12/2026); trang Academy tự ẩn bài của tháng đã qua.
  */
 export default async function LichTuyenSinhPage({ searchParams }: { searchParams: Promise<{ id?: string; moi?: string }> }) {
   const sp = await searchParams;
   const session = await requireOwner();
   const coachId = session.coach.id;
   const { plans, ready } = await getAdmissionPlans(coachId);
+  const thisMonth = vnDate().slice(0, 7);
 
   if (sp.id || sp.moi) {
     const plan = sp.id ? plans.find((p) => p.id === sp.id) : null;
@@ -33,16 +33,16 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
     const [courses, venues, team] = await Promise.all([getCourseOptions(coachId), getAdminVenues(coachId), getTeamProfiles(coachId)]);
     return (
       <>
-        <PageHead icon="cal" color="pink" title={plan ? plan.title : "Tạo lịch tuyển sinh"} sub="Soạn nháp, xong bấm “Đăng lên trang chính” để hiện ở mục Tuyển sinh của trang Academy." />
+        <PageHead icon="cal" color="pink" title={plan ? plan.title : "Tạo lịch tuyển sinh"} sub="Bật “Đang tuyển sinh” rồi bấm Lưu thì bài hiện ở mục Tuyển sinh của trang Academy." />
         <AdmissionPlanForm
           key={plan?.id ?? "moi"}
           plan={plan ?? null}
-          month={vnDate().slice(0, 7)}
+          month={thisMonth}
           centre={session.coach.display_name}
           courses={[...new Set(courses.map((c) => c.title))]}
           venues={venues.map((x) => x.name)}
           coaches={team.map((t) => t.display_name)}
-          hotline={session.coach.contacts?.phone ?? ""}
+          hotline={plans.find((p) => p.hotline)?.hotline ?? ""}
         />
       </>
     );
@@ -50,7 +50,7 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
 
   return (
     <>
-      <PageHead icon="cal" color="pink" title="Lịch tuyển sinh" sub={`${plans.length} lịch · ${plans.filter((p) => p.status === "da-dang").length} đang hiện trên trang chính`}>
+      <PageHead icon="cal" color="pink" title="Lịch tuyển sinh" sub={`${plans.length} bài · ${plans.filter((p) => planState(p, thisMonth).tone === "good").length} đang tuyển sinh trên trang Academy`}>
         <a href={`${ACADEMY_URL}/tuyen-sinh`} target="_blank" rel="noreferrer" className="btn">
           Xem trang Tuyển sinh
         </a>
@@ -58,7 +58,6 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
           <Icon name="plus" size={15} /> Tạo lịch tuyển sinh
         </Link>
       </PageHead>
-      <AdmissionContact coach={session.coach} />
       {!ready && <div className="card mb-3 text-muted">Chưa đọc được lịch tuyển sinh — cần chạy migration <code>20270101000000_admission_plans.sql</code> trên Supabase.</div>}
       {ready && plans.length === 0 && (
         <div className="card text-muted">
@@ -86,7 +85,10 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
               <span className="hide-m text-muted">{sportLabel(p.sport)}</span>
               <span className="num hide-m text-right">{p.rows.length}</span>
               <span className="max-md:col-start-2 max-md:row-start-1">
-                <span className={`pill ${p.status === "da-dang" ? "good" : "n"}`}>{PLAN_STATUS_LABEL[p.status]}</span>
+                {(() => {
+                  const st = planState(p, thisMonth);
+                  return <span className={`pill ${st.tone}`}>{st.label}</span>;
+                })()}
               </span>
               <span className="hide-m text-right text-[13px] text-faint">{day(p.updated_at)}</span>
             </Link>

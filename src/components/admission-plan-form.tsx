@@ -6,8 +6,8 @@ import { deletePlan, savePlan } from "@/app/quan-ly/lich-tuyen-sinh/actions";
 import { ConfirmButton } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
 import { ImageUpload } from "@/components/settings/media";
-import { Field } from "@/components/ui-kit";
-import { DEFAULT_FEE_NOTE, defaultTitle, SIZE_OPTIONS, weekdayOf, type AdmissionPlan, type PlanRow } from "@/lib/admission-plans";
+import { Field, Switch } from "@/components/ui-kit";
+import { DEFAULT_FEE_NOTE, defaultTitle, planState, SIZE_OPTIONS, weekdayOf, type AdmissionPlan, type PlanRow } from "@/lib/admission-plans";
 import type { FormState } from "@/lib/settings-types";
 import { SPORTS } from "@/lib/sports";
 
@@ -46,16 +46,17 @@ export function AdmissionPlanForm({
   });
   const [state, setState] = useState<FormState>(null);
   const [pending, start] = useTransition();
-  const status = plan?.status ?? "nhap";
+  // Công tắc "Đang tuyển sinh" của bài này (05/12/2026): bật = hiện ở mục Tuyển sinh của trang Academy.
+  const [open, setOpen] = useState(plan?.status === "da-dang");
   type V = typeof v;
   const set = <K extends keyof V>(k: K, val: V[K]) => setV((p) => ({ ...p, [k]: val }));
   const setRow = (i: number, patch: Partial<PlanRow>) => setV((p) => ({ ...p, rows: p.rows.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
   // Thêm dòng: chép dòng cuối (trừ ngày) để nhập nhanh các buổi cùng khoá / sân / coach.
   const addRow = () => setV((p) => ({ ...p, rows: [...p.rows, { ...(p.rows.at(-1) ?? EMPTY_ROW), date: "" }] }));
   const err = (k: string) => (!pending && state && !state.ok ? state.errors?.[k] : undefined);
-  const run = (next: "nhap" | "da-dang") => start(async () => setState(await savePlan(null, { ...v, status: next })));
-
-  const published = status === "da-dang";
+  const save = () => start(async () => setState(await savePlan(null, { ...v, status: open ? "da-dang" : "nhap" })));
+  // Trạng thái đã lưu (chưa tính công tắc đang gạt dở).
+  const saved = plan ? planState(plan, month) : null;
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -63,19 +64,29 @@ export function AdmissionPlanForm({
           <Icon name="left" size={15} /> Danh sách lịch tuyển sinh
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <span className={`pill ${published ? "good" : "n"}`}>{published ? "Đang hiện trên trang chính" : "Nháp — chưa hiện trên trang chính"}</span>
+          {saved && <span className={`pill ${saved.tone}`}>{saved.label}</span>}
           {state?.ok && !pending && (
             <span className="pill good" role="status">
               {state.message}
             </span>
           )}
-          <button type="button" className="btn" disabled={pending} onClick={() => run("nhap")}>
-            {published ? "Gỡ về nháp" : "Lưu nháp"}
-          </button>
-          <button type="button" className="btn primary" disabled={pending} onClick={() => run("da-dang")}>
-            {pending ? "Đang lưu…" : published ? "Lưu thay đổi" : "Đăng lên trang chính"}
+          <button type="button" className="btn primary" disabled={pending} onClick={save}>
+            {pending ? "Đang lưu…" : plan ? "Lưu" : "Tạo bài tuyển sinh"}
           </button>
         </div>
+      </div>
+      <div className="card flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <b>Đang tuyển sinh</b>
+          <div className="text-[13px] text-faint">
+            {open
+              ? v.month < month
+                ? "Tháng tuyển sinh đã qua — trang Academy tự ẩn bài này. Tắt đi cho gọn."
+                : "Bài này hiện ở mục Tuyển sinh của trang Academy. Tắt khi đợt tuyển sinh kết thúc."
+              : "Tắt: bài chỉ đội ngũ thấy. Bật rồi bấm Lưu để hiện ở mục Tuyển sinh của trang Academy."}
+          </div>
+        </div>
+        <Switch checked={open} onChange={setOpen} label="Đang tuyển sinh" />
       </div>
       {state && !state.ok && !pending && (
         <p className="err" role="alert">
