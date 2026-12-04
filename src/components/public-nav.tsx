@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Icon } from "@/components/icon";
 
 // Trang giới thiệu nằm ở academy.nexuszone.vn; web này chỉ giữ hồ sơ từng coach, đăng ký, thanh toán, đăng nhập.
 const TABS = [
@@ -27,18 +26,13 @@ export function PublicTabs({ academy }: { academy: string }) {
 }
 
 /** Nút dính đáy trên điện thoại. Ở trang chi tiết khoá thì thành "Đăng ký khoá này". */
-function Cta({ zalo }: { zalo: string | null }) {
+function Cta() {
   const pathname = usePathname();
   useSearchParams();
   const m = pathname.match(/^\/khoa-hoc\/([a-z0-9-]+)$/);
   const coach = pathname.match(/^\/doi-ngu\/([a-z0-9-]+)$/);
   return (
     <div className="sticky-cta">
-      {zalo && (
-        <a href={zalo} target="_blank" rel="noopener noreferrer" aria-label="Nhắn Zalo" className="btn ghost">
-          <Icon name="chat" />
-        </a>
-      )}
       <Link href={m ? `/dang-ky?khoa=${m[1]}` : coach ? `/dang-ky?coach=${coach[1]}` : "/dang-ky"} className="btn primary">
         {m ? "Đăng ký khoá này" : "Đăng ký học thử"}
       </Link>
@@ -46,10 +40,11 @@ function Cta({ zalo }: { zalo: string | null }) {
   );
 }
 
-export function StickyCta({ zalo }: { zalo: string | null }) {
+/** Không còn nút Zalo của trung tâm (chủ sản phẩm 05/12/2026). */
+export function StickyCta() {
   return (
     <Suspense>
-      <Cta zalo={zalo} />
+      <Cta />
     </Suspense>
   );
 }

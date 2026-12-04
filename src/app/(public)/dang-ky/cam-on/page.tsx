@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { zaloHref } from "@/components/contact-links";
 import { Icon } from "@/components/icon";
 import { Logo } from "@/components/public-shell";
 import { Thumb, youtubeThumb } from "@/components/thumb";
@@ -13,7 +12,6 @@ export const revalidate = 60;
 export default async function CamOnPage() {
   const coach = await getCoach();
   if (!coach) notFound();
-  const zalo = zaloHref(coach.contacts);
   const videos = (await getVideos()).filter((v) => v.youtube_id).slice(0, 3);
 
   return (
@@ -31,12 +29,7 @@ export default async function CamOnPage() {
             Cảm ơn bạn. {coach.display_name} sẽ gọi lại trong 24 giờ để tư vấn khoá và xếp buổi học thử.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
-            {zalo && (
-              <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn primary" style={{ height: 48 }}>
-                <Icon name="chat" /> Nhắn Zalo để được trả lời ngay
-              </a>
-            )}
-            <a href={ACADEMY_URL} className="btn ghost" style={{ height: 48 }}>
+            <a href={ACADEMY_URL} className="btn primary" style={{ height: 48 }}>
               Về trang chủ
             </a>
           </div>
