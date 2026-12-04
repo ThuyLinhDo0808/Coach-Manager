@@ -123,6 +123,22 @@ export async function getAdminReviews(coachId: string): Promise<ReviewAdmin[]> {
 }
 
 /** Mọi hồ sơ coach của trung tâm (kể cả đang ẩn), Coach trưởng đứng đầu. */
+/** Hồ sơ công khai gắn với tài khoản này (null: chưa có, hoặc chưa chạy migration). */
+export async function getMyTeamProfile(coachId: string, userId: string): Promise<TeamProfile | null> {
+  const supabase = await serverClient();
+  const { data, error } = await supabase
+    .from("team_profiles")
+    .select("*")
+    .eq("coach_id", coachId)
+    .eq("user_id", userId)
+    .order("is_head", { ascending: false })
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
+  if (error) console.error("getMyTeamProfile", error);
+  return (data as TeamProfile | null) ?? null;
+}
+
 export async function getTeamProfiles(coachId: string): Promise<TeamProfile[]> {
   const supabase = await serverClient();
   const { data, error } = await supabase

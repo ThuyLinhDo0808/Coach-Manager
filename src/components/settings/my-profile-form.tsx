@@ -1,10 +1,9 @@
 "use client";
 import { SPORTS } from "@/lib/sports";
 
-import Link from "next/link";
 import { useState } from "react";
-import { deleteTeamProfile, saveTeamProfile } from "@/app/quan-ly/cai-dat/actions";
-import { ConfirmButton, SaveBar, SaveError, useSave } from "@/components/form-kit";
+import { saveMyProfile } from "@/app/quan-ly/cai-dat/actions";
+import { SaveBar, SaveError, useSave } from "@/components/form-kit";
 import { ImageUpload, RichEditor } from "@/components/settings/media";
 import { MilestonesEditor, StrengthsEditor } from "@/components/settings/profile-editors";
 import { SectionHead } from "@/components/settings/shell";
@@ -25,11 +24,9 @@ const STATS = [
   ["stat_years", "Năm kinh nghiệm"],
 ] as const;
 
-function initial(t: TeamProfile | null, nextSort: number) {
+function initial(t: TeamProfile | null, name: string) {
   return {
-    id: t?.id ?? "",
-    user_id: t?.user_id ?? "",
-    display_name: t?.display_name ?? "",
+    display_name: t?.display_name ?? name,
     title: t?.title ?? "Coach",
     tagline: t?.tagline ?? "",
     bio: t?.bio ?? "",
@@ -47,19 +44,20 @@ function initial(t: TeamProfile | null, nextSort: number) {
     strengths: (t?.strengths ?? []).map((s) => ({ title: s.title ?? "", text: s.text ?? "" })),
     experience: (t?.experience ?? []).map((e) => ({ year: e.year ?? "", title: e.title ?? "", detail: e.detail ?? "" })),
     sports: t?.sports?.length ? [...t.sports] : ["pickleball"],
-    is_head: t?.is_head ?? false,
     is_public: t?.is_public ?? true,
-    sort: String(t?.sort ?? nextSort),
   };
 }
 type V = ReturnType<typeof initial>;
 
-/** Thêm / sửa hồ sơ công khai một coach của trung tâm. */
-export function TeamProfileForm({ profile, members, nextSort }: { profile: TeamProfile | null; members: { user_id: string; name: string }[]; nextSort: number }) {
-  const [v, setV] = useState(() => initial(profile, nextSort));
-  const save = useSave(saveTeamProfile, v);
+/**
+ * Coach tự tạo / sửa hồ sơ công khai của mình (chủ sản phẩm 05/12/2026; Quản lý đào tạo chỉ xem).
+ * Coach trưởng, thứ tự hiện, đường dẫn do trung tâm giữ — database không cho coach đổi.
+ */
+export function MyProfileForm({ profile, name }: { profile: TeamProfile | null; name: string }) {
+  const [v, setV] = useState(() => initial(profile, name));
+  const save = useSave(saveMyProfile, v);
   const set = <K extends keyof V>(k: K, val: V[K]) => setV((p) => ({ ...p, [k]: val }));
-  const txt = (k: "display_name" | "title" | "tagline" | "area" | "birth_year" | "dupr" | "sort" | (typeof STATS)[number][0]) => ({
+  const txt = (k: "display_name" | "title" | "tagline" | "area" | "birth_year" | "dupr" | (typeof STATS)[number][0]) => ({
     value: v[k],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value),
   });
@@ -71,7 +69,7 @@ export function TeamProfileForm({ profile, members, nextSort }: { profile: TeamP
       <form onSubmit={save.onSubmit} noValidate className="grid gap-4">
         <SaveError save={save} />
         <section className="card">
-          <SectionHead icon="users" color="teal" title={profile ? `Sửa hồ sơ ${profile.display_name}` : "Thêm coach lên web"} caption="Hiện ở tab Đội ngũ và trang hồ sơ riêng của coach." />
+          <SectionHead icon="users" color="teal" title={profile ? "Hồ sơ của tôi" : "Tạo hồ sơ của tôi"} caption="Học viên xem ở trang Đội ngũ và trang hồ sơ riêng của bạn." />
           <div className="mb-4">
             <ImageUpload kind="avatar" shape="round" label="Ảnh đại diện" hint="Ảnh vuông, rõ mặt." value={v.avatar_url} onChange={(u) => set("avatar_url", u)} />
           </div>
@@ -95,15 +93,6 @@ export function TeamProfileForm({ profile, members, nextSort }: { profile: TeamP
             <Field label="Khu vực dạy" error={save.err("area")}>
               <input className="input" maxLength={80} placeholder="Ví dụ: Cầu Giấy, Hà Nội" {...txt("area")} />
             </Field>
-            <Field label="Tài khoản trong đội (không bắt buộc)" error={save.err("user_id")}>
-              <select className="input" value={v.user_id} onChange={(e) => set("user_id", e.target.value)}>
-                <option value="">Không gắn tài khoản</option>
-                {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.name}</option>)}
-              </select>
-            </Field>
-            <Field label="Thứ tự hiện" error={save.err("sort")}>
-              <input className="input num" inputMode="numeric" maxLength={3} {...txt("sort")} />
-            </Field>
           </div>
           <div className="field mt-3.5">
             <span className="label">Môn dạy <span className="font-normal text-faint">· hồ sơ hiện ở khu các môn này trên trang Academy</span></span>
@@ -126,8 +115,7 @@ export function TeamProfileForm({ profile, members, nextSort }: { profile: TeamP
             {save.err("sports") && <span className="err">{save.err("sports")}</span>}
           </div>
           <div className="mt-2">
-            <SwitchRow first title="Coach trưởng" sub="Đại diện của trung tâm: hiện nổi bật ở cột trái và tab Giới thiệu. Mỗi trung tâm một người." checked={v.is_head} onChange={(b) => set("is_head", b)} />
-            <SwitchRow title="Hiện trên trang công khai" sub="Tắt thì hồ sơ vẫn giữ nhưng khách không thấy" checked={v.is_public} onChange={(b) => set("is_public", b)} />
+            <SwitchRow first title="Hiện trên trang công khai" sub="Tắt thì hồ sơ vẫn giữ nhưng khách không thấy" checked={v.is_public} onChange={(b) => set("is_public", b)} />
             <SwitchRow title="Hiện tuổi" checked={v.show_age} onChange={(b) => set("show_age", b)} />
           </div>
         </section>
@@ -164,21 +152,8 @@ export function TeamProfileForm({ profile, members, nextSort }: { profile: TeamP
           </div>
         </section>
 
-        <SaveBar save={save} label={profile ? "Lưu hồ sơ" : "Thêm coach"}>
-          {profile && (
-            <Link href="/quan-ly/doi-ngu/ho-so" className="btn ghost" scroll={false}>
-              Đóng
-            </Link>
-          )}
-        </SaveBar>
+        <SaveBar save={save} label={profile ? "Lưu hồ sơ" : "Tạo hồ sơ"} />
       </form>
-      {profile && (
-        <form action={deleteTeamProfile} className="card flex flex-wrap items-center justify-between gap-2">
-          <input type="hidden" name="id" value={profile.id} />
-          <span className="text-[13px] text-faint">Xoá hồ sơ khỏi web (không xoá tài khoản hay dữ liệu dạy học).</span>
-          <ConfirmButton message={`Xoá hồ sơ ${profile.display_name} khỏi web?`}>Xoá hồ sơ</ConfirmButton>
-        </form>
-      )}
     </div>
   );
 }
