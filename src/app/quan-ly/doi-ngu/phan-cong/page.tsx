@@ -3,7 +3,7 @@ import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, vnDate, vnIso } from "@/lib/time";
 import { AssignView } from "./view";
 
-export const metadata = { title: "Phân công lớp" };
+export const metadata = { title: "Phân công khoá" };
 
 // Dạy chính / trợ giảng của từng lớp, và người dạy từng buổi 14 ngày tới (dạy thay). Đổi người qua popup (?lop=).
 export default async function PhanCongPage({ searchParams }: { searchParams: Promise<{ lop?: string }> }) {

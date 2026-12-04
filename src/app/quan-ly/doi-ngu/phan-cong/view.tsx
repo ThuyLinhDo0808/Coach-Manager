@@ -29,7 +29,7 @@ const TD = "flex min-w-0 items-center px-4 py-3";
 const COLS_C = "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_130px]";
 
 /**
- * Phân công lớp (04/12, chủ sản phẩm): MỘT bảng các lớp đang chạy — coach chính, trợ giảng, buổi tiếp theo. Lớp có buổi
+ * Phân công khoá (04/12, chủ sản phẩm): MỘT bảng các lớp đang chạy — coach chính, trợ giảng, buổi tiếp theo. Lớp có buổi
  * hôm nay tô xanh. "Đổi người" mở popup: đổi coach chính / trợ giảng của lớp, hoặc thay người cho từng buổi 14 ngày tới
  * (buổi không phải coach chính dạy thì ghi "dạy thay").
  */
@@ -69,7 +69,7 @@ export function AssignView(d: AssignData) {
 
   return (
     <>
-      <PageHead icon="team" color="teal" title="Phân công lớp" sub="Ai dạy khoá nào. Khoá có buổi hôm nay tô xanh." />
+      <PageHead icon="team" color="teal" title="Phân công khoá" sub="Ai dạy khoá nào. Khoá có buổi hôm nay tô xanh." />
 
       {noCoach > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
