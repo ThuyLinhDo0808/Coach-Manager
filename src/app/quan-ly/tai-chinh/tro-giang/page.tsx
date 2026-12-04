@@ -25,7 +25,7 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
   const className = (id: string) => classes.find((c) => c.id === id)?.title ?? "Lớp";
   const assistants = withRole(people, "tro-giang");
 
-  // Một dòng cho mỗi (lớp × trợ giảng) có cơ chế, có buổi trong tháng hoặc đã ghi tiền.
+  // Một dòng cho mỗi (lớp × trợ giảng) có mức trả, có buổi trong tháng hoặc đã ghi tiền.
   const keys = new Map<string, { class_id: string; assistant_id: string }>();
   for (const x of [...rates, ...due, ...payments]) keys.set(`${x.class_id}:${x.assistant_id}`, { class_id: x.class_id, assistant_id: x.assistant_id });
   const rows = [...keys.values()].map((k) => {
@@ -38,7 +38,7 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
   const totalPaid = rows.reduce((n, r) => n + (r.pay?.paid_amount ?? 0), 0);
   const totalStudent = rows.reduce((n, r) => n + (r.pay?.student_paid ?? 0), 0);
   const rateText = (r?: { per_session: number; per_month: number }) =>
-    !r ? "chưa có cơ chế" : [r.per_session ? `${dong(r.per_session)} / buổi` : null, r.per_month ? `${dong(r.per_month)} / tháng` : null].filter(Boolean).join(" + ") || "0 đ";
+    !r ? "chưa có mức trả" : [r.per_session ? `${dong(r.per_session)} / buổi` : null, r.per_month ? `${dong(r.per_month)} / tháng` : null].filter(Boolean).join(" + ") || "0 đ";
 
   return (
     <>
@@ -92,7 +92,7 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
 
       <div className={`grid items-start gap-4 *:min-w-0 ${isOwner ? "md:grid-cols-[1.3fr_1fr]" : ""}`}>
         <div className="card">
-          <h2 className="h2">Cơ chế trợ giảng</h2>
+          <h2 className="h2">Mức trả trợ giảng</h2>
           {rates.length === 0 && <div className="text-muted">Chưa có.</div>}
           {rates.map((r) => (
             <div key={r.id} className="divide-row flex items-center gap-2.5 py-2.5">
@@ -111,7 +111,7 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
         </div>
         {isOwner && (
           <form action={saveAssistantRate} className="card grid gap-3">
-            <h2 className="h2">Thêm / sửa cơ chế</h2>
+            <h2 className="h2">Thêm / sửa mức trả trợ giảng</h2>
             <input type="hidden" name="month" value={month} />
             <select name="class_id" required className="input" aria-label="Lớp" defaultValue="">
               <option value="" disabled>Chọn lớp…</option>
@@ -126,7 +126,7 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
               <input name="per_month" inputMode="numeric" className="input num" placeholder="Tiền / tháng" aria-label="Tiền cố định mỗi tháng (đồng)" />
             </div>
             <input name="note" className="input" placeholder="Ghi chú (ví dụ: học viên đóng thêm 50.000 / buổi)" aria-label="Ghi chú" />
-            <button className="btn primary w-fit">Lưu cơ chế</button>
+            <button className="btn primary w-fit">Lưu mức trả</button>
           </form>
         )}
       </div>
