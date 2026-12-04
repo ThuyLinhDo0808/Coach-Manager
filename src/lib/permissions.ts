@@ -58,7 +58,7 @@ const BY_ROLE: Record<Role, Perm[]> = {
   // Mã cũ (trước khi gộp): như vai trò quản lý toàn quyền.
   "quan-ly": ALL_PERMS,
   "co-dong": ["tong-quan", "bao-cao", "quy-xem", "phan-cua-toi"],
-  coach: ["tong-quan", "tin-nhan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "giao-an-rieng", "thu-nhap", "tro-giang-bang"],
+  coach: ["tong-quan", "tin-nhan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "giao-an-rieng", "thu-nhap"],
   // Sale xác nhận đã nhận tiền (đối chiếu ảnh chuyển khoản / sao kê / SePay) rồi học viên được tạo tự động.
   sale: ["tong-quan", "tin-nhan", "tuyen-sinh", "xac-nhan-tien", "thu-nhap"],
   "tro-giang": ["tong-quan", "lich-cua-toi", "diem-danh", "thu-nhap"],

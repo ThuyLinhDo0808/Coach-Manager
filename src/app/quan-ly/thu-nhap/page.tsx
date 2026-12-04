@@ -21,7 +21,7 @@ export default async function ThuNhapPage({ searchParams }: { searchParams: Prom
     t.sessionsBetween(vnIso(from, "00:00"), vnIso(to, "00:00")), t.classes(),
   ]);
   const mine = entries.filter((e) => e.party_kind === "coach" || e.party_kind === "sale");
-  const myDue = due.filter((d) => d.assistant_id === me && d.amount > 0);
+  const myDue = due.filter((d) => d.assistant_id === me && d.sessions > 0);
   const teach = mine.filter((e) => e.party_kind === "coach").reduce((s, e) => s + e.amount, 0);
   const close = mine.filter((e) => e.party_kind === "sale").reduce((s, e) => s + e.amount, 0);
   const assist = myDue.reduce((s, d) => s + d.amount, 0);
