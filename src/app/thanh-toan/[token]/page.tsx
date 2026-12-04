@@ -41,7 +41,6 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
   const qr = open && canMakeQr(payout)
     ? await QRCode.toString(vietQrPayload({ bankBin: payout.bank_bin, accountNo: payout.account_no, amount: o.pay_now, memo: o.memo }), { type: "svg", margin: 1, errorCorrectionLevel: "M" })
     : null;
-  const zalo = o.zalo ? (o.zalo.startsWith("http") ? o.zalo : `https://zalo.me/${o.zalo}`) : null;
 
   return (
     <>
@@ -102,11 +101,6 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
           </div>
 
           {open && o.coach_id && <PayForm token={token} coachId={o.coach_id} requireProof={o.require_proof ?? true} />}
-          {zalo && (
-            <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn ghost mt-3 w-full">
-              <Icon name="chat" /> Nhắn Zalo cho coach
-            </a>
-          )}
         </div>
       </main>
     </>

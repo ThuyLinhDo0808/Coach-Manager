@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
-import { zaloHref } from "@/components/contact-links";
 import { Icon } from "@/components/icon";
 import { PublicTabs, StickyCta } from "@/components/public-nav";
 import { ACADEMY_URL } from "@/lib/env";
@@ -38,7 +37,6 @@ export function PublicShell({
   profile: TeamProfile;
   children: React.ReactNode;
 }) {
-  const zalo = zaloHref(coach.contacts);
   const t = profile;
   const meta = coachMeta(t);
   const stats = [
@@ -58,11 +56,6 @@ export function PublicShell({
             <Icon name="users" /> Đăng nhập
           </Link>
           <div className="hide-m flex items-center gap-2.5">
-            {zalo && (
-              <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
-                <Icon name="chat" /> Nhắn Zalo
-              </a>
-            )}
             <Link href={signup} className="btn sm primary">
               Đăng ký học thử
             </Link>
@@ -106,11 +99,6 @@ export function PublicShell({
             <Link href={signup} className="btn primary" style={{ height: 48 }}>
               Đăng ký học thử
             </Link>
-            {zalo && (
-              <a href={zalo} target="_blank" rel="noopener noreferrer" className="btn ghost">
-                <Icon name="chat" /> Nhắn Zalo
-              </a>
-            )}
           </div>
         </aside>
         <main className="min-w-0">
@@ -127,7 +115,7 @@ export function PublicShell({
           </Link>
         </span>
       </footer>
-      <StickyCta zalo={zalo} />
+      <StickyCta />
     </div>
   );
 }
