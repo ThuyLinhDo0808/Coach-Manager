@@ -171,9 +171,11 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
   // hoặc giáo án riêng của coach dạy chính. Nội dung từng buổi chép vào buổi học.
   const choice = parsePlanChoice(str(f, "plan", 80)) ?? { course: null, coach: null };
   let picked: { course: string | null; coach: string | null } = { course: null, coach: null };
+  // Giáo án cá nhân hoá: buổi chỉ có ngày giờ, không chép nội dung.
+  const free = Boolean(choice.free);
   if (planned.length) {
     let curriculum: { title: string; content: string }[] = [];
-    if (choice.coach) {
+    if (choice.coach && !free) {
       // Chỉ giáo án riêng của coach dạy chính khoá này.
       const { data: own } = await db.from("coach_plans").select("id, lessons").eq("id", choice.coach).eq("owner_id", opt(f, "main_coach_id") ?? "").maybeSingle();
       if (own) {
@@ -181,7 +183,7 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
         picked = { course: null, coach: own.id as string };
       }
     }
-    if (!picked.coach && courseId) {
+    if (!picked.coach && courseId && !free) {
       // Giáo án đúng số buổi + thời lượng của lớp (Đào tạo › Giáo án); chưa có thì giáo án mặc định của khoá.
       const { data: plans } = await db.from("course_plans").select("id, sessions, minutes, audience, lessons").eq("course_id", courseId);
       const list = (plans ?? []) as { id: string; sessions: number; minutes: number; audience: string; lessons: typeof curriculum }[];
@@ -214,8 +216,12 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
     }
   }
   // Ghi giáo án đã chọn vào khoá (database kiểm giáo án riêng thuộc coach dạy chính). Chưa chạy migration thì bỏ qua.
-  if (picked.course || picked.coach) {
-    const { error: e3 } = await db.from("classes").update({ course_plan_id: picked.course, coach_plan_id: picked.coach }).eq("id", cls.id).eq("coach_id", coachId);
+  if (picked.course || picked.coach || free) {
+    const { error: e3 } = await db
+      .from("classes")
+      .update(free ? { plan_free: true } : { course_plan_id: picked.course, coach_plan_id: picked.coach })
+      .eq("id", cls.id)
+      .eq("coach_id", coachId);
     if (e3) console.error("createClass plan", e3);
   }
   // Học viên của khoá (chọn ngay trong form): học viên có sẵn ghi danh luôn, học viên mới tạo hồ sơ rồi ghi danh.
@@ -336,8 +342,18 @@ export async function updateClass(f: FormData) {
   const planPick = str(f, "plan", 80);
   const choice = f.has("plan") && planPick !== str(f, "plan_was", 80) ? parsePlanChoice(planPick) : null;
   if (choice) {
-    const { error: e3 } = await db.rpc("set_class_plan", { p_class: id, p_course_plan: choice.course, p_coach_plan: choice.coach });
-    if (e3) throw new Error(/coach_plan_owner/.test(e3.message ?? "") ? "Giáo án riêng chỉ chọn được cho khoá mà coach đó dạy chính." : e3.message);
+    const { error: e3 } = await db.rpc(
+      "set_class_plan",
+      choice.free ? { p_class: id, p_course_plan: null, p_coach_plan: null, p_free: true } : { p_class: id, p_course_plan: choice.course, p_coach_plan: choice.coach },
+    );
+    if (e3)
+      throw new Error(
+        /coach_plan_owner/.test(e3.message ?? "")
+          ? "Giáo án riêng chỉ chọn được cho khoá mà coach đó dạy chính."
+          : choice.free && /set_class_plan|function/.test(e3.message ?? "")
+            ? "Cần chạy migration 20270102000000_class_plan_free.sql trên Supabase để dùng Giáo án cá nhân hoá."
+            : e3.message,
+      );
   }
   refresh();
   const back = backTo(f);

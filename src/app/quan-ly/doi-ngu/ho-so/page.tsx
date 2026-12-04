@@ -6,7 +6,7 @@ import { TeamProfileForm } from "@/components/settings/team-profile-form";
 import { requireOwner } from "@/lib/owner";
 import { getMemberRows, getTeamProfiles } from "@/lib/settings-data";
 
-export const metadata = { title: "Hồ sơ coach trên web" };
+export const metadata = { title: "Hồ sơ giảng viên" };
 
 const BASE = "/quan-ly/doi-ngu/ho-so";
 
@@ -20,7 +20,7 @@ export default async function HoSoCoachPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <PageHead icon="team" color="teal" title="Hồ sơ coach trên web" sub={`${profiles.length} coach · hiện ở tab Đội ngũ của trang công khai`}>
+      <PageHead icon="team" color="teal" title="Hồ sơ giảng viên" sub={`${profiles.length} coach · hiện ở tab Đội ngũ của trang công khai`}>
         <Link href={`${BASE}?them=1#form-coach`} className="btn primary">
           <Icon name="plus" /> Thêm coach
         </Link>
@@ -40,7 +40,7 @@ export default async function HoSoCoachPage({ searchParams }: { searchParams: Pr
               {!p.is_public && <span className="pill n">Ẩn</span>}
             </Link>
           ))}
-          <p className="mt-3 text-xs text-faint">Hồ sơ trên web là phần giới thiệu cho học viên. Quyền và tiền dạy của từng người vẫn quản lý ở Cài đặt › Phân quyền và Tài chính.</p>
+          <p className="mt-3 text-xs text-faint">Hồ sơ giảng viên là phần giới thiệu cho học viên. Quyền và tiền dạy của từng người vẫn quản lý ở Cài đặt › Phân quyền và Tài chính.</p>
         </section>
         {showForm ? (
           <TeamProfileForm

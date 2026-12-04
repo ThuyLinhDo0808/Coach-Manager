@@ -38,16 +38,14 @@ const UUID = "[0-9a-f-]{36}";
 export const MENU: MenuGroup[] = [
   {
     key: "tong-quan", label: "Tổng quan", icon: "home", color: "blue", section: "hang-ngay",
-    children: [
-      { label: "Hôm nay", href: Q, perm: "tong-quan" },
-      { label: "Cần xử lý", href: `${Q}/can-xu-ly`, perm: "can-xu-ly" },
-    ],
+    // 04/12/2026: gộp "Hôm nay" và "Cần xử lý" thành một trang Tổng quan.
+    children: [{ label: "Tổng quan", href: Q, perm: "tong-quan" }],
   },
   {
     key: "lich", label: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
     children: [
       // Lịch dạy gồm cả lịch rảnh 1-1, điểm danh, lịch của tôi và trang từng buổi (vẫn mở được từ đây).
-      { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|gio-ranh|diem-danh|${UUID})|/?$)`) },
+      { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|gio-ranh|khung-gio|diem-danh|${UUID})|/?$)`) },
       { label: "Tạo khoá học", href: `${Q}/lich-day/tao`, perm: "lop-sua" },
       { label: "Danh sách khoá học", href: `${Q}/khoa-hoc`, perm: "lop", also: new RegExp(`^${Q}/khoa-hoc/${UUID}`) },
     ],
@@ -94,7 +92,8 @@ export const MENU: MenuGroup[] = [
     children: [
       // 03/12/2026: gom còn 3 mục, chuyển trang bằng tab (src/components/fin-tabs.tsx).
       { label: "Thu chi", href: `${Q}/thu-chi`, perm: "tai-chinh", also: new RegExp(`^${Q}/thu-chi`) },
-      { label: "Chia tiền & chi trả", href: `${Q}/tai-chinh/chia-tien`, perm: "tai-chinh", also: new RegExp(`^${Q}/tai-chinh/(chi-tra|tro-giang)`) },
+      // Bảng lương (04/12/2026): chia tiền tháng + bảng công (chuyển từ Đội ngũ) + chi trả + trợ giảng, chuyển bằng tab.
+      { label: "Bảng lương", href: `${Q}/tai-chinh/chia-tien`, perm: "tai-chinh", also: new RegExp(`^${Q}/tai-chinh/(chi-tra|tro-giang|bang-cong)`) },
       { label: "Báo cáo", href: `${Q}/tai-chinh/bao-cao`, perm: "bao-cao", also: new RegExp(`^${Q}/(tai-chinh/quy|phan-cua-toi)`) },
       // Sale không có quyền tài chính chung vẫn xem thu nhập của mình; Quản lý đào tạo xem ở khu Coach.
       { label: "Thu nhập của tôi", href: `${Q}/thu-nhap`, perm: "thu-nhap", hideIf: "tai-chinh" },
@@ -118,9 +117,8 @@ export const MENU: MenuGroup[] = [
     key: "doi-ngu", label: "Đội ngũ", icon: "team", color: "teal", section: "trung-tam",
     children: [
       { label: "Danh sách", href: `${Q}/doi-ngu`, perm: "doi-ngu" },
-      { label: "Phân công khoá", href: `${Q}/doi-ngu/phan-cong`, perm: "phan-cong" },
-      { label: "Bảng công", href: `${Q}/doi-ngu/bang-cong`, perm: "bang-cong" },
-      { label: "Hồ sơ trên web", href: `${Q}/doi-ngu/ho-so`, perm: "cai-dat" },
+      // 04/12/2026: Phân công khoá bỏ (đổi coach từng buổi ở trang khoá học), Bảng công sang Tài chính › Bảng lương.
+      { label: "Hồ sơ giảng viên", href: `${Q}/doi-ngu/ho-so`, perm: "cai-dat" },
     ],
   },
   {
@@ -157,6 +155,7 @@ export const COACH_MENU: MenuGroup[] = [
     key: "lich", label: "Lịch dạy", short: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
     children: [
       { label: "Lịch của tôi", href: `${C}/lich-day/cua-toi`, perm: "lich-cua-toi" },
+      { label: "Khung giờ dạy", href: `${C}/lich-day/khung-gio`, perm: "lich-cua-toi" },
       { label: "Điểm danh & nhận xét", href: `${C}/lich-day/diem-danh`, perm: "diem-danh", also: new RegExp(`^${C}/lich-day/${UUID}`) },
     ],
   },

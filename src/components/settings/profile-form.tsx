@@ -106,7 +106,7 @@ export function ProfileForm({ coach }: { coach: Coach }) {
             </div>
 
             <div className="card">
-              <SectionHead icon="pen" color="indigo" title="Giới thiệu trung tâm" caption="Viết như một bài ngắn: có thể in đậm, in nghiêng, gạch đầu dòng và chèn ảnh. Hồ sơ từng coach sửa ở Đội ngũ › Hồ sơ trên web." />
+              <SectionHead icon="pen" color="indigo" title="Giới thiệu trung tâm" caption="Viết như một bài ngắn: có thể in đậm, in nghiêng, gạch đầu dòng và chèn ảnh. Hồ sơ từng coach sửa ở Đội ngũ › Hồ sơ giảng viên." />
               <RichEditor label="Về trung tâm" value={v.bio} onChange={(b) => set("bio", b)} maxLength={8000} />
               {save.err("bio") && <span className="err">{save.err("bio")}</span>}
               <div className="field mt-3.5">

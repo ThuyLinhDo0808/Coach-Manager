@@ -42,7 +42,7 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHead icon="team" color="teal" title={session.zone === "quan-ly" ? "Chia tiền & chi trả" : "Trợ giảng"} sub={`Tháng ${mm}/${y} · tính riêng, ngoài 6 phần chia`}>
+      <PageHead icon="team" color="teal" title={session.zone === "quan-ly" ? "Bảng lương" : "Trợ giảng"} sub={`Tháng ${mm}/${y} · tính riêng, ngoài 6 phần chia`}>
         <Link href={`?thang=${shiftMonth(month, -1)}`} className="btn sm glass" aria-label="Tháng trước">‹</Link>
         <Link href={`?thang=${shiftMonth(month, 1)}`} className="btn sm glass" aria-label="Tháng sau">›</Link>
       </PageHead>

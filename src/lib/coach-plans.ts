@@ -39,8 +39,9 @@ export async function getCoachPlans(coachId: string, ownerId?: string): Promise<
   return { ok: true, plans, uses: ((cls ?? []) as (PlanUse & { status: string })[]).map(({ id, title, coach_plan_id }) => ({ id, title, coach_plan_id })) };
 }
 
-/** Giá trị ô chọn giáo án của khoá: "center:" (tự chọn), "center:<id>", "coach:<id>". */
-export function parsePlanChoice(v: string): { course: string | null; coach: string | null } | null {
+/** Giá trị ô chọn giáo án của khoá: "center:" (tự chọn), "center:<id>", "coach:<id>", "free:" (giáo án cá nhân hoá). */
+export function parsePlanChoice(v: string): { course: string | null; coach: string | null; free?: boolean } | null {
+  if (v === "free:") return { course: null, coach: null, free: true };
   const m = /^(center|coach):([0-9a-f-]{36})?$/.exec(v);
   if (!m) return null;
   return m[1] === "coach" ? (m[2] ? { course: null, coach: m[2] } : null) : { course: m[2] ?? null, coach: null };
@@ -60,7 +61,7 @@ export function planItems(plans: CoachPlan[], uses: PlanUse[], courses: { id: st
   }));
 }
 
-/** Giáo án chọn được cho khoá (Phân công khoá, Tạo khoá học). Giáo án riêng chỉ đọc được khi người xem là Quản lý đào tạo (RLS). */
+/** Giáo án chọn được cho khoá (Thông tin khoá học, Tạo khoá học). Giáo án riêng chỉ đọc được khi người xem là Quản lý đào tạo (RLS). */
 export async function getPlanChoices(coachId: string): Promise<PlanChoices> {
   const db = await serverClient();
   const [{ data: cp }, own] = await Promise.all([
@@ -68,7 +69,7 @@ export async function getPlanChoices(coachId: string): Promise<PlanChoices> {
     getCoachPlans(coachId),
   ]);
   return {
-    center: sortPlans((cp ?? []) as Pick<CoursePlan, "id" | "course_id" | "sessions" | "minutes" | "audience">[]).map((p) => ({ id: p.id, course_id: p.course_id, label: planLabel(p) })),
-    coach: own.plans.map((p) => ({ id: p.id, owner_id: p.owner_id, title: p.title, sessions: p.lessons.length, minutes: p.minutes })),
+    center: sortPlans((cp ?? []) as Pick<CoursePlan, "id" | "course_id" | "sessions" | "minutes" | "audience">[]).map((p) => ({ id: p.id, course_id: p.course_id, label: planLabel(p), sessions: p.sessions, minutes: p.minutes })),
+    coach: own.plans.map((p) => ({ id: p.id, owner_id: p.owner_id, title: p.title, sessions: p.lessons.length, minutes: p.minutes, course_id: p.course_id })),
   };
 }

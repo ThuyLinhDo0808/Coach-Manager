@@ -134,12 +134,6 @@ export function AdminShell({
               </Link>
             )}
             {chatLink}
-            {perms.includes("tuyen-sinh") && (
-              <Link href={`${base}/nhu-cau`} className="iconbtn relative" title={`${newLeads} nhu cầu mới`} aria-label={`${newLeads} nhu cầu mới`}>
-                <Icon name="bell" size={17} />
-                {newLeads > 0 && <span className="bellcount">{newLeads}</span>}
-              </Link>
-            )}
             {perms.includes("lop-sua") ? (
               <Link href={`${base}/lich-day/tao`} className="btn primary">
                 <Icon name="plus" size={16} /> Tạo khoá học

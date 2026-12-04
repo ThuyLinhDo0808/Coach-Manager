@@ -85,6 +85,8 @@ export type ClassRow = {
   /** Giáo án của khoá (20261231000000_coach_plans.sql): giáo án trung tâm đã chọn / giáo án riêng của coach chính. */
   course_plan_id?: string | null;
   coach_plan_id?: string | null;
+  /** Giáo án cá nhân hoá (20270102000000_class_plan_free.sql): không theo giáo án, coach chủ động nội dung. */
+  plan_free?: boolean;
 };
 
 export type SessionRow = {

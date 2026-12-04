@@ -9,6 +9,7 @@ import { ClassStudents, type PickedStudent, type PickStudent } from "@/component
 import { courtShare, DURATIONS, durationLabel, findTeachPrice, serviceLabel, SERVICES, sessionPrice, tuition, type Offer, type ServiceKey, type ServicePrices, type TeachPrice } from "@/lib/teach-price";
 import { classCode, FORMATS, GHEP_PROGRAM, NEW_CLASS_KINDS, PROGRAMS } from "@/lib/teaching";
 import type { PriceRule } from "@/lib/venue-price";
+import { freeForAll, type CoachSchedule } from "@/lib/coach-hours";
 import { addDays, dmy, vnDate, WEEKDAY_LONG, WEEKDAY_SHORT, weekdayOf } from "@/lib/time";
 
 type Person = { id: string; name: string };
@@ -76,18 +77,13 @@ function MonthPicker({ month, picked, from, to, onToggle }: { month: string; pic
  * Học phí tự điền theo Chi phí đào tạo (giá 1 giờ theo khoá học × hình thức, nhân thời lượng buổi); ưu đãi giảm % hoặc tặng thêm buổi
  * (buổi tặng: coach dạy miễn phí, học viên chỉ trả tiền sân). Tick “Bao gồm tiền sân” để cộng tiền sân vào tổng.
  */
-/** Giáo án trung tâm lọc theo ô Khoá học (khớp tên khoá học), giáo án riêng lọc theo coach dạy chính. */
+/** Giáo án khớp ô Khoá học theo tên khoá học (form chọn khoá học bằng tên chương trình). */
 function classPlanGroups(plans: PlanChoices, coaches: Person[], courses: { id: string; title: string }[]) {
   const programOf = (courseId: string) => {
     const t = courses.find((c) => c.id === courseId)?.title.trim().toLowerCase();
     return PROGRAMS.find((p) => p.toLowerCase() === t) ?? null;
   };
-  const groups = planGroups({ center: [], coach: plans.coach }, coaches, null);
-  for (const p of plans.center) {
-    const program = programOf(p.course_id);
-    if (program) groups[0].options.push({ value: `center:${p.id}`, label: `Giáo án trung tâm · ${p.label}`, when: { program } });
-  }
-  return groups;
+  return planGroups(plans, coaches, programOf);
 }
 
 export function ClassForm({
@@ -102,6 +98,7 @@ export function ClassForm({
   closers = [],
   plans,
   courses = [],
+  schedules,
 }: {
   venues: Venue[];
   coaches: Person[];
@@ -117,6 +114,8 @@ export function ClassForm({
   /** Giáo án chọn được (04/12/2026): giáo án trung tâm theo khoá học + giáo án riêng của coach dạy chính. */
   plans?: PlanChoices;
   courses?: { id: string; title: string }[];
+  /** Lịch từng coach (khung giờ dạy, khoá lịch, buổi đang dạy) — chỉ cho chọn coach trống ở mọi buổi (04/12/2026). */
+  schedules?: CoachSchedule[];
 }) {
   const [state, action, pending] = useActionState(createClass, null);
   const [roster, setRoster] = useState<PickedStudent[]>([]);
@@ -171,6 +170,16 @@ export function ClassForm({
     if (next.length) fill(next);
   };
   const refill = () => weekdays.length && fill(weekdays);
+  // Coach trống ở mọi buổi đã chọn (khung giờ dạy, khoá lịch, không trùng buổi đang dạy); coach bận bị ẩn khỏi ô chọn.
+  const freeCoaches = useMemo(() => {
+    if (!schedules || rows.length === 0) return coaches;
+    return coaches.filter((c) => {
+      const s = schedules.find((x) => x.id === c.id);
+      return !s || freeForAll(s, rows);
+    });
+  }, [coaches, schedules, rows]);
+  const hiddenCoaches = coaches.filter((c) => !freeCoaches.includes(c));
+  const coachValue = freeCoaches.some((c) => c.id === coachId) ? coachId : "";
   const sorted = useMemo(() => [...rows].sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)), [rows]);
   const picked = useMemo(() => new Set(rows.map((r) => r.date)), [rows]);
   const toggleDay = (d: string) =>
@@ -202,7 +211,7 @@ export function ClassForm({
   // Thiếu gì thì không cho tạo.
   const missing: string[] = [];
   if (!venueId) missing.push("sân");
-  if (!coachId) missing.push("coach dạy chính");
+  if (!coachValue) missing.push("coach dạy chính");
   if (paid < 1) missing.push("số buổi");
   if (!(Number(perSession) > 0)) missing.push("học phí / buổi");
   if (offerKind === "pct" && !(pct > 0 && pct <= 100)) missing.push("% giảm (1–100)");
@@ -317,14 +326,21 @@ export function ClassForm({
         </div>
         <div className="field">
           <label htmlFor="c_coach">Coach dạy chính *</label>
-          <select id="c_coach" name="main_coach_id" className="input" value={coachId} onChange={(e) => setCoachId(e.target.value)}>
-            <option value="">Chọn coach</option>
-            {coaches.map((c) => (
+          <select id="c_coach" name="main_coach_id" className="input" value={coachValue} onChange={(e) => setCoachId(e.target.value)}>
+            <option value="">{freeCoaches.length ? "Chọn coach" : "Không có coach trống"}</option>
+            {freeCoaches.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
           </select>
+          {schedules && rows.length > 0 && (
+            <span className="text-[12px] text-faint">
+              {hiddenCoaches.length
+                ? `Chỉ hiện coach trống cả ${rows.length} buổi · đang ẩn ${hiddenCoaches.length} coach bận / khoá lịch (${hiddenCoaches.map((c) => c.name).join(", ")})`
+                : `Mọi coach đều trống cả ${rows.length} buổi`}
+            </span>
+          )}
         </div>
       </div>
       <div className="grid gap-3.5 md:grid-cols-4">
@@ -345,9 +361,12 @@ export function ClassForm({
             <PlanPicker
               id="c_plan"
               name="plan"
-              defaultValue="center:"
+              defaultValue=""
               groups={classPlanGroups(plans, coaches, courses)}
-              hint="Mặc định giáo án trung tâm đúng số buổi. Học viên cần lộ trình riêng thì chọn giáo án riêng của coach dạy chính."
+              need={{ course: program, minutes, sessions: paid }}
+              needLabel={`${program} · ${durationLabel(minutes)} · ${paid} buổi`}
+              createHref="/quan-ly/giao-an"
+              hint="Chỉ hiện giáo án đúng khoá học, thời lượng và số buổi của khoá: giáo án trung tâm và giáo án riêng của coach dạy chính. Coach không dạy theo giáo án thì chọn Giáo án cá nhân hoá."
             />
           </div>
         )}

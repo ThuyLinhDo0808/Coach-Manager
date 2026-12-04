@@ -4,7 +4,7 @@ import { permsFor, rolesInZone, zonesFor } from "./permissions";
 
 describe("menu", () => {
   it("mục con đang mở: trang chi tiết và tiền tố dài nhất", () => {
-    expect(activeChild("/quan-ly")?.child.label).toBe("Hôm nay");
+    expect(activeChild("/quan-ly")?.child.label).toBe("Tổng quan");
     expect(activeChild("/quan-ly/lich-day")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/lich-day/gio-ranh")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/lich-day/tao")?.child.label).toBe("Tạo khoá học");

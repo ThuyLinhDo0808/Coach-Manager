@@ -40,7 +40,7 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHead icon="file" color="indigo" title="Giáo án" sub={tab === "coach" ? "Giáo án coach tự xây — bạn xem để nắm nội dung và chọn cho khoá ở Phân công khoá" : "Giáo án 10 / 20 / 30 buổi cho từng khoá — 120 phút là gốc, 60 / 90 phút nội dung ít hơn"}>
+      <PageHead icon="file" color="indigo" title="Giáo án" sub={tab === "coach" ? "Giáo án coach tự xây — bạn xem để nắm nội dung và chọn cho khoá trong popup “Thông tin khoá học” ở trang khoá học" : "Giáo án 10 / 20 / 30 buổi cho từng khoá — 120 phút là gốc, 60 / 90 phút nội dung ít hơn"}>
         <Link href={`${Z}/cai-dat/mau-khoa`} className="btn">
           <Icon name="book" /> Khoá học
         </Link>

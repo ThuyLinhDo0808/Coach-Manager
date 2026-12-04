@@ -68,7 +68,7 @@ export default async function ChiTraPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Chia tiền & chi trả" sub={`Tháng ${mm}/${y} · ${isClosed ? `phải trả ${dong(sum(people))}` : "chưa chốt"}`}>
+      <PageHead icon="wallet" color="emerald" title="Bảng lương" sub={`Tháng ${mm}/${y} · ${isClosed ? `phải trả ${dong(sum(people))}` : "chưa chốt"}`}>
         <Link href={`?thang=${shiftMonth(month, -1)}`} className="btn sm glass" aria-label="Tháng trước">‹</Link>
         <Link href={`?thang=${shiftMonth(month, 1)}`} className="btn sm glass" aria-label="Tháng sau">›</Link>
       </PageHead>
