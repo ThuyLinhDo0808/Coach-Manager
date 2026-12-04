@@ -215,7 +215,7 @@ Cột: học viên · năm sinh · giới tính · SĐT · khu vực (của họ
 
 ### Thông báo tin nhắn, Cần xử lý, Bảng xếp hạng (02/12/2026)
 - Số tin nhắn chưa đọc hiện đỏ cạnh mục **Hỗ trợ** (menu khu Quản lý, thanh biểu tượng khu Coach, khu học viên) và trên nút tin nhắn ở thanh trên; điện thoại: chấm đỏ trên *Thêm*. Trang tự làm mới 10 giây/lần khi có tin mới.
-- **Cần xử lý** chỉ hiện nhóm đang có việc; không có việc tồn thì ghi "Không còn việc tồn". Từ 04/12/2026 nằm ngay trên trang **Tổng quan** (ngay dưới lời chào; mỗi nhóm 3 dòng đầu + *Xem thêm*) — menu Tổng quan chỉ còn một mục, link cũ `/quan-ly/can-xu-ly` chuyển về Tổng quan.
+- **Cần xử lý** chỉ hiện nhóm đang có việc; không có việc tồn thì ghi "Không còn việc tồn". Từ 04/12/2026 là **nút chuông nhỏ có số việc** cạnh *Thêm nhu cầu* ở trang **Tổng quan**: bấm mở popup liệt kê việc theo nhóm, mỗi việc có nút **Chi tiết** dẫn tới đúng chỗ cần xử lý. Menu Tổng quan chỉ còn một mục; link cũ `/quan-ly/can-xu-ly` mở thẳng popup. Chuông "nhu cầu mới" trên thanh trên đã bỏ (số nhu cầu mới vẫn hiện ở mục Tuyển sinh trên menu).
 - **Nổi bật tháng này** (Tổng quan) và **Thống kê › Bảng xếp hạng** `/quan-ly/thong-ke/xep-hang`: Dạy nhiều nhất (số khoá đứng lớp, buổi), Khoá dạy nhiều nhất (số lớp), HLV được yêu thích nhất (sao trung bình) — Tổng quan hiện top 3, trang xếp hạng hiện đủ và xem được tháng trước.
 
 ## Menu khu quản lý

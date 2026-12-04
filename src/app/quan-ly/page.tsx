@@ -6,7 +6,7 @@ import { monthRankings } from "@/lib/rankings";
 import { CoachHome } from "./coach-home";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { TodoBoard } from "@/components/todo-board";
+import { TodoButton, TodoPopup } from "@/components/todo-board";
 import { markBirthdayGift } from "@/app/quan-ly/_actions/teaching";
 import { getLeads } from "@/lib/admin-data";
 import { can, requireSession } from "@/lib/auth";
@@ -31,7 +31,8 @@ function greeting(): string {
 }
 
 
-export default async function TongQuanPage() {
+export default async function TongQuanPage({ searchParams }: { searchParams: Promise<{ viec?: string }> }) {
+  const sp = await searchParams;
   const session = await requireSession();
   // Khu Coach có trang chủ riêng theo mẫu Tutelo.
   if (session.zone === "coach") return <CoachHome session={session} />;
@@ -119,6 +120,8 @@ export default async function TongQuanPage() {
   return (
     <>
       <PageHead icon="home" color="blue" title={`${greeting()}${session.memberName ? `, ${session.memberName.trim().split(/\s+/).pop()}` : ""}`} sub={summary}>
+        {/* Việc cần xử lý: chuông nhỏ có số việc, bấm mở popup (04/12/2026, thay khối Cần xử lý và chuông trên thanh trên). */}
+        <TodoButton groups={todo} href="?viec=1" />
         {may("tuyen-sinh") && (
           <Link href={`${Z}/nhu-cau?them=1`} className="btn">
             <Icon name="inbox" size={16} /> Thêm nhu cầu
@@ -131,11 +134,8 @@ export default async function TongQuanPage() {
         )}
       </PageHead>
 
-      {/* Cần xử lý (04/12/2026: gộp trang Cần xử lý vào Tổng quan) */}
-      <TodoBoard groups={todo} />
-
       {/* Lịch dạy sắp tới (dạng thẻ sự kiện như NexusZone Play) */}
-      <section className="card mt-5">
+      <section className="card">
         <div className="h2">
           <span>
             Lịch dạy sắp tới
@@ -307,6 +307,7 @@ export default async function TongQuanPage() {
           })}
         </section>
       </div>
+      {sp.viec && <TodoPopup groups={todo} closeHref={Z} />}
     </>
   );
 }
