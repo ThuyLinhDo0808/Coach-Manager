@@ -1,9 +1,6 @@
-import { TeamView } from "@/components/team-view";
-import { requirePerm } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Trợ giảng" };
-
-export default async function Page() {
-  const session = await requirePerm("doi-ngu");
-  return <TeamView session={session} role="tro-giang" />;
+/** Mục cũ: nay lọc trong Đội ngũ › Danh sách. */
+export default function Page() {
+  redirect("/quan-ly/doi-ngu?vai=tro-giang");
 }

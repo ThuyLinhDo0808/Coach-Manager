@@ -117,9 +117,7 @@ export const MENU: MenuGroup[] = [
   {
     key: "doi-ngu", label: "Đội ngũ", icon: "team", color: "teal", section: "trung-tam",
     children: [
-      { label: "Coach", href: `${Q}/doi-ngu`, perm: "doi-ngu" },
-      { label: "Sale", href: `${Q}/doi-ngu/sale`, perm: "doi-ngu" },
-      { label: "Trợ giảng", href: `${Q}/doi-ngu/tro-giang`, perm: "doi-ngu" },
+      { label: "Danh sách", href: `${Q}/doi-ngu`, perm: "doi-ngu" },
       { label: "Phân công lớp", href: `${Q}/doi-ngu/phan-cong`, perm: "phan-cong" },
       { label: "Bảng công", href: `${Q}/doi-ngu/bang-cong`, perm: "bang-cong" },
       { label: "Hồ sơ trên web", href: `${Q}/doi-ngu/ho-so`, perm: "cai-dat" },
