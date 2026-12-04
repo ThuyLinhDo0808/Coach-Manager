@@ -4,7 +4,9 @@ import { zaloHref } from "@/components/contact-links";
 import { Icon } from "@/components/icon";
 import { PublicTabs, StickyCta } from "@/components/public-nav";
 import { ACADEMY_URL } from "@/lib/env";
+import { coachMeta } from "@/components/coach-card";
 import { initials, statText } from "@/lib/format";
+import { sportLabel } from "@/lib/sports";
 import type { Coach, TeamProfile } from "@/lib/types";
 
 /** Logo trung tâm: ảnh logo (ảnh đại diện của trung tâm) nếu có, không thì chữ viết tắt của tên. */
@@ -27,24 +29,25 @@ export function Logo({ name, url, href = ACADEMY_URL }: { name: string; url?: st
 
 export function PublicShell({
   coach,
-  head,
-  rating,
+  profile,
   children,
 }: {
-  /** Hồ sơ trung tâm (bảng coaches). */
+  /** Hồ sơ trung tâm (bảng coaches): logo, tên, liên hệ, ảnh bìa, đang nhận học viên. */
   coach: Coach;
-  /** Coach trưởng (đại diện của trung tâm), nếu có. */
-  head: TeamProfile | null;
-  rating: { average: number; count: number } | null;
+  /** Coach của trang này (team_profiles) — thẻ bên trái là hồ sơ của coach, không phải của trung tâm (chủ sản phẩm 05/12). */
+  profile: TeamProfile;
   children: React.ReactNode;
 }) {
   const zalo = zaloHref(coach.contacts);
+  const t = profile;
+  const meta = coachMeta(t);
   const stats = [
-    [statText(coach.stat_hours), "giờ dạy"],
-    [statText(coach.stat_students), "học viên"],
-    [statText(coach.stat_courses), "khoá đã dạy"],
-    [statText(coach.stat_years), "năm hoạt động"],
-  ];
+    [t.stat_hours, "giờ dạy"],
+    [t.stat_students, "học viên"],
+    [t.stat_courses, "khoá đã dạy"],
+    [t.stat_years, "năm kinh nghiệm"],
+  ].filter(([v]) => v);
+  const signup = `/dang-ky?coach=${t.slug}`;
 
   return (
     <div className="pub-root">
@@ -60,7 +63,7 @@ export function PublicShell({
                 <Icon name="chat" /> Nhắn Zalo
               </a>
             )}
-            <Link href="/dang-ky" className="btn sm primary">
+            <Link href={signup} className="btn sm primary">
               Đăng ký học thử
             </Link>
           </div>
@@ -73,39 +76,37 @@ export function PublicShell({
       />
       <div className="pub-wrap">
         <aside className="card pcard">
-          <Avatar name={coach.display_name} url={coach.avatar_url} size={112} />
-          <h1 className="text-[22px] font-extrabold">{coach.display_name}</h1>
-          {coach.tagline && <div className="mt-0.5 text-[14px] text-muted">{coach.tagline}</div>}
+          <Avatar name={t.display_name} url={t.avatar_url} size={112} />
+          <div className="text-xs font-semibold tracking-wide text-faint uppercase">{t.title || (t.is_head ? "Coach trưởng" : "Coach")}</div>
+          <h1 className="text-[22px] font-extrabold">{t.display_name}</h1>
+          {meta && <div className="text-[13.5px] text-muted">{meta}</div>}
+          {t.tagline && <div className="mt-0.5 text-[14px] text-muted">{t.tagline}</div>}
           <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-            {coach.area && <span className="pill n">{coach.area}</span>}
+            {t.dupr != null && <span className="pill n">DUPR {Number(t.dupr).toFixed(2)}</span>}
+            {(t.sports ?? []).map((s) => (
+              <span key={s} className="pill n">{sportLabel(s)}</span>
+            ))}
             {coach.accepting_students && <span className="pill good">Đang nhận học viên</span>}
           </div>
-          {rating && (
-            <a href={`${ACADEMY_URL}/gioi-thieu`} className="mt-2 flex items-center justify-center gap-1">
-              <Icon name="star" size={16} filled className="text-amber-500" />
-              <b>{rating.average.toFixed(1)}</b>
-              <span className="text-faint">· {rating.count} đánh giá</span>
-            </a>
+          {stats.length > 0 && (
+            <div className="stats4">
+              {stats.map(([v, l]) => (
+                <div key={l} className="stat">
+                  <div className="v">{statText(v)}</div>
+                  <div className="l">{l}</div>
+                </div>
+              ))}
+            </div>
           )}
-          <div className="stats4">
-            {stats.map(([v, l]) => (
-              <div key={l} className="stat">
-                <div className="v">{v}</div>
-                <div className="l">{l}</div>
-              </div>
-            ))}
-          </div>
-          {head && (
-            <Link href={`/doi-ngu/${head.slug}`} className="head-coach">
-              <Avatar name={head.display_name} url={head.avatar_url} size={44} />
-              <span className="min-w-0 flex-1 text-left">
-                <span className="block text-xs text-faint">{head.title || "Coach trưởng"}</span>
-                <b className="block truncate">{head.display_name}</b>
-              </span>
-            </Link>
-          )}
+          <a href={`${ACADEMY_URL}/gioi-thieu`} className="head-coach">
+            <Avatar name={coach.display_name} url={coach.avatar_url} size={44} />
+            <span className="min-w-0 flex-1 text-left">
+              <span className="block text-xs text-faint">Thuộc trung tâm</span>
+              <b className="block truncate">{coach.display_name}</b>
+            </span>
+          </a>
           <div className="btns grid gap-2">
-            <Link href="/dang-ky" className="btn primary" style={{ height: 48 }}>
+            <Link href={signup} className="btn primary" style={{ height: 48 }}>
               Đăng ký học thử
             </Link>
             {zalo && (
