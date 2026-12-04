@@ -37,7 +37,7 @@ export default async function PhanCuaToiPage({ searchParams }: { searchParams: P
       <FinTabs group="bao" on="/phan-cua-toi" session={session} />
       {!myShare && (
         <div className="card mb-4" style={{ background: "var(--color-warnbg)" }}>
-          Tài khoản của bạn chưa được gắn với một cổ đông trong tỉ lệ đang áp dụng, nên chưa có số ở đây. Quản lý đào tạo gắn ở Cài đặt › Tỉ lệ chia &amp; cổ đông.
+          Tài khoản của bạn chưa được gắn với một cổ đông trong tỉ lệ đang áp dụng, nên chưa có số ở đây. Admin NexusZone gắn trong phần mềm NexusZone Admin — nhắn Admin nếu cần.
         </div>
       )}
       <div className="kpis">
