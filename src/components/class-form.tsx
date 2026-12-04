@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { PlanPicker } from "@/components/plan-picker";
+import { planGroups, type PlanChoices } from "@/lib/plan-options";
 import { useActionState, useMemo, useState } from "react";
 import { createClass } from "@/app/quan-ly/_actions/teaching";
 import { ClassStudents, type PickedStudent, type PickStudent } from "@/components/class-students";
@@ -74,6 +76,20 @@ function MonthPicker({ month, picked, from, to, onToggle }: { month: string; pic
  * Học phí tự điền theo Chi phí đào tạo (giá 1 giờ theo khoá học × hình thức, nhân thời lượng buổi); ưu đãi giảm % hoặc tặng thêm buổi
  * (buổi tặng: coach dạy miễn phí, học viên chỉ trả tiền sân). Tick “Bao gồm tiền sân” để cộng tiền sân vào tổng.
  */
+/** Giáo án trung tâm lọc theo ô Khoá học (khớp tên khoá học), giáo án riêng lọc theo coach dạy chính. */
+function classPlanGroups(plans: PlanChoices, coaches: Person[], courses: { id: string; title: string }[]) {
+  const programOf = (courseId: string) => {
+    const t = courses.find((c) => c.id === courseId)?.title.trim().toLowerCase();
+    return PROGRAMS.find((p) => p.toLowerCase() === t) ?? null;
+  };
+  const groups = planGroups({ center: [], coach: plans.coach }, coaches, null);
+  for (const p of plans.center) {
+    const program = programOf(p.course_id);
+    if (program) groups[0].options.push({ value: `center:${p.id}`, label: `Giáo án trung tâm · ${p.label}`, when: { program } });
+  }
+  return groups;
+}
+
 export function ClassForm({
   venues,
   coaches,
@@ -84,6 +100,8 @@ export function ClassForm({
   services,
   students = [],
   closers = [],
+  plans,
+  courses = [],
 }: {
   venues: Venue[];
   coaches: Person[];
@@ -96,6 +114,9 @@ export function ClassForm({
   /** Học viên có sẵn để xếp vào khoá; người chốt (sale / quản lý). */
   students?: PickStudent[];
   closers?: Person[];
+  /** Giáo án chọn được (04/12/2026): giáo án trung tâm theo khoá học + giáo án riêng của coach dạy chính. */
+  plans?: PlanChoices;
+  courses?: { id: string; title: string }[];
 }) {
   const [state, action, pending] = useActionState(createClass, null);
   const [roster, setRoster] = useState<PickedStudent[]>([]);
@@ -318,6 +339,18 @@ export function ClassForm({
             ))}
           </select>
         </div>
+        {plans && (
+          <div className="field md:col-span-3">
+            <label htmlFor="c_plan">Giáo án</label>
+            <PlanPicker
+              id="c_plan"
+              name="plan"
+              defaultValue="center:"
+              groups={classPlanGroups(plans, coaches, courses)}
+              hint="Mặc định giáo án trung tâm đúng số buổi. Học viên cần lộ trình riêng thì chọn giáo án riêng của coach dạy chính."
+            />
+          </div>
+        )}
       </div>
 
       <section className="grid gap-3 rounded-[16px] bg-[var(--color-soft)] p-4" aria-label="Học phí">

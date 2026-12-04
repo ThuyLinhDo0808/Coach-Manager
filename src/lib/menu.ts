@@ -169,7 +169,10 @@ export const COACH_MENU: MenuGroup[] = [
   },
   {
     key: "lop", label: "Lớp của tôi", short: "Lớp", icon: "book", color: "indigo", section: "hang-ngay",
-    children: [{ label: "Lớp", href: `${C}/khoa-hoc`, perm: "lop", also: new RegExp(`^${C}/khoa-hoc/${UUID}`) }],
+    children: [
+      { label: "Lớp", href: `${C}/khoa-hoc`, perm: "lop", also: new RegExp(`^${C}/khoa-hoc/${UUID}`) },
+      { label: "Giáo án của tôi", href: `${C}/giao-an`, perm: "giao-an-rieng" },
+    ],
   },
   {
     key: "tai-chinh", label: "Thu nhập", icon: "wallet", color: "emerald", section: "kinh-doanh",

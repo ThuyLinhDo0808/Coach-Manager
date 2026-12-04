@@ -4,7 +4,9 @@ import { CurriculumEditor } from "@/components/curriculum-editor";
 import { Icon } from "@/components/icon";
 import { PLAN_AUDIENCES, PLAN_MINUTES, PLAN_SESSIONS, type CoursePlan } from "@/lib/course-plans";
 import { requireOwner } from "@/lib/owner";
-import { getCourseTemplates } from "@/lib/settings-data";
+import { getCoachPlans } from "@/lib/coach-plans";
+import { getCourseTemplates, getMemberRows, getStaffAccounts } from "@/lib/settings-data";
+import { CoachPlansTab } from "./coach-tab";
 import { serverClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Giáo án" };
@@ -13,7 +15,7 @@ export const metadata = { title: "Giáo án" };
  * Đào tạo › Giáo án (03/12/2026): trái là các khoá học, phải là giáo án của khoá. Trong thẻ giáo án chọn 10 / 20 / 30 buổi
  * (nội dung khác nhau), thời lượng 120 phút (gốc) hoặc 90 / 60 phút (ít nội dung hơn) và đối tượng (mẫu: chưa chơi thể thao).
  */
-export default async function GiaoAnPage({ searchParams }: { searchParams: Promise<{ id?: string; s?: string; m?: string; a?: string }> }) {
+export default async function GiaoAnPage({ searchParams }: { searchParams: Promise<{ id?: string; s?: string; m?: string; a?: string; tab?: string; gv?: string; ga?: string }> }) {
   const sp = await searchParams;
   const session = await requireOwner();
   const Z = session.base;
@@ -23,6 +25,12 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
   const { data, error } = await db.from("course_plans").select("id, course_id, sessions, minutes, audience, note, lessons").eq("coach_id", session.coach.id);
   const all = (error ? [] : (data ?? [])) as CoursePlan[];
   const mine = all.filter((p) => p.course_id === course?.id);
+  // Giáo án riêng của coach (20261231000000_coach_plans.sql): Quản lý đào tạo chỉ xem.
+  const [own, members, accounts] = await Promise.all([getCoachPlans(session.coach.id), getMemberRows(session.coach.id), getStaffAccounts(session.coach.id)]);
+  const tab = sp.tab === "coach" ? "coach" : "center";
+  const coaches = members
+    .filter((m) => m.roles.includes("coach") || own.plans.some((p) => p.owner_id === m.user_id))
+    .map((m) => ({ id: m.user_id, name: m.display_name ?? m.email ?? "Thành viên", email: m.email ?? null, username: (m.nz_user_id && accounts.get(m.nz_user_id)?.username) || null }));
 
   const sessions = PLAN_SESSIONS.includes(Number(sp.s)) ? Number(sp.s) : 10;
   const minutes = PLAN_MINUTES.includes(Number(sp.m)) ? Number(sp.m) : 120;
@@ -32,11 +40,25 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHead icon="file" color="indigo" title="Giáo án" sub="Giáo án 10 / 20 / 30 buổi cho từng khoá — 120 phút là gốc, 60 / 90 phút nội dung ít hơn">
+      <PageHead icon="file" color="indigo" title="Giáo án" sub={tab === "coach" ? "Giáo án coach tự xây — bạn xem để nắm nội dung và chọn cho khoá ở Phân công khoá" : "Giáo án 10 / 20 / 30 buổi cho từng khoá — 120 phút là gốc, 60 / 90 phút nội dung ít hơn"}>
         <Link href={`${Z}/cai-dat/mau-khoa`} className="btn">
           <Icon name="book" /> Khoá học
         </Link>
       </PageHead>
+      <nav className="seg mb-4" aria-label="Loại giáo án">
+        <Link href={`${Z}/giao-an`} className={tab === "center" ? "on" : ""} aria-current={tab === "center" ? "page" : undefined}>
+          Giáo án trung tâm
+        </Link>
+        <Link href={`${Z}/giao-an?tab=coach`} className={tab === "coach" ? "on" : ""} aria-current={tab === "coach" ? "page" : undefined}>
+          Giáo án của coach{own.plans.length ? ` · ${own.plans.length}` : ""}
+        </Link>
+      </nav>
+      {tab === "coach" ? (
+        <>
+          {!own.ok && <div className="err mb-4">Database chưa có bảng giáo án riêng — cần chạy migration 20261231000000_coach_plans.sql.</div>}
+          <CoachPlansTab base={`${Z}/giao-an`} coaches={coaches} plans={own.plans} uses={own.uses} courses={courses} gv={sp.gv} ga={sp.ga} />
+        </>
+      ) : <>
       {error && <div className="err mb-4">Database chưa có bảng giáo án — cần chạy migration 20261223000000_course_plans.sql.</div>}
       {courses.length === 0 ? (
         <div className="card text-muted">
@@ -88,6 +110,7 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
           )}
         </div>
       )}
+      </>}
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { requirePerm } from "@/lib/auth";
+import { getPlanChoices } from "@/lib/coach-plans";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, vnDate, vnIso } from "@/lib/time";
 import { AssignView } from "./view";
@@ -11,8 +12,8 @@ export default async function PhanCongPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const t = await teachingFor(session);
   const today = vnDate();
-  const [classes, members, sessions, enrollments] = await Promise.all([
-    t.classes(), t.members(), t.sessionsBetween(vnIso(today, "00:00"), vnIso(addDays(today, 15), "00:00")), t.enrollments(),
+  const [classes, members, sessions, enrollments, plans] = await Promise.all([
+    t.classes(), t.members(), t.sessionsBetween(vnIso(today, "00:00"), vnIso(addDays(today, 15), "00:00")), t.enrollments(), getPlanChoices(session.coach.id),
   ]);
   const people = peopleOf(members);
   const students: Record<string, number> = {};
@@ -28,6 +29,7 @@ export default async function PhanCongPage({ searchParams }: { searchParams: Pro
       people={people}
       students={students}
       lop={sp.lop}
+      plans={plans}
     />
   );
 }
