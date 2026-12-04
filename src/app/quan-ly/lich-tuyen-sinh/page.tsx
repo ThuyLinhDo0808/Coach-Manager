@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
+import { AdmissionContact } from "@/components/admission-contact";
 import { AdmissionPlanForm } from "@/components/admission-plan-form";
 import { Icon } from "@/components/icon";
 import { monthLabel, PLAN_STATUS_LABEL } from "@/lib/admission-plans";
@@ -18,6 +19,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { day: "2
  * Tuyển sinh › Lịch tuyển sinh (04/12/2026, chủ sản phẩm): soạn thông báo tuyển sinh từng đợt dạng nháp
  * (bảng lịch: ngày, thứ, giờ, khoá học, size lớp, sân, coach; học phí / hotline; ảnh), bấm "Đăng lên trang chính"
  * thì hiện ở mục Tuyển sinh của academy.nexuszone.vn. Chỉ Quản lý đào tạo sửa.
+ * Đầu trang là ô Nhận đăng ký (đang nhận học viên, Zalo, hotline) — thay trang Cài đặt › Hồ sơ trung tâm cũ (05/12/2026).
  */
 export default async function LichTuyenSinhPage({ searchParams }: { searchParams: Promise<{ id?: string; moi?: string }> }) {
   const sp = await searchParams;
@@ -56,6 +58,7 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
           <Icon name="plus" size={15} /> Tạo lịch tuyển sinh
         </Link>
       </PageHead>
+      <AdmissionContact coach={session.coach} />
       {!ready && <div className="card mb-3 text-muted">Chưa đọc được lịch tuyển sinh — cần chạy migration <code>20270101000000_admission_plans.sql</code> trên Supabase.</div>}
       {ready && plans.length === 0 && (
         <div className="card text-muted">

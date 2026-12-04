@@ -85,7 +85,7 @@ export const profileSchema = z.object({
   }),
   accepting_students: z.boolean(),
 });
-/** Trang Liên hệ & tuyển sinh (05/12/2026): chỉ còn liên hệ cho học viên và công tắc nhận học viên. */
+/** Ô Nhận đăng ký ở Lịch tuyển sinh (05/12/2026): liên hệ (Zalo, hotline) và công tắc nhận học viên. */
 export const contactSchema = profileSchema.pick({ contacts: true, accepting_students: true });
 
 /** Hồ sơ công khai một coach của trung tâm (bảng team_profiles). */
