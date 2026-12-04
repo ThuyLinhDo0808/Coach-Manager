@@ -94,7 +94,8 @@ export const MENU: MenuGroup[] = [
     children: [
       // 03/12/2026: gom còn 3 mục, chuyển trang bằng tab (src/components/fin-tabs.tsx).
       { label: "Thu chi", href: `${Q}/thu-chi`, perm: "tai-chinh", also: new RegExp(`^${Q}/thu-chi`) },
-      { label: "Chia tiền & chi trả", href: `${Q}/tai-chinh/chia-tien`, perm: "tai-chinh", also: new RegExp(`^${Q}/tai-chinh/(chi-tra|tro-giang)`) },
+      // Bảng lương (04/12/2026): chia tiền tháng + bảng công (chuyển từ Đội ngũ) + chi trả + trợ giảng, chuyển bằng tab.
+      { label: "Bảng lương", href: `${Q}/tai-chinh/chia-tien`, perm: "tai-chinh", also: new RegExp(`^${Q}/tai-chinh/(chi-tra|tro-giang|bang-cong)`) },
       { label: "Báo cáo", href: `${Q}/tai-chinh/bao-cao`, perm: "bao-cao", also: new RegExp(`^${Q}/(tai-chinh/quy|phan-cua-toi)`) },
       // Sale không có quyền tài chính chung vẫn xem thu nhập của mình; Quản lý đào tạo xem ở khu Coach.
       { label: "Thu nhập của tôi", href: `${Q}/thu-nhap`, perm: "thu-nhap", hideIf: "tai-chinh" },
@@ -118,9 +119,8 @@ export const MENU: MenuGroup[] = [
     key: "doi-ngu", label: "Đội ngũ", icon: "team", color: "teal", section: "trung-tam",
     children: [
       { label: "Danh sách", href: `${Q}/doi-ngu`, perm: "doi-ngu" },
-      { label: "Phân công khoá", href: `${Q}/doi-ngu/phan-cong`, perm: "phan-cong" },
-      { label: "Bảng công", href: `${Q}/doi-ngu/bang-cong`, perm: "bang-cong" },
-      { label: "Hồ sơ trên web", href: `${Q}/doi-ngu/ho-so`, perm: "cai-dat" },
+      // 04/12/2026: Phân công khoá bỏ (đổi coach từng buổi ở trang khoá học), Bảng công sang Tài chính › Bảng lương.
+      { label: "Hồ sơ giảng viên", href: `${Q}/doi-ngu/ho-so`, perm: "cai-dat" },
     ],
   },
   {

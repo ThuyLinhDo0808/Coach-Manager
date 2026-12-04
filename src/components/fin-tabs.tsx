@@ -11,6 +11,7 @@ const GROUPS: Record<"thu" | "chia" | "bao", { path: string; label: string; perm
   ],
   chia: [
     { path: "/tai-chinh/chia-tien", label: "Chia tiền tháng", perm: "tai-chinh" },
+    { path: "/tai-chinh/bang-cong", label: "Bảng công", perm: "bang-cong" },
     { path: "/tai-chinh/chi-tra", label: "Chi trả", perm: "tai-chinh" },
     { path: "/tai-chinh/tro-giang", label: "Trợ giảng", perm: "tro-giang-bang" },
   ],

@@ -17,7 +17,7 @@ const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Lớp (coach: chỉ lớp mình); sửa lớp", perms: ["lop", "lop-sua"] },
   { label: "Tuyển sinh: nhu cầu, học thử, chốt khoá", perms: ["tuyen-sinh"] },
   { label: "Xác nhận đã xếp lớp sau khi chốt", perms: ["xac-nhan-xep-lop"] },
-  { label: "Phân công khoá (dạy chính, dạy thay)", perms: ["phan-cong"] },
+  { label: "Đổi coach dạy chính, dạy thay ở trang khoá học", perms: ["phan-cong"] },
   { label: "Sổ thu chi, công nợ, chia tiền, chi trả", perms: ["tai-chinh"] },
   { label: "Các quỹ, báo cáo lãi / lỗ (xem)", perms: ["quy-xem", "bao-cao"] },
   { label: "Thu nhập / tiền của tôi", perms: ["thu-nhap"] },

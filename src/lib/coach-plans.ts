@@ -60,7 +60,7 @@ export function planItems(plans: CoachPlan[], uses: PlanUse[], courses: { id: st
   }));
 }
 
-/** Giáo án chọn được cho khoá (Phân công khoá, Tạo khoá học). Giáo án riêng chỉ đọc được khi người xem là Quản lý đào tạo (RLS). */
+/** Giáo án chọn được cho khoá (Thông tin khoá học, Tạo khoá học). Giáo án riêng chỉ đọc được khi người xem là Quản lý đào tạo (RLS). */
 export async function getPlanChoices(coachId: string): Promise<PlanChoices> {
   const db = await serverClient();
   const [{ data: cp }, own] = await Promise.all([

@@ -9,7 +9,9 @@ import { CheckinQr } from "@/components/checkin-qr";
 import { CloserSelect } from "@/components/closer-select";
 import { ConfirmButton } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
+import { PlanPicker } from "@/components/plan-picker";
 import { Popup } from "@/components/popup";
+import { TeacherPick } from "@/components/teacher-pick";
 import {
   addSession,
   createStudent,
@@ -25,9 +27,11 @@ import {
   updateSession,
 } from "@/app/quan-ly/_actions/teaching";
 import { requirePerm } from "@/lib/auth";
+import { getPlanChoices } from "@/lib/coach-plans";
 import { formatVnd } from "@/lib/format";
 import { GENDERS } from "@/lib/labels";
 import { attendanceOf, CLASS_STATUSES, overlaps, renumberSessions, sessionsLeft, type SessionRow } from "@/lib/teaching";
+import { planGroups } from "@/lib/plan-options";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
@@ -58,8 +62,14 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
   const [sessions, enrollments, venues, courses, allStudents, members] = await Promise.all([
     t.sessionsOfClass(id), t.enrollmentsOfClass(id), t.venues(), t.courses(), t.students(), t.members(),
   ]);
-  const attendance = await t.attendanceOfSessions(sessions.map((s) => s.id));
+  const [attendance, plans] = await Promise.all([
+    t.attendanceOfSessions(sessions.map((s) => s.id)),
+    // Giáo án của khoá: chọn trong popup "Thông tin khoá học" (trước ở Đội ngũ › Phân công khoá, bỏ 04/12/2026).
+    sp.info && session.perms.includes("lop-sua") ? getPlanChoices(session.coach.id) : null,
+  ]);
   const people = peopleOf(members);
+  const coachPeople = withRole(people, "coach", "chu");
+  const planValue = cls.coach_plan_id ? `coach:${cls.coach_plan_id}` : `center:${cls.course_plan_id ?? ""}`;
   const personName = (uid: string | null) => people.find((p) => p.id === uid)?.name ?? null;
   const perms = session.perms;
   const canEdit = perms.includes("lop-sua");
@@ -253,6 +263,14 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
           )}
         </h2>
         {daySessions.length === 0 && <p className="sub px-5 pb-5">Khoá chưa có buổi nào.</p>}
+        {daySessions.length > 0 && (
+          <div className="hide-m flex gap-x-4 px-5 pb-2 pt-1 text-[12.5px] font-medium text-faint">
+            <span className="w-[72px]">Buổi</span>
+            <span className="w-[150px]">Ngày giờ</span>
+            <span className="w-[310px]">Coach phụ trách{canAssign ? " (đổi = dạy thay)" : ""}</span>
+            <span className="flex-1">Nội dung · điểm danh</span>
+          </div>
+        )}
         <div className="grid">
           {daySessions.map((s) => {
             const cur = s.id === todays?.id;
@@ -260,7 +278,8 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
             const att = classStudents.map((st) => marks.find((a) => a.session_id === s.id && a.student_id === st.id)?.status);
             const tally = ATT_CHOICES.map((c) => [c, att.filter((a) => a === c.value).length] as const).filter(([, k]) => k > 0);
             const missing = att.filter((a) => !a).length;
-            const teacher = s.teacher_id && s.teacher_id !== cls.main_coach_id ? personName(s.teacher_id) : null;
+            const teacherId = s.teacher_id ?? cls.main_coach_id;
+            const sub = !!s.teacher_id && s.teacher_id !== cls.main_coach_id;
             return (
               <div
                 key={s.id}
@@ -271,11 +290,19 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                 <span className={`num text-[13.5px] text-muted md:w-[150px] ${s.status === "huy" ? "line-through" : ""}`}>
                   {dayLabel(vnDate(s.starts_at))} · {vnTime(s.starts_at)}
                 </span>
+                <span className="flex min-w-0 items-center gap-1.5 max-md:basis-full md:w-[310px]">
+                  <span className="only-m text-[12.5px] text-faint">Coach:</span>
+                  {canAssign ? (
+                    <TeacherPick sessionId={s.id} value={teacherId ?? ""} mainId={cls.main_coach_id} people={coachPeople} back={`${here}#buoi-${s.id}`} label={`Coach phụ trách ${n(s).toLowerCase()}`} disabled={s.status === "huy"} />
+                  ) : (
+                    <span className="truncate text-[13.5px]">{personName(teacherId) ?? <span className="text-faint">—</span>}</span>
+                  )}
+                  {sub && <span className="pill warn flex-none">Dạy thay</span>}
+                </span>
                 <span className="min-w-0 basis-full truncate md:flex-1 md:basis-0">
                   {s.topic || s.title || "—"}
                   {s.is_free && <span className="pill n ml-1.5">Tặng</span>}
                   {cur && <span className="pill lime ml-1.5">Hôm nay</span>}
-                  {teacher && <span className="pill warn ml-1.5">Dạy thay: {teacher}</span>}
                 </span>
                 <span className="flex flex-1 flex-wrap gap-1 md:flex-none">
                   {s.status === "huy" ? (
@@ -489,17 +516,6 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
             </div>
             {canAssign && (
               <>
-                <div className="field">
-                  <label htmlFor="u_teacher">Người dạy</label>
-                  <select id="u_teacher" name="teacher_id" className="input" defaultValue={suaS.teacher_id ?? ""}>
-                    <option value="">Chưa phân công</option>
-                    {withRole(people, "coach", "chu").map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
                 <div className="field">
                   <label htmlFor="u_tg">Trợ giảng</label>
                   <select id="u_tg" name="assistant_id" className="input" defaultValue={suaS.assistant_id ?? ""}>
@@ -730,6 +746,19 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                 ))}
               </select>
             </div>
+            {plans && (
+              <div className="field md:col-span-2">
+                <label htmlFor="e_plan">Giáo án</label>
+                <input type="hidden" name="plan_was" value={planValue} />
+                <PlanPicker
+                  id="e_plan"
+                  name="plan"
+                  defaultValue={planValue}
+                  groups={planGroups(plans, coachPeople, cls.course_id)}
+                  hint="Giáo án riêng chỉ chọn được của coach chính khoá này. Nội dung các buổi chưa dạy đổi theo giáo án mới."
+                />
+              </div>
+            )}
             <div className="field">
               <label htmlFor="e_price">Học phí (đ)</label>
               <input id="e_price" name="price" inputMode="numeric" className="input" defaultValue={cls.price ?? ""} />
@@ -746,7 +775,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                 <span className="block font-normal text-faint">Hiện lớp ở trang Tuyển sinh của Academy (cần trạng thái Sắp / Đang diễn ra) để học viên đăng ký.</span>
               </span>
             </label>
-            <p className="text-xs text-faint md:col-span-2">Đổi coach dạy chính chỉ áp cho buổi chưa diễn ra. Dạy thay một buổi: bấm ✎ ở buổi đó.</p>
+            <p className="text-xs text-faint md:col-span-2">Đổi coach dạy chính chỉ áp cho buổi chưa diễn ra. Dạy thay một buổi: đổi ở cột “Coach phụ trách” của buổi đó.</p>
             <div className="flex justify-end md:col-span-2">
               <button className="btn primary">Lưu</button>
             </div>

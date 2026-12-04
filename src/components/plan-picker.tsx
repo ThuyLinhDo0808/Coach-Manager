@@ -22,7 +22,7 @@ export type PlanGroup = { label: string; /** Nhóm có thể đổi tên theo ô
 
 /**
  * Ô chọn giáo án có tìm theo tên (04/12/2026, chủ sản phẩm: coach có nhiều giáo án thì gõ tên để tìm).
- * Dùng trong form (Phân công khoá, Tạo khoá học): gửi giá trị qua ô ẩn `name`. Lựa chọn có `when` chỉ hiện khi các ô
+ * Dùng trong form (Thông tin khoá học, Tạo khoá học): gửi giá trị qua ô ẩn `name`. Lựa chọn có `when` chỉ hiện khi các ô
  * khác của form khớp — giáo án riêng chỉ hiện của coach chính đang chọn; đổi coach chính thì quay về lựa chọn đầu tiên.
  */
 export function PlanPicker({ id, name, groups, defaultValue, hint }: { id: string; name: string; groups: PlanGroup[]; defaultValue: string; hint?: string }) {

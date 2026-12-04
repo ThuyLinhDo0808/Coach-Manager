@@ -69,7 +69,7 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <PageHead icon="wallet" color="emerald" title="Chia tiền & chi trả" sub={`Tháng ${mm}/${y} · ${isClosed ? "đã chốt" : "tạm tính, chưa chốt"}`}>
+      <PageHead icon="wallet" color="emerald" title="Bảng lương" sub={`Tháng ${mm}/${y} · ${isClosed ? "đã chốt" : "tạm tính, chưa chốt"}`}>
         <Link href={`?thang=${shiftMonth(month, -1)}`} className="btn sm glass" aria-label="Tháng trước">‹</Link>
         <Link href={`?thang=${shiftMonth(month, 1)}`} className="btn sm glass" aria-label="Tháng sau">›</Link>
         {!isClosed && session.roles.includes("chu") && (
