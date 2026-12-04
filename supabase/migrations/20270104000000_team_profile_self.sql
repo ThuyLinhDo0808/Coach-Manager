@@ -1,3 +1,5 @@
+-- KHÔNG CHẠY FILE NÀY: database đã gộp vào Play (khu academy). Bản dùng thật: repo pickleball-manager,
+-- supabase/migrations/20271205100000_academy_team_profile_self.sql (đổi public. → academy.).
 -- Hồ sơ công khai của coach do chính coach sửa (05/12/2026, chủ sản phẩm):
 --   * Coach / trợ giảng tạo và sửa hồ sơ của mình (team_profiles.user_id = tài khoản đang đăng nhập) ở khu Coach › Hồ sơ của tôi.
 --   * Quản lý đào tạo chỉ XEM hồ sơ coach (không thêm, sửa, xoá) — bỏ quyền sửa mọi hồ sơ của vai trò 'chu'.
