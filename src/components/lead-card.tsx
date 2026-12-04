@@ -60,3 +60,43 @@ export function LeadCard({ lead, courseTitle, href, selected, trial }: { lead: L
     </Link>
   );
 }
+
+/** Cột của bảng nhu cầu (máy tính) — dùng chung cho dòng tiêu đề và từng dòng. */
+export const LEAD_COLS = "grid grid-cols-[minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,0.9fr)_minmax(0,1.3fr)_76px] items-center gap-3";
+
+/**
+ * Một dòng nhu cầu trong bảng của từng trạng thái (04/12/2026, chủ sản phẩm: mỗi trạng thái một bảng riêng, rộng cả trang —
+ * thay cho 5 cột Kanban hẹp). Bấm cả dòng để mở chi tiết.
+ */
+export function LeadRow({ lead, courseTitle, assignee, href, selected, trial }: { lead: Lead; courseTitle?: string; assignee?: string | null; href: string; selected?: boolean; trial?: Trial }) {
+  const tag = trialTag(trial);
+  const overdue = isOverdue(lead);
+  const note =
+    lead.status === "khong-thanh" && lead.lost_reason
+      ? { text: lead.lost_reason, cls: "text-faint" }
+      : tag
+        ? { text: tag.text, cls: tag.cls === "good" ? "text-good" : tag.cls === "bad" ? "text-bad" : "text-[#b45309]" }
+        : lead.remind_on
+          ? { text: `Nhắc lại ${lead.remind_on.slice(5).split("-").reverse().join("/")}`, cls: "text-muted" }
+          : null;
+  const dash = <span className="text-faint">—</span>;
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      className={`${LEAD_COLS} border-t border-[var(--color-line)] px-5 py-3 text-[14px] transition-colors hover:bg-[var(--color-hover)] ${selected ? "bg-[var(--color-soft)]" : ""}`}
+      title={overdue ? "Quá 24 giờ chưa liên hệ" : undefined}
+    >
+      <b className="min-w-0 truncate font-semibold">
+        {lead.full_name}
+        {lead.for_whom === "con" ? <span className="font-normal text-muted"> (con)</span> : null}
+      </b>
+      <span className="num min-w-0 truncate text-muted">{lead.phone || "—"}</span>
+      <span className="min-w-0 truncate">{courseTitle ?? dash}</span>
+      <span className="min-w-0 truncate text-muted">{availabilityText(lead.availability) || dash}</span>
+      <span className="min-w-0 truncate text-muted">{assignee ?? <span className="text-faint">Chưa giao</span>}</span>
+      <span className={`min-w-0 truncate text-[13px] font-medium ${note?.cls ?? ""}`}>{note ? note.text : dash}</span>
+      <span className={`text-right text-[13px] ${overdue ? "font-semibold text-bad" : "text-faint"}`}>{ageText(lead.created_at)}</span>
+    </Link>
+  );
+}
