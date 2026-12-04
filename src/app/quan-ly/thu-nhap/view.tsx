@@ -68,7 +68,7 @@ export function IncomeView({ month, isClosed, teach, close, assist, bySession, m
                   <div className="grid w-[52px] flex-none place-items-center text-muted" title="Trợ giảng"><Icon name="users" size={18} /></div>
                   <div className="min-w-0 flex-1">
                     <b className="block truncate font-semibold">Trợ giảng · {d.class_title}</b>
-                    <div className="text-[13px] text-faint">{d.sessions} buổi{d.per_session ? ` × ${dong(d.per_session)}` : ""}{d.per_month ? ` + ${dong(d.per_month)} / tháng` : ""}</div>
+                    <div className="text-[13px] text-faint">{d.sessions} buổi{d.per_session ? ` × ${dong(d.per_session)}` : ""}{d.per_month ? ` + ${dong(d.per_month)} / tháng` : ""}{!d.per_session && !d.per_month ? " · chưa có mức trả, Quản lý đào tạo sẽ đặt" : ""}</div>
                   </div>
                   <span className="num flex-none font-semibold">{dong(d.amount)}</span>
                 </li>

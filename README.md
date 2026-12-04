@@ -151,7 +151,7 @@ Một web, một database, ba khu — đăng nhập xong tự vào đúng khu th
 | Khu | Đường dẫn | Ai dùng | Có gì |
 |---|---|---|---|
 | **Học viên** | `/` (trang công khai) + `/hoc-vien` | Khách, học viên | Trang trung tâm, đăng ký học thử; học viên đăng nhập bằng **tài khoản NexusZone** xem lịch học, số buổi còn lại, nhận xét sau buổi, tiến độ kỹ năng, video riêng, báo nghỉ |
-| **Coach** | `/coach` | Coach, Trợ giảng | Hôm nay, Lịch của tôi, Điểm danh & nhận xét, Học viên lớp tôi, Lớp của tôi, Thu nhập, bảng Trợ giảng — chỉ phần mình dạy / được phân |
+| **Coach** | `/coach` | Coach, Trợ giảng | Hôm nay, Lịch của tôi, Điểm danh & nhận xét, Học viên lớp tôi, Lớp của tôi, Thu nhập của tôi (trợ giảng thấy tiền trợ giảng của mình ở đây, kể cả buổi chưa có mức trả) — chỉ phần mình dạy / được phân. Bảng Trợ giảng (mức trả, đã chuyển) chỉ ở khu Quản lý (04/12/2026); `/coach/tai-chinh/tro-giang` chuyển về Thu nhập của tôi |
 | **Quản lý** | `/quan-ly` | Quản lý đào tạo, Cổ đông, Sale | Toàn bộ vận hành; Sale chỉ thấy Tuyển sinh (gồm xác nhận tiền) + Thu nhập của tôi |
 
 - Mỗi khu chỉ dùng vai trò thuộc khu đó (`ZONES` trong `src/lib/permissions.ts`): quản lý kiêm coach vào `/coach` thì chỉ thấy lớp / học viên mình dạy (`teachingFor()` trong `src/lib/teaching-data.ts`). Người có vai trò ở cả hai khu có nút **Quản lý / Coach** đầu menu (điện thoại: trang Thêm). Vào nhầm khu thì tự chuyển sang khu của mình.

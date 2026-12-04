@@ -178,7 +178,6 @@ export const COACH_MENU: MenuGroup[] = [
     key: "tai-chinh", label: "Thu nhập", icon: "wallet", color: "emerald", section: "kinh-doanh",
     children: [
       { label: "Thu nhập của tôi", href: `${C}/thu-nhap`, perm: "thu-nhap" },
-      { label: "Trợ giảng", href: `${C}/tai-chinh/tro-giang`, perm: "tro-giang-bang" },
     ],
   },
 ];
