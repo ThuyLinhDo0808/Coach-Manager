@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { GENDERS } from "@/lib/labels";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 type Person = { id: string; name: string };
 export type PickStudent = { id: string; name: string; phone: string | null; busy: boolean };
@@ -44,7 +45,7 @@ export function ClassStudents({
   const taken = new Set(value.map((v) => v.id).filter(Boolean));
   const needle = q.trim().toLowerCase();
   const options = students
-    .filter((s) => !taken.has(s.id) && (!needle || s.name.toLowerCase().includes(needle) || (s.phone ?? "").includes(needle)))
+    .filter((s) => !taken.has(s.id) && (!needle || s.name.toLowerCase().includes(needle) || (SHOW_PERSONAL && (s.phone ?? "").includes(needle))))
     .sort((a, b) => Number(a.busy) - Number(b.busy))
     .slice(0, 60);
 
@@ -115,7 +116,7 @@ export function ClassStudents({
           </div>
           {mode === "co-san" ? (
             <div className="grid gap-2">
-              <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên hoặc số điện thoại…" aria-label="Tìm học viên" />
+              <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={SHOW_PERSONAL ? "Tìm theo tên hoặc số điện thoại…" : "Tìm theo tên…"} aria-label="Tìm học viên" />
               <div className="grid max-h-[260px] gap-1 overflow-y-auto">
                 {options.length === 0 && <p className="sub px-1 py-2">Không có học viên phù hợp — chuyển sang “Học viên mới”.</p>}
                 {options.map((s) => (
@@ -127,7 +128,7 @@ export function ClassStudents({
                     aria-pressed={pickId === s.id}
                   >
                     <span className="min-w-0 truncate font-medium">{s.name}</span>
-                    <span className={`flex-none text-[12.5px] ${pickId === s.id ? "" : "text-faint"}`}>{[s.phone, s.busy ? "đang học lớp khác" : "chưa xếp lớp"].filter(Boolean).join(" · ")}</span>
+                    <span className={`flex-none text-[12.5px] ${pickId === s.id ? "" : "text-faint"}`}>{[SHOW_PERSONAL ? s.phone : null, s.busy ? "đang học lớp khác" : "chưa xếp lớp"].filter(Boolean).join(" · ")}</span>
                   </button>
                 ))}
               </div>
@@ -138,10 +139,12 @@ export function ClassStudents({
                 <label htmlFor="ns_name">Họ tên *</label>
                 <input id="ns_name" className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
               </div>
-              <div className="field">
-                <label htmlFor="ns_phone">Số điện thoại</label>
-                <input id="ns_phone" className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
-              </div>
+              {SHOW_PERSONAL && (
+                <div className="field">
+                  <label htmlFor="ns_phone">Số điện thoại</label>
+                  <input id="ns_phone" className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </div>
+              )}
               <div className="field">
                 <label htmlFor="ns_gender">Giới tính</label>
                 <select id="ns_gender" className="input" value={gender} onChange={(e) => setGender(e.target.value)}>

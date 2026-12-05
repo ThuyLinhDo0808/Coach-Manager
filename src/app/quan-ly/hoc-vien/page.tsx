@@ -14,6 +14,7 @@ import { StudentFields } from "@/components/student-fields";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dmy, vnDate } from "@/lib/time";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 export const metadata = { title: "Học viên" };
 
@@ -27,7 +28,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
   const sessions = await t.sessionsOfClasses(classes.map((c) => c.id));
   const tab = (STUDENT_STATUSES.some((s) => s.value === sp.tt) ? sp.tt : "dang-hoc") as StudentStatus;
   const q = (sp.q ?? "").trim().toLowerCase();
-  const list = students.filter((s) => s.status === tab && (!q || s.full_name.toLowerCase().includes(q) || (s.phone ?? "").includes(q)));
+  const list = students.filter((s) => s.status === tab && (!q || s.full_name.toLowerCase().includes(q) || (SHOW_PERSONAL && (s.phone ?? "").includes(q))));
   const people = peopleOf(members);
   const memberList: Member[] = members.map((m) => ({ ...m, role: m.role as Member["role"], roles: m.roles ?? undefined }));
   const openClasses = classes.filter((c) => c.status === "dang-dien-ra" || c.status === "sap-dien-ra").map((c) => ({ id: c.id, title: c.title }));
@@ -137,7 +138,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
               </option>
             ))}
           </select>
-          <input name="q" className="input w-full md:w-[220px]" style={{ height: 40 }} placeholder="Tìm tên hoặc số điện thoại" defaultValue={sp.q ?? ""} aria-label="Tìm học viên" />
+          <input name="q" className="input w-full md:w-[220px]" style={{ height: 40 }} placeholder={SHOW_PERSONAL ? "Tìm tên hoặc số điện thoại" : "Tìm tên"} defaultValue={sp.q ?? ""} aria-label="Tìm học viên" />
           <button className="btn sm navy">Lọc</button>
           {filtered && (
             <Link href={`${Z}/hoc-vien?tt=${tab}`} className="btn sm ghost">
@@ -156,9 +157,9 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
             <thead>
               <tr>
                 <th>Học viên</th>
-                <th>Năm sinh</th>
+                {SHOW_PERSONAL && <th>Năm sinh</th>}
                 <th>Giới tính</th>
-                <th>SĐT</th>
+                {SHOW_PERSONAL && <th>SĐT</th>}
                 <th>Khu vực</th>
                 <th>Lớp đang học</th>
                 <th>Coach phụ trách</th>
@@ -177,9 +178,9 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                       <b className="whitespace-nowrap">{r.st.full_name}</b>
                     </Link>
                   </td>
-                  <td className="num text-muted">{r.born ?? "—"}</td>
+                  {SHOW_PERSONAL && <td className="num text-muted">{r.born ?? "—"}</td>}
                   <td className="text-muted">{r.st.gender ? genderLabel(r.st.gender) : "—"}</td>
-                  <td className="num text-muted">{r.st.phone ?? "—"}</td>
+                  {SHOW_PERSONAL && <td className="num text-muted">{r.st.phone ?? "—"}</td>}
                   <td className="text-muted">{r.area ?? "—"}</td>
                   <td className="text-muted">{r.className}</td>
                   <td className="text-muted">{r.coach ?? "—"}</td>
@@ -227,7 +228,7 @@ export default async function HocVienPage({ searchParams }: { searchParams: Prom
                     <b className="truncate">{r.st.full_name}</b>
                     <span className={`pill ${r.left != null && r.left <= 2 ? "warn" : "n"}`}>Đã học {r.progress}</span>
                   </div>
-                  <div className="truncate text-[13px] text-faint">{[r.born, r.st.gender ? genderLabel(r.st.gender) : null, r.area, r.className, r.coach ? `Coach ${r.coach}` : null, r.level ? `Trình độ ${r.level}` : null].filter(Boolean).join(" · ")}</div>
+                  <div className="truncate text-[13px] text-faint">{[SHOW_PERSONAL ? r.born : null, r.st.gender ? genderLabel(r.st.gender) : null, r.area, r.className, r.coach ? `Coach ${r.coach}` : null, r.level ? `Trình độ ${r.level}` : null].filter(Boolean).join(" · ")}</div>
                 </div>
               </Link>
             ))}

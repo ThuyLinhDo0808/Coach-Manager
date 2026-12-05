@@ -12,6 +12,7 @@ import { addSession, closeLead, markTrial, recordTrialFee } from "@/app/quan-ly/
 import { trialTag, type Trial } from "@/components/lead-card";
 import { ActionForm, Submit } from "@/components/action-form";
 import { dmy, vnDate, vnTime } from "@/lib/time";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 const KIND_LABEL: Record<string, string> = { "ghi-chu": "Ghi chú", goi: "Gọi", nhan: "Nhắn", hen: "Hẹn", "trang-thai": "Trạng thái", "he-thong": "Hệ thống" };
 const when = (iso: string) =>
@@ -80,8 +81,8 @@ export function LeadDetail({
             {status.label} · {ageText(lead.created_at)}
           </span>
         </h2>
-        <Row label="Thông tin" value={[genderLabel(lead.gender), lead.birth_year, lead.for_whom && lead.for_whom !== "ban-than" ? `đăng ký cho ${forWhomLabel(lead.for_whom).toLowerCase()}` : null].filter(Boolean).join(" · ")} />
-        <Row label="Điện thoại" value={<span className="num font-semibold">{maskPhone(lead.phone)}</span>} />
+        <Row label="Thông tin" value={[genderLabel(lead.gender), SHOW_PERSONAL ? lead.birth_year : null, lead.for_whom && lead.for_whom !== "ban-than" ? `đăng ký cho ${forWhomLabel(lead.for_whom).toLowerCase()}` : null].filter(Boolean).join(" · ")} />
+        {SHOW_PERSONAL && <Row label="Điện thoại" value={<span className="num font-semibold">{maskPhone(lead.phone)}</span>} />}
         <Row label="Kinh nghiệm" value={[sportLine, lead.pickleball_duration ? `pickleball ${lead.pickleball_duration.toLowerCase()}` : null, lead.self_level].filter(Boolean).join(" · ")} />
         <Row label="Khoá quan tâm" value={lead.interests.join(", ") || courseTitle} />
         <Row label="Mục tiêu" value={lead.goal} />
@@ -92,14 +93,14 @@ export function LeadDetail({
         <Row label="Nguồn" value={[...new Set([LEAD_ORIGINS.find((o) => o.value === lead.origin)?.label, lead.source].filter(Boolean))].join(" · ")} />
         <Row label="Ghi chú" value={lead.note} />
         {lead.lost_reason && <Row label="Lý do" value={lead.lost_reason} />}
-        <div className="mt-3 flex flex-wrap gap-2">
+        {SHOW_PERSONAL && <div className="mt-3 flex flex-wrap gap-2">
           <a href={`tel:${lead.phone}`} className="btn sm navy">
             <Icon name="phone" size={16} /> Gọi
           </a>
           <a href={`https://zalo.me/${lead.phone}`} target="_blank" rel="noopener noreferrer" className="btn sm ghost">
             <Icon name="chat" size={16} /> Zalo
           </a>
-        </div>
+        </div>}
         <details className="mt-3">
           <summary className="cursor-pointer text-[13px] font-semibold text-navy">Sửa thông tin</summary>
           <ActionForm action={updateLead} className="mt-2 grid gap-2.5">
@@ -109,14 +110,23 @@ export function LeadDetail({
               <input id={`le_name_${lead.id}`} name="full_name" className="input" required defaultValue={lead.full_name} />
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="field">
-                <label htmlFor={`le_phone_${lead.id}`}>Số điện thoại</label>
-                <input id={`le_phone_${lead.id}`} name="phone" type="tel" className="input" required defaultValue={lead.phone} />
-              </div>
-              <div className="field">
-                <label htmlFor={`le_year_${lead.id}`}>Năm sinh</label>
-                <input id={`le_year_${lead.id}`} name="birth_year" inputMode="numeric" maxLength={4} className="input" defaultValue={lead.birth_year ?? ""} />
-              </div>
+              {SHOW_PERSONAL ? (
+                <>
+                  <div className="field">
+                    <label htmlFor={`le_phone_${lead.id}`}>Số điện thoại</label>
+                    <input id={`le_phone_${lead.id}`} name="phone" type="tel" className="input" required defaultValue={lead.phone} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`le_year_${lead.id}`}>Năm sinh</label>
+                    <input id={`le_year_${lead.id}`} name="birth_year" inputMode="numeric" maxLength={4} className="input" defaultValue={lead.birth_year ?? ""} />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <input type="hidden" name="phone" value={lead.phone} />
+                  <input type="hidden" name="birth_year" value={lead.birth_year ?? ""} />
+                </>
+              )}
               <div className="field">
                 <label htmlFor={`le_gender_${lead.id}`}>Giới tính</label>
                 <select id={`le_gender_${lead.id}`} name="gender" className="input" defaultValue={lead.gender ?? ""}>

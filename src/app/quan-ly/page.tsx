@@ -24,6 +24,7 @@ import { serverClient } from "@/lib/supabase/server";
 import { CLASS_KINDS, formatLabel } from "@/lib/teaching";
 import { peopleOf, teachingFor } from "@/lib/teaching-data";
 import { addDays, daysToBirthday, dmy, nowMs, vnDate, vnIso } from "@/lib/time";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 export const metadata = { title: "Tổng quan" };
 
@@ -233,7 +234,7 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
                 more={callNow.length - 5}
                 rows={callNow.slice(0, 5).map(({ lead: l, pill, bad }) => ({
                   key: l.id, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet`, name: l.full_name,
-                  sub: `${leadLabel(l.status)} · ${l.interests.join(", ") || l.phone}`, pill, tone: bad ? "bad" : "warn",
+                  sub: `${leadLabel(l.status)} · ${l.interests.join(", ") || (SHOW_PERSONAL ? l.phone : "")}`, pill, tone: bad ? "bad" : "warn",
                 }))}
               />
               <SaleList

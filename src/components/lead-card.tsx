@@ -3,6 +3,7 @@ import { dmy, vnDate, vnTime } from "@/lib/time";
 import { availabilityText } from "@/lib/labels";
 import { ageText, isOverdue } from "@/lib/leads";
 import type { Lead } from "@/lib/types";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 /** Buổi học thử của một nhu cầu (class_sessions kind = hoc-thu). */
 export type Trial = { id: string; lead_id: string | null; starts_at: string; venue_id: string | null; status: "du-kien" | "da-day" | "huy"; trial_fee_paid?: number | null };
@@ -91,7 +92,7 @@ export function LeadRow({ lead, courseTitle, assignee, href, selected, trial }: 
         {lead.full_name}
         {lead.for_whom === "con" ? <span className="font-normal text-muted"> (con)</span> : null}
       </b>
-      <span className="num min-w-0 truncate text-muted">{lead.phone || "—"}</span>
+      <span className="num min-w-0 truncate text-muted">{SHOW_PERSONAL ? lead.phone || "—" : "—"}</span>
       <span className="min-w-0 truncate">{courseTitle ?? dash}</span>
       <span className="min-w-0 truncate text-muted">{availabilityText(lead.availability) || dash}</span>
       <span className="min-w-0 truncate text-muted">{assignee ?? <span className="text-faint">Chưa giao</span>}</span>
