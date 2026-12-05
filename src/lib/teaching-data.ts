@@ -1,7 +1,7 @@
 import "server-only";
 import type { Role } from "@/lib/permissions";
 import { serverClient } from "@/lib/supabase/server";
-import type { Attendance, ClassRow, Enrollment, Feedback, FreeSlot, Makeup, SessionRow, Student } from "@/lib/teaching";
+import type { Attendance, ClassRow, Enrollment, Feedback, Makeup, SessionRow, Student } from "@/lib/teaching";
 import type { Venue } from "@/lib/types";
 
 type Db = Awaited<ReturnType<typeof serverClient>>;
@@ -63,7 +63,6 @@ export async function teachingDb(coachId: string) {
       must(await db.from("session_feedback").select("session_id, student_id, scores").eq("coach_id", coachId).limit(20000)) as { session_id: string; student_id: string; scores: Feedback["scores"] }[],
     feedbackOfSessions: async (sessionIds: string[]) =>
       sessionIds.length ? (must(await db.from("session_feedback").select("session_id, student_id").in("session_id", sessionIds)) as { session_id: string; student_id: string }[]) : [],
-    freeSlots: async () => must(await db.from("free_slots").select("*").eq("coach_id", coachId).order("weekday").order("start_time")) as FreeSlot[],
     /** Lượt học bù (rỗng khi database chưa chạy migration học bù). */
     makeupsOfStudent: async (studentId: string) => {
       const r = await db.from("makeups").select("*").eq("coach_id", coachId).eq("student_id", studentId).order("created_at");

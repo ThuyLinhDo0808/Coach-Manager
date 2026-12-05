@@ -35,7 +35,7 @@ export function AdminShell({
   const chatUnread = chat?.unread ?? 0;
   const pulse = chat && perms.includes("tin-nhan") ? <ChatPulse initial={chat.sig} check={staffPulse} seconds={10} /> : null;
   const chatLink = perms.includes("tin-nhan") ? (
-    <Link href={`${base}/tin-nhan`} className="iconbtn relative" title="Hỗ trợ" aria-label={`Hỗ trợ${chatUnread ? `, ${chatUnread} tin chưa đọc` : ""}`}>
+    <Link href={`${base}/tin-nhan`} className="iconbtn relative" title="Tin nhắn" aria-label={`Tin nhắn${chatUnread ? `, ${chatUnread} tin chưa đọc` : ""}`}>
       <Icon name="chat" size={17} />
       {chatUnread > 0 && <span className="bellcount">{chatUnread}</span>}
     </Link>

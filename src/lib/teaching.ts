@@ -242,7 +242,6 @@ export type Feedback = {
   updated_at: string;
 };
 
-export type FreeSlot = { id: string; weekday: number; start_time: string; end_time: string; venue_id: string | null; is_public: boolean; staff_user_id?: string | null };
 
 export const FEEDBACK_CHIPS = ["Tiến bộ rõ", "Cần luyện thêm dink", "Bước chân chậm", "Giao bóng ổn định", "Giữ vợt cao hơn ở lưới"];
 

@@ -119,12 +119,8 @@ export async function reportDb(coachId: string) {
       (await optional(db.rpc("split_summary", { p_coach: coachId, p_from: from, p_to: to }), [] as { month: string; kind: string; amount: number }[])).map((r) => ({ ...r, amount: Number(r.amount) })),
     performance: async (from: string, to: string) =>
       (await optional(db.rpc("coach_performance", { p_coach: coachId, p_from: from, p_to: to }), [] as PerfRow[])).map((r) => ({ ...r, revenue: Number(r.revenue), coach_amount: Number(r.coach_amount) })),
-    /** Bút toán của chính người đang đăng nhập (RLS chỉ trả dòng của họ, trừ quản lý nên lọc thêm). */
-    myEntries: (userId: string, from: string, to: string) =>
-      optional(db.from("split_entries").select("*").eq("coach_id", coachId).eq("party_user_id", userId).gte("month", from).lte("month", to).order("entry_date").limit(20000), [] as SplitEntry[]),
+    /** Bút toán theo loại người nhận (RLS: chỉ Quản lý đào tạo đọc, không có dòng cổ đông). */
     entriesOfKind: (kind: PartyKind, from: string, to: string) =>
       optional(db.from("split_entries").select("*").eq("coach_id", coachId).eq("party_kind", kind).gte("month", from).lte("month", to).limit(50000), [] as SplitEntry[]),
-    myPayouts: (userId: string) =>
-      optional(db.from("split_payouts").select("*").eq("coach_id", coachId).eq("party_user_id", userId).order("month", { ascending: false }).limit(36), [] as Payout[]),
   };
 }

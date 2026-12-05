@@ -69,7 +69,7 @@ export function CoachGrid({ coaches }: { coaches: CoachCard[] }) {
             <span className="sub">{c.title}</span>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
               {c.years > 0 && <span className="pill n">{c.years} năm</span>}
-              <span className={`pill ${c.slots ? "good" : "n"}`}>{c.slots ? `${c.slots} khung giờ rảnh` : "Hẹn qua tin nhắn"}</span>
+              <span className={`pill ${c.slots ? "good" : "n"}`}>{c.slots ? `${c.slots} khung giờ trống` : "Hẹn qua tin nhắn"}</span>
             </div>
             {c.tagline && <p className="mt-3 line-clamp-2 text-[13.5px] text-muted">{c.tagline}</p>}
             <div className="mt-auto flex w-full gap-2 pt-4">

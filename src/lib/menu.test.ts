@@ -6,7 +6,7 @@ describe("menu", () => {
   it("mục con đang mở: trang chi tiết và tiền tố dài nhất", () => {
     expect(activeChild("/quan-ly")?.child.label).toBe("Tổng quan");
     expect(activeChild("/quan-ly/lich-day")?.child.label).toBe("Lịch dạy");
-    expect(activeChild("/quan-ly/lich-day/gio-ranh")?.child.label).toBe("Lịch dạy");
+    expect(activeChild("/quan-ly/lich-day/diem-danh")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/lich-day/tao")?.child.label).toBe("Tạo khoá học");
     expect(activeChild("/quan-ly/lich-day/123e4567-e89b-12d3-a456-426614174000")?.child.label).toBe("Lịch dạy");
     expect(activeChild("/quan-ly/lich-day/diem-danh")?.child.label).toBe("Lịch dạy");

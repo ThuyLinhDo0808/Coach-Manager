@@ -863,29 +863,6 @@ export async function markBirthdayGift(f: FormData) {
   revalidateZones();
 }
 
-// ---------------------------------------------------------------- giờ rảnh
-export async function addFreeSlot(_p: FormState, f: FormData): Promise<FormState> {
-  const { coachId, db } = await ctx("lich-trung-tam");
-  const weekday = Number(str(f, "weekday"));
-  const start = str(f, "start_time");
-  const end = str(f, "end_time");
-  if (!(weekday >= 1 && weekday <= 7) || !isTime(start) || !isTime(end) || end <= start) return { message: "Giờ kết thúc phải sau giờ bắt đầu." };
-  const { error } = await db.from("free_slots").insert({ coach_id: coachId, weekday, start_time: start, end_time: end, venue_id: opt(f, "venue_id"), staff_user_id: opt(f, "staff_user_id"), is_public: true });
-  if (error) {
-    console.error("addFreeSlot", error);
-    return { message: "Chưa lưu được giờ rảnh." };
-  }
-  refresh();
-  return { ok: true, message: "Đã thêm giờ rảnh" };
-}
-
-export async function deleteFreeSlot(f: FormData) {
-  const { coachId, db } = await ctx("lich-trung-tam");
-  const { error } = await db.from("free_slots").delete().eq("id", str(f, "id")).eq("coach_id", coachId);
-  if (error) throw error;
-  refresh();
-}
-
 /** Chốt nhu cầu: tạo học viên + ghi danh lớp (nếu chọn). */
 export async function closeLead(f: FormData) {
   const { db, session } = await ctx("tuyen-sinh");
@@ -999,28 +976,12 @@ export async function recordTrialFee(f: FormData) {
 
 /** Kết quả buổi học thử (chi tiết nhu cầu): đã học xong / không đến — ghi trạng thái buổi và một dòng nhật ký của nhu cầu. */
 export async function markTrial(f: FormData) {
-  const { session: me, coachId, db } = await ctx("tuyen-sinh");
-  const id = str(f, "session_id");
+  const { db } = await ctx("tuyen-sinh");
   const result = str(f, "result");
   if (!["xong", "vang"].includes(result)) return;
-  const { data: s } = await db.from("class_sessions").select("id, lead_id, starts_at, kind").eq("id", id).eq("coach_id", coachId).maybeSingle();
-  if (!s || s.kind !== "hoc-thu") return;
-  const { error } = await db
-    .from("class_sessions")
-    .update(result === "xong" ? { status: "da-day", completed_at: new Date().toISOString() } : { status: "huy" })
-    .eq("id", id)
-    .eq("coach_id", coachId);
-  if (error) throw error;
-  if (s.lead_id) {
-    const when = `${vnTime(s.starts_at)} ngày ${dmy(vnDate(s.starts_at), true)}`;
-    await db.from("lead_notes").insert({
-      coach_id: coachId,
-      lead_id: s.lead_id,
-      author_id: me.userId,
-      kind: "hen",
-      body: result === "xong" ? `Đã học xong buổi học thử (${when})` : `Không đến buổi học thử (${when})`,
-    });
-  }
+  // Database kiểm tra vai trò (quản lý đào tạo / sale), đổi trạng thái buổi và ghi nhật ký nhu cầu (mark_trial).
+  const { error } = await db.rpc("mark_trial", { p_session: str(f, "session_id"), p_result: result });
+  if (error) throw new Error(error.message.includes("not_allowed") ? "Chỉ quản lý đào tạo hoặc sale ghi kết quả học thử." : "Chưa ghi được kết quả học thử. Đã chạy migration 20271205110000_academy_role_fixes.sql bên NexusZone Play chưa?");
   refresh();
 }
 
