@@ -16,7 +16,7 @@ import type { Perm } from "@/lib/permissions";
 import { getTodo } from "@/lib/todo";
 import { formatVnd } from "@/lib/format";
 import { LEAD_STATUSES } from "@/lib/types";
-import { ageText, closeRate, isOverdue, OPEN_STATUSES } from "@/lib/leads";
+import { ageText, isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { monthRange, totals } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
 import { payoutDb } from "@/lib/split-data";
@@ -134,9 +134,10 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
     .sort((a, b) => (a.remind_on! < b.remind_on! ? -1 : 1));
   const payWait = mine.filter((l) => l.status === "cho-dong-tien");
   const closedMine = leads.filter((l) => l.closer_id === me && l.closed_at && vnDate(l.closed_at).slice(0, 7) === month);
-  // Tỉ lệ chốt của tôi: nhu cầu tôi chốt / (tôi chốt + nhu cầu giao tôi không thành), tính trên mọi thời gian.
-  const myDone = leads.filter((l) => (l.status === "da-chot" && l.closer_id === me) || (l.status === "khong-thanh" && l.assigned_to === me));
-  const myRate = closeRate(myDone);
+  // Tỉ lệ chốt của tôi trong tháng: tôi chốt trong tháng / (tôi chốt + nhu cầu giao tôi chuyển Không thành trong tháng).
+  const inMonth = (iso: string | null | undefined) => Boolean(iso) && vnDate(iso!).slice(0, 7) === month;
+  const lostMine = leads.filter((l) => l.status === "khong-thanh" && l.assigned_to === me && inMonth(l.lost_at ?? l.updated_at));
+  const myRate = closedMine.length + lostMine.length ? Math.round((closedMine.length / (closedMine.length + lostMine.length)) * 100) : null;
   const mm = Number(today.slice(5, 7));
   const callNow = [
     ...overdue.map((l) => ({ lead: l, pill: `Chờ ${ageText(l.created_at, now)}`, bad: true })),
@@ -221,7 +222,7 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
               <Link href={`${Z}/nhu-cau?cot=da-chot&sale=${me}`}>
                 <span className="l">Chốt tháng {mm}</span>
                 <b className="num">{closedMine.length}</b>
-                <span className="s">{myRate != null ? `Tỉ lệ chốt của bạn ${myRate}%` : "Chưa có nhu cầu kết thúc"}</span>
+                <span className="s">{myRate != null ? `Tỉ lệ chốt của bạn ${myRate}%` : "Tháng này chưa có kết quả"}</span>
               </Link>
             </div>
             <div className="grid lg:grid-cols-2">
