@@ -2,8 +2,6 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { coachLabel } from "@/lib/portal";
 import { addDays, dayLabel, dmy, nowMs, vnDate, vnTime } from "@/lib/time";
-import { getMyRatings } from "@/lib/student";
-import { rateSession } from "../../actions";
 import { portalContext } from "../../_ui/context";
 import { weekdayOf, WEEKDAYS } from "../../_ui/helpers";
 import { ATT, SessionRow, title } from "../../_ui/parts";
@@ -29,7 +27,6 @@ export default async function StudentSchedule({ searchParams }: { searchParams: 
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const upcoming = center.sessions.filter((s) => new Date(s.ends_at).getTime() >= now);
   const past = center.sessions.filter((s) => new Date(s.ends_at).getTime() < now).reverse();
-  const ratings = view === "lich-su" ? await getMyRatings() : new Map<string, number>();
 
   return (
     <>
@@ -100,7 +97,7 @@ export default async function StudentSchedule({ searchParams }: { searchParams: 
       {view === "lich-su" && (
         <section className="card">
           {past.length === 0 && <p className="sub py-3">Chưa có buổi nào trong 60 ngày qua.</p>}
-          {past.length > 0 && <p className="sub mb-2">Chấm sao cho buổi bạn đã học để trung tâm biết coach nào được yêu thích — chỉ quản lý đào tạo và coach đó xem.</p>}
+          {past.length > 0 && <p className="sub mb-2">Muốn chấm sao sân, coach và khoá học, bạn vào mục Khoá học › Đánh giá.</p>}
           {past.map((s) => {
             const att = s.status === "huy" ? (["Buổi huỷ", "n"] as const) : s.attendance ? ATT[s.attendance] : null;
             return (
@@ -115,16 +112,6 @@ export default async function StudentSchedule({ searchParams }: { searchParams: 
                 </div>
                 <span className="flex flex-col items-end gap-1">
                   {att ? <span className={`pill ${att[1]}`}>{att[0]}</span> : <span className="text-faint">—</span>}
-                  {s.attendance === "co-mat" && s.status !== "huy" && (
-                    <form action={rateSession} className="stars" aria-label="Chấm sao buổi học">
-                      <input type="hidden" name="session_id" value={s.id} />
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button key={n} name="stars" value={n} className={n <= (ratings.get(s.id) ?? 0) ? "on" : ""} title={`${n} sao`} aria-label={`Chấm ${n} sao`}>
-                          ★
-                        </button>
-                      ))}
-                    </form>
-                  )}
                 </span>
               </div>
             );

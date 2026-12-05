@@ -18,6 +18,8 @@ export default async function ThemPage() {
   const otherZones = session.zones
     .filter((z) => z !== session.zone)
     .map(zoneOf);
+  // Coach điền ngày sinh ở Hồ sơ của tôi (05/12/2026: chỉ hỏi một lần); người không có hồ sơ (trợ giảng, sale, quản lý…) điền ở đây.
+  const hasProfile = session.zone === "coach" && session.roles.includes("coach");
   // cột birth_date có từ 20261214000000_coach_ratings.sql
   const me = await (await serverClient()).from("coach_members").select("birth_date").eq("coach_id", session.coach.id).eq("user_id", session.userId).maybeSingle();
   const birth = me.error ? null : ((me.data as { birth_date: string | null } | null)?.birth_date ?? null);
@@ -116,7 +118,7 @@ export default async function ThemPage() {
               </form>
             </div>
           </div>
-          {!me.error && (
+          {!me.error && !hasProfile && (
           <div className="card">
             <h2 className="h2">Ngày sinh</h2>
             <ActionForm action={saveMyBirthDate} className="flex flex-wrap items-end gap-3">

@@ -4,7 +4,7 @@ import { dmy, vnDate, vnTime } from "@/lib/time";
 export type BankTx = { id: string; amount: number; content: string | null; gateway: string | null; match_status: "khop" | "thieu" | "khong-khop"; created_at: string; tx_time: string | null };
 const MATCH: Record<BankTx["match_status"], [string, string]> = { khop: ["Khớp offer", "good"], thieu: ["Khớp, còn thiếu", "warn"], "khong-khop": ["Không có mã offer", "n"] };
 
-/** Cài đặt › Thanh toán: giao dịch ngân hàng gần đây (SePay) và việc tự khớp với offer. Nối SePay do Admin NexusZone làm. */
+/** Tài chính › Thu chi › Giao dịch ngân hàng: giao dịch ngân hàng gần đây (SePay) và việc tự khớp với offer. Nối SePay do Admin NexusZone làm. */
 export function SepayCard({ txs }: { txs: BankTx[] }) {
   return (
     <section className="card">
@@ -13,7 +13,7 @@ export function SepayCard({ txs }: { txs: BankTx[] }) {
         <span className={`pill ${txs.length ? "good" : "n"}`}>{txs.length ? "Đang nhận giao dịch" : "Chưa có giao dịch"}</span>
       </div>
       <p className="mb-3 text-[13px] text-muted">
-        Tiền vào có nội dung chứa mã offer (ví dụ CTM 7K2QX9) thì offer tự chuyển sang “đã báo chuyển”; quản lý vẫn bấm Xác nhận tiền.
+        Tiền vào có nội dung chứa mã offer (ví dụ CTM 7K2QX9) thì offer tự chuyển sang “đã báo chuyển”; quản lý vẫn xác nhận tiền ở chi tiết nhu cầu.
       </p>
       {txs.length === 0 && <div className="py-6 text-center text-[13px] text-faint">Chưa có giao dịch nào.</div>}
       {txs.length > 0 && (

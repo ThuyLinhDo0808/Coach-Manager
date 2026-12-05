@@ -77,7 +77,6 @@ export const SETTINGS_MENU = [
   { slug: "mau-khoa", label: "Khoá học", icon: "book", color: "indigo", desc: "Thông tin từng khoá hiển thị trên trang chủ Academy" },
   { slug: "gia-day", label: "Chi phí đào tạo", icon: "wallet", color: "cyan", desc: "Học phí 1 giờ theo khoá học và hình thức lớp, mục đã gồm, chi phí dịch vụ báo giá thêm — Tạo khoá học tự tính học phí theo đây" },
   { slug: "quy-dinh", label: "Quy định lớp học", icon: "file", color: "amber", desc: "Báo nghỉ, trừ buổi, học bù, hoàn phí và học thử — áp dụng cho mọi lớp" },
-  { slug: "nhan-tien", label: "Thanh toán", icon: "wallet", color: "emerald", desc: "Giao dịch ngân hàng gần đây, tự khớp với offer" },
   { slug: "thanh-vien", label: "Phân quyền", icon: "team", color: "violet", desc: "Quyền của từng vai trò và cách chia nhu cầu cho sale" },
   { slug: "mau-tin", label: "Mẫu tin nhắn", icon: "chat", color: "cyan", desc: "Tin nhắn soạn sẵn để gửi học viên qua Zalo" },
 ] as const;

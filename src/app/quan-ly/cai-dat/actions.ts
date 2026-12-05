@@ -270,6 +270,11 @@ export async function saveMyProfile(_prev: FormState, payload: unknown): Promise
   if (!parsed.success) return invalid(parsed.error);
   const profile = parsed.data;
   const supabase = await serverClient();
+  // Ngày sinh (05/12/2026): một ô trong Hồ sơ của tôi, lưu vào coach_members.birth_date cho thẻ Sinh nhật.
+  const birth = String((payload as { birth_date?: unknown } | null)?.birth_date ?? "").trim();
+  if (birth && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return { ok: false, message: "Ngày sinh không hợp lệ.", errors: { birth_date: "Ngày sinh không hợp lệ." } };
+  const bd = await supabase.rpc("set_my_birth_date", { p_coach: session.coach.id, p_date: birth || null });
+  if (bd.error) return { ok: false, message: bd.error.message.includes("bad_date") ? "Ngày sinh không hợp lệ." : "Chưa lưu được ngày sinh, thử lại sau.", errors: { birth_date: "Ngày sinh không hợp lệ." } };
   const mine = await getMyTeamProfile(session.coach.id, session.userId);
   if (mine) {
     const { data, error } = await supabase

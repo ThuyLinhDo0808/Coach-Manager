@@ -3,6 +3,7 @@ import { PageHead } from "@/components/admin-shell";
 import { MyProfileForm } from "@/components/settings/my-profile-form";
 import { requireSession } from "@/lib/auth";
 import { getMyTeamProfile } from "@/lib/settings-data";
+import { serverClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "Hồ sơ của tôi" };
 
@@ -11,7 +12,11 @@ export default async function MyProfilePage() {
   const session = await requireSession();
   // Chỉ coach có hồ sơ giảng viên; trợ giảng không (05/12/2026).
   if (session.zone !== "coach" || !session.roles.includes("coach")) redirect(session.base);
-  const profile = await getMyTeamProfile(session.coach.id, session.userId);
+  const [profile, me] = await Promise.all([
+    getMyTeamProfile(session.coach.id, session.userId),
+    (await serverClient()).from("coach_members").select("birth_date").eq("coach_id", session.coach.id).eq("user_id", session.userId).maybeSingle(),
+  ]);
+  const birthDate = me.error ? null : ((me.data as { birth_date: string | null } | null)?.birth_date ?? null);
   return (
     <>
       <PageHead
@@ -26,7 +31,7 @@ export default async function MyProfilePage() {
           </a>
         )}
       </PageHead>
-      <MyProfileForm profile={profile} name={profile ? profile.display_name : (session.memberName ?? "")} />
+      <MyProfileForm profile={profile} birthDate={birthDate} name={profile ? profile.display_name : (session.memberName ?? "")} />
     </>
   );
 }

@@ -3,7 +3,9 @@ import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
 import { FinTabs } from "@/components/fin-tabs";
 import { Icon } from "@/components/icon";
-import { addLedgerEntry, cancelOffer, confirmOffer, deleteLedgerEntry } from "@/app/quan-ly/_actions/money";
+import { addLedgerEntry, cancelOffer, deleteLedgerEntry } from "@/app/quan-ly/_actions/money";
+import { SepayCard, type BankTx } from "@/components/settings/sepay-card";
+import { serverClient } from "@/lib/supabase/server";
 import { getLeads, getMembers } from "@/lib/admin-data";
 import { requirePerm } from "@/lib/auth";
 import { studentDebts, categoryLabel, dong, isMonth, LEDGER_CATEGORIES, monthRange, profitByClass, shiftMonth, totals, trieu } from "@/lib/money";
@@ -14,7 +16,7 @@ import { ROLE_LABEL } from "@/lib/types";
 
 export const metadata = { title: "Sổ thu chi" };
 
-const TABS = [["so", "Sổ thu chi"], ["cho", "Chờ xác nhận"]] as const;
+const TABS = [["so", "Sổ thu chi"], ["cho", "Chờ xác nhận"], ["ngan-hang", "Giao dịch ngân hàng"]] as const;
 
 function Amount({ kind, amount }: { kind: "thu" | "chi"; amount: number }) {
   return (
@@ -29,7 +31,7 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
   const session = await requirePerm("tai-chinh");
   const month = isMonth(sp.thang) ? sp.thang : vnDate().slice(0, 7);
   const prev = shiftMonth(month, -1);
-  const tab = TABS.some(([v]) => v === sp.tab) ? sp.tab! : "so";
+  const tab = TABS.some(([v]) => v === sp.tab) && (sp.tab !== "ngan-hang" || session.perms.includes("cai-dat")) ? sp.tab! : "so";
   const m = await moneyDb(session.coach.id);
   const t = await teachingFor(session);
   const { from, to } = monthRange(month);
@@ -37,6 +39,15 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
     m.ledgerBetween(from, to), m.ledgerBetween(monthRange(prev).from, from), m.offersOpen(), t.classes(), t.students(), t.enrollments(),
     m.ledgerAllThu(), getMembers(session.coach.id), getLeads(session.coach.id),
   ]);
+  // Giao dịch ngân hàng (SePay) chuyển từ Cài đặt › Thanh toán về đây (05/12/2026); RLS chỉ cho Quản lý đào tạo xem.
+  const bankTxs = tab === "ngan-hang"
+    ? (((await (await serverClient())
+        .from("bank_transactions")
+        .select("id, amount, content, gateway, match_status, created_at, tx_time")
+        .eq("coach_id", session.coach.id)
+        .order("created_at", { ascending: false })
+        .limit(50)).data ?? []) as BankTx[])
+    : [];
   const sum = totals(rows);
   const prevNet = totals(prevRows).net;
   const change = prevNet > 0 ? Math.round(((sum.net - prevNet) / prevNet) * 100) : null;
@@ -70,7 +81,7 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
       </PageHead>
 
       <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2.5">
-        <FinTabs group="thu" on={tab === "cho" ? "/thu-chi?tab=cho" : "/thu-chi"} session={session} badge={{ "/thu-chi?tab=cho": open.length }} />
+        <FinTabs group="thu" on={tab === "so" ? "/thu-chi" : `/thu-chi?tab=${tab}`} session={session} badge={{ "/thu-chi?tab=cho": open.length }} />
         <div className="flex items-center gap-2">
           <Link href={href({ thang: prev })} className="btn sm ghost bg-card" aria-label="Tháng trước">‹</Link>
           <b>Tháng {mm}/{y}</b>
@@ -187,20 +198,22 @@ export default async function ThuChiPage({ searchParams }: { searchParams: Promi
           {open.length === 0 && <div className="text-muted">Không có khoản nào chờ. Offer được tạo ở màn Nhu cầu &amp; chốt khoá.</div>}
           {open.map((o) => (
             <div key={o.id} className="divide-row py-2.5 first:border-t-0">
-              <div className="flex items-center justify-between gap-2"><Link href={`/quan-ly/nhu-cau?id=${o.lead_id}#chi-tiet`} className="font-bold">{leadName(o.lead_id)}</Link><span className="num font-bold">{dong(o.pay_now)}</span></div>
+              <div className="flex items-center justify-between gap-2"><Link href={`${session.base}/nhu-cau?id=${o.lead_id}#chi-tiet`} className="font-bold">{leadName(o.lead_id)}</Link><span className="num font-bold">{dong(o.pay_now)}</span></div>
               <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[13px] text-faint">{o.title} · {o.memo}{o.expires_on ? ` · hạn ${dmy(o.expires_on)}` : ""}</span>
                 <span className={`pill ${o.status === "da-bao" ? "good" : "n"}`}>{o.status === "da-bao" ? "Đã báo chuyển" : "Chưa chuyển"}</span>
               </div>
               <div className="mt-2 flex justify-end gap-2">
                 <form action={cancelOffer}><input type="hidden" name="id" value={o.id} /><button className="btn sm ghost">Huỷ offer</button></form>
-                <form action={confirmOffer}><input type="hidden" name="id" value={o.id} /><button className="btn sm primary">Xác nhận tiền</button></form>
+                {/* Xác nhận tiền chỉ làm ở chi tiết nhu cầu (05/12/2026): ở đó có ảnh chuyển khoản và số tiền ngân hàng đã nhận. */}
+                <Link href={`${session.base}/nhu-cau?id=${o.lead_id}#chi-tiet`} className="btn sm primary">Mở để xác nhận</Link>
               </div>
             </div>
           ))}
-          <p className="mt-3 text-xs text-faint">Kiểm tra app ngân hàng theo nội dung chuyển khoản rồi mới bấm Xác nhận tiền. Web không tự đối soát với ngân hàng.</p>
+          <p className="mt-3 text-xs text-faint">Bấm “Mở để xác nhận” để xem ảnh chuyển khoản và tiền ngân hàng đã nhận (tab Giao dịch ngân hàng) rồi xác nhận ở chi tiết nhu cầu.</p>
         </div>
       )}
+      {tab === "ngan-hang" && <SepayCard txs={bankTxs} />}
     </>
   );
 }

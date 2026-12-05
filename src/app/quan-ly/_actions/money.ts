@@ -83,7 +83,7 @@ export async function cancelOffer(f: FormData) {
   revalidateZones();
 }
 
-/** Gia hạn offer đã hết hạn thêm số ngày giữ ưu đãi (Cài đặt › Thanh toán). */
+/** Gia hạn offer đã hết hạn thêm số ngày giữ ưu đãi (Thu chi › Chờ xác nhận). */
 export async function extendOffer(f: FormData) {
   const session = await requirePerm("tuyen-sinh");
   const db = await serverClient();

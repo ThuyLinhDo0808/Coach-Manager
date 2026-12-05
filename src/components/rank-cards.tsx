@@ -48,7 +48,7 @@ export function RankCards({ coaches, courses, favorites, limit }: { coaches: Coa
       <Col title="Khoá dạy nhiều nhất" empty="Chưa có lớp nào dạy trong tháng." rows={cut(courses).map((c) => ({ key: c.name, name: c.name, right: `${c.classes} lớp` }))} />
       <Col
         title="HLV được yêu thích nhất"
-        empty="Chưa có học viên chấm sao (học viên chấm ở Lịch học › Lịch sử)."
+        empty="Chưa có học viên chấm sao coach (học viên chấm khi đánh giá khoá ở mục Khoá học)."
         rows={cut(favorites).map((f) => ({
           key: f.id,
           name: f.name,
