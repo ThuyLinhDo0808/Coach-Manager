@@ -55,8 +55,8 @@ const BY_ROLE: Record<Role, Perm[]> = {
   chu: ALL_PERMS,
   // Mã cũ (trước khi gộp): như vai trò quản lý toàn quyền.
   "quan-ly": ALL_PERMS,
-  // Tài chính của Academy chỉ Admin NexusZone xem (chủ sản phẩm 05/12/2026): cổ đông không còn trang riêng trên web.
-  "co-dong": ["tong-quan"],
+  // Tài chính của Academy chỉ Admin NexusZone xem (chủ sản phẩm 05/12/2026): cổ đông không vào web nữa (không thuộc khu nào).
+  "co-dong": [],
   coach: ["tong-quan", "tin-nhan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "giao-an-rieng"],
   // Sale xác nhận đã nhận tiền (đối chiếu ảnh chuyển khoản / sao kê / SePay) rồi học viên được tạo tự động.
   sale: ["tong-quan", "tin-nhan", "tuyen-sinh", "xac-nhan-tien"],
@@ -82,7 +82,7 @@ export const seesOnlyOwnTeaching = (roles: Role[]) => !hasRole(roles, "chu", "qu
 export type Zone = "quan-ly" | "coach";
 
 export const ZONES: { value: Zone; label: string; href: string; roles: Role[] }[] = [
-  { value: "quan-ly", label: "Quản lý", href: "/quan-ly", roles: ["chu", "quan-ly", "co-dong", "sale"] },
+  { value: "quan-ly", label: "Quản lý", href: "/quan-ly", roles: ["chu", "quan-ly", "sale"] },
   { value: "coach", label: "Coach", href: "/coach", roles: ["coach", "tro-giang"] },
 ];
 

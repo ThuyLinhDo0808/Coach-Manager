@@ -143,12 +143,14 @@ export function LeadDetail({
             </div>
             <Submit className="btn sm navy w-fit">Lưu thông tin</Submit>
           </ActionForm>
+          {lead.status !== "da-chot" && (
           <form action={deleteLead} className="mt-3">
             <input type="hidden" name="id" value={lead.id} />
             <ConfirmSubmit message={`Xoá nhu cầu của ${lead.full_name}? Nhật ký và offer của nhu cầu này cũng bị xoá, không khôi phục được.`}>
               <Icon name="x" size={14} /> Xoá nhu cầu
             </ConfirmSubmit>
           </form>
+          )}
         </details>
       </div>
 
@@ -185,18 +187,28 @@ export function LeadDetail({
 
       <div>
         <h2 className="h2" style={{ fontSize: 15 }}>Chuyển trạng thái</h2>
-        <div className="flex flex-wrap gap-1.5">
-          {LEAD_STATUSES.filter((s) => s.value !== "khong-thanh" && (s.value !== "da-chot" || lead.status === "da-chot")).map((s) => (
-            <form key={s.value} action={changeStatus}>
-              <input type="hidden" name="id" value={lead.id} />
-              <input type="hidden" name="status" value={s.value} />
-              <button className={`chip ${lead.status === s.value ? "on" : ""}`} disabled={lead.status === s.value} style={{ height: 34 }}>
-                {s.label}
-              </button>
-            </form>
-          ))}
-        </div>
-        <LostReasonForm leadId={lead.id} active={lead.status === "khong-thanh"} action={changeStatus} />
+        {lead.status === "da-chot" ? (
+          // Đã chốt thì khoá (chủ sản phẩm 05/12/2026): học viên, đăng ký học đã tạo; database cũng chặn đổi trạng thái.
+          <p className="text-[13.5px] text-muted">
+            <span className="pill good mr-2">Đã chốt</span>
+            Không đổi trạng thái được nữa. Muốn huỷ: Quản lý đào tạo cho học viên nghỉ / hoàn phí ở trang học viên.
+          </p>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-1.5">
+              {LEAD_STATUSES.filter((s) => s.value !== "khong-thanh" && (s.value !== "da-chot" || lead.status === "da-chot")).map((s) => (
+                <form key={s.value} action={changeStatus}>
+                  <input type="hidden" name="id" value={lead.id} />
+                  <input type="hidden" name="status" value={s.value} />
+                  <button className={`chip ${lead.status === s.value ? "on" : ""}`} disabled={lead.status === s.value} style={{ height: 34 }}>
+                    {s.label}
+                  </button>
+                </form>
+              ))}
+            </div>
+            <LostReasonForm leadId={lead.id} active={lead.status === "khong-thanh"} action={changeStatus} />
+          </>
+        )}
 
         <h2 className="h2 mt-5" style={{ fontSize: 15 }}>Người phụ trách</h2>
         <form action={assignLead} className="flex gap-2">

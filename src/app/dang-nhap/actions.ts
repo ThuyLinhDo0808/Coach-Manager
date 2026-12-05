@@ -18,7 +18,7 @@ export async function finishLogin(token: string, next: string | null): Promise<s
   const acc = await currentAccount();
   const back = safeNext(next);
   const home = homeOf(acc);
-  redirect(back && acc?.student ? back : home ?? "/dang-nhap?loi=chua-co-quyen");
+  redirect(back && acc?.student ? back : home ?? (acc?.onlyShareholder ? "/dang-nhap?loi=co-dong" : "/dang-nhap?loi=chua-co-quyen"));
 }
 
 export async function signOut() {
