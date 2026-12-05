@@ -14,7 +14,8 @@ export type FavRank = { id: string; name: string; avg: number; n: number };
  * Xếp hạng một tháng (Tổng quan › Nổi bật tháng này, Thống kê › Bảng xếp hạng):
  * - HLV dạy nhiều nhất: số khoá (lớp) có buổi HLV đó đứng lớp trong tháng, rồi số buổi;
  * - Khoá dạy nhiều nhất: số lớp của từng khoá học có buổi trong tháng;
- * - HLV được yêu thích nhất: sao trung bình học viên chấm trong tháng (coach_ratings).
+ * - HLV được yêu thích nhất: sao "Coach" trung bình trong các đánh giá khoá học viên gửi trong tháng (student_reviews;
+ *   thiếu người dạy thì lấy coach chính của lớp). Chủ sản phẩm 05/12/2026: chỉ còn một cách chấm sao coach.
  * Không tính buổi huỷ và buổi học thử.
  */
 export async function monthRankings(session: Session, month: string): Promise<{ coaches: CoachRank[]; courses: CourseRank[]; favorites: FavRank[] }> {
@@ -27,12 +28,13 @@ export async function monthRankings(session: Session, month: string): Promise<{ 
     getCourseOptions(session.coach.id),
   ]);
   const { data, error } = await (await serverClient())
-    .from("coach_ratings")
-    .select("staff_user_id, stars")
+    .from("student_reviews")
+    .select("staff_user_id, class_id, coach_stars")
     .eq("coach_id", session.coach.id)
+    .not("coach_stars", "is", null)
     .gte("created_at", vnIso(from, "00:00"))
     .lt("created_at", vnIso(to, "00:00"));
-  const ratings = (error ? [] : data) as { staff_user_id: string | null; stars: number }[];
+  const ratings = (error ? [] : data) as { staff_user_id: string | null; class_id: string | null; coach_stars: number }[];
 
   const people = peopleOf(members);
   const classOf = (id: string | null) => classes.find((c) => c.id === id);
@@ -63,9 +65,10 @@ export async function monthRankings(session: Session, month: string): Promise<{ 
 
   const stars = new Map<string, { sum: number; n: number }>();
   for (const r of ratings) {
-    if (!r.staff_user_id) continue;
-    const x = stars.get(r.staff_user_id) ?? { sum: 0, n: 0 };
-    stars.set(r.staff_user_id, { sum: x.sum + r.stars, n: x.n + 1 });
+    const who = r.staff_user_id ?? classOf(r.class_id)?.main_coach_id ?? null;
+    if (!who) continue;
+    const x = stars.get(who) ?? { sum: 0, n: 0 };
+    stars.set(who, { sum: x.sum + r.coach_stars, n: x.n + 1 });
   }
   const favorites = [...stars.entries()]
     .map(([id, x]) => ({ id, name: people.find((p) => p.id === id)?.name ?? "Coach", avg: x.sum / x.n, n: x.n }))

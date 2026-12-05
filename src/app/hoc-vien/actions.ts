@@ -173,15 +173,6 @@ export async function askCenter(_p: State, f: FormData): Promise<State> {
   return { ok: true, message: "Đã gửi. Trung tâm sẽ trả lời ở mục Tin nhắn." };
 }
 
-/** Học viên chấm 1–5 sao cho buổi đã học (có mặt); chấm lại thì ghi đè. */
-export async function rateSession(f: FormData) {
-  await requireStudent();
-  const db = await serverClient();
-  const { error } = await db.rpc("rate_session", { p_session: String(f.get("session_id") ?? ""), p_stars: Number(f.get("stars")), p_comment: null });
-  if (error) console.error("rate_session", error.message);
-  revalidatePath("/hoc-vien", "layout");
-}
-
 /** Học viên đánh giá một khoá / gói đã học: sân, coach, khoá học (1–5 sao) + nhận xét + góp ý (migration 20261224000000). */
 export async function submitReview(_p: State, f: FormData): Promise<State> {
   await requireStudent();

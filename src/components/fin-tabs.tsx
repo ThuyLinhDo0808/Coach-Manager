@@ -7,7 +7,8 @@ const GROUPS: Record<"thu" | "chia" | "bao", { path: string; label: string; perm
     { path: "/thu-chi", label: "Sổ thu chi", perm: "tai-chinh" },
     { path: "/thu-chi?tab=cho", label: "Chờ xác nhận", perm: "tai-chinh" },
     { path: "/thu-chi/cong-no", label: "Công nợ học viên", perm: "tai-chinh" },
-    { path: "/cai-dat/nhan-tien", label: "Thanh toán", perm: "cai-dat" },
+    // 05/12/2026: giao dịch ngân hàng chuyển từ Cài đặt › Thanh toán về Thu chi; RLS chỉ cho Quản lý đào tạo xem.
+    { path: "/thu-chi?tab=ngan-hang", label: "Giao dịch ngân hàng", perm: "cai-dat" },
   ],
   chia: [
     { path: "/tai-chinh/chia-tien", label: "Chia tiền tháng", perm: "tai-chinh" },

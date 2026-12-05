@@ -24,8 +24,9 @@ const STATS = [
   ["stat_years", "Năm kinh nghiệm"],
 ] as const;
 
-function initial(t: TeamProfile | null, name: string) {
+function initial(t: TeamProfile | null, name: string, birthDate: string | null) {
   return {
+    birth_date: birthDate ?? "",
     display_name: t?.display_name ?? name,
     title: t?.title ?? "Coach",
     tagline: t?.tagline ?? "",
@@ -53,11 +54,11 @@ type V = ReturnType<typeof initial>;
  * Coach tự tạo / sửa hồ sơ công khai của mình (chủ sản phẩm 05/12/2026; Quản lý đào tạo chỉ xem).
  * Coach trưởng, thứ tự hiện, đường dẫn do trung tâm giữ — database không cho coach đổi.
  */
-export function MyProfileForm({ profile, name }: { profile: TeamProfile | null; name: string }) {
-  const [v, setV] = useState(() => initial(profile, name));
+export function MyProfileForm({ profile, name, birthDate }: { profile: TeamProfile | null; name: string; birthDate: string | null }) {
+  const [v, setV] = useState(() => initial(profile, name, birthDate));
   const save = useSave(saveMyProfile, v);
   const set = <K extends keyof V>(k: K, val: V[K]) => setV((p) => ({ ...p, [k]: val }));
-  const txt = (k: "display_name" | "title" | "tagline" | "area" | "birth_year" | "dupr" | (typeof STATS)[number][0]) => ({
+  const txt = (k: "display_name" | "title" | "tagline" | "area" | "dupr" | (typeof STATS)[number][0]) => ({
     value: v[k],
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(k, e.target.value),
   });
@@ -83,8 +84,14 @@ export function MyProfileForm({ profile, name }: { profile: TeamProfile | null; 
             <Field label="Câu giới thiệu ngắn" className="md:col-span-2" error={save.err("tagline")}>
               <input className="input" maxLength={160} placeholder="Ví dụ: Chuyên lớp nền tảng cho người mới" {...txt("tagline")} />
             </Field>
-            <Field label="Năm sinh" hint={age ? `${age} tuổi` : undefined} error={save.err("birth_year")}>
-              <input className="input num" inputMode="numeric" maxLength={4} {...txt("birth_year")} />
+            {/* Ngày sinh hỏi một lần ở đây (05/12/2026): lưu vào thẻ Sinh nhật (coach_members.birth_date), năm sinh để tính tuổi trên hồ sơ. */}
+            <Field label="Ngày sinh" hint={age ? `${age} tuổi` : v.birth_year && !v.birth_date ? `Đang có năm sinh ${v.birth_year}` : undefined} error={save.err("birth_date") ?? save.err("birth_year")}>
+              <input
+                type="date"
+                className="input num"
+                value={v.birth_date}
+                onChange={(e) => setV((p) => ({ ...p, birth_date: e.target.value, birth_year: e.target.value ? e.target.value.slice(0, 4) : p.birth_year }))}
+              />
             </Field>
             <div className="field">
               <span className="label">Giới tính</span>

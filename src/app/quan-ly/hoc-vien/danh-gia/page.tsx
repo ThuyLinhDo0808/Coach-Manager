@@ -50,9 +50,8 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
   const session = await requireOwner();
   const db = await serverClient();
   const t = await teachingFor(session);
-  const [srRes, crRes, students, classes, courses, venues, members, publicReviews, courseOptions] = await Promise.all([
+  const [srRes, students, classes, courses, venues, members, publicReviews, courseOptions] = await Promise.all([
     db.from("student_reviews").select("*").eq("coach_id", session.coach.id).order("updated_at", { ascending: false }),
-    db.from("coach_ratings").select("staff_user_id, stars").eq("coach_id", session.coach.id),
     t.students(),
     t.classes(),
     t.courses(),
@@ -61,9 +60,8 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
     getAdminReviews(session.coach.id),
     getCourseOptions(session.coach.id),
   ]);
-  // Chưa chạy migration 20261224000000 / 20261214000000 thì coi như chưa có đánh giá.
+  // Chưa chạy migration 20261224000000 thì coi như chưa có đánh giá.
   const reviews = (srRes.error ? [] : srRes.data) as StudentReview[];
-  const sessionStars = (crRes.error ? [] : crRes.data) as { staff_user_id: string | null; stars: number }[];
   const people = peopleOf(members);
   const nameOf = (id: string | null) => people.find((p) => p.id === id)?.name ?? "—";
   const studentName = (id: string) => students.find((s) => s.id === id)?.full_name ?? "Học viên";
@@ -87,16 +85,14 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
     return [...m.entries()].map(([k, xs]) => ({ k, xs }));
   };
   const sortBy = <T extends { main: { avg: number; n: number } | null }>(list: T[]) => list.sort((a, b) => (b.main?.avg ?? -1) - (a.main?.avg ?? -1) || (b.main?.n ?? 0) - (a.main?.n ?? 0));
-  const coachKeys = uniq([...ctx.map((c) => c.coach), ...sessionStars.map((x) => x.staff_user_id)]);
+  const coachKeys = uniq(ctx.map((c) => c.coach));
   const byCoach = sortBy(
     coachKeys.map((k) => {
       const xs = ctx.filter((c) => c.coach === k);
-      const after = sessionStars.filter((x) => x.staff_user_id === k);
       return {
         k,
         name: nameOf(k),
         main: stat(xs.map((c) => c.r.coach_stars)),
-        after: after.length ? { avg: after.reduce((a, b) => a + b.stars, 0) / after.length, n: after.length } : null,
         sub: uniq(xs.map((c) => c.course)).map(courseTitle).join(", "),
       };
     }),
@@ -144,14 +140,14 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
 
       {view === "tong-hop" && (
         <>
-          {reviews.length === 0 && sessionStars.length === 0 && (
+          {reviews.length === 0 && (
             <div className="card text-muted">Chưa có học viên nào đánh giá. Học viên đánh giá ở khu học viên (Khoá học › Khoá của tôi) sau khi học ít nhất một buổi.</div>
           )}
-          {(reviews.length > 0 || sessionStars.length > 0) && (
+          {reviews.length > 0 && (
             <div className="grid items-start gap-4 lg:grid-cols-3">
               {(
                 [
-                  ["Theo coach", "Điểm coach (học viên chấm cuối khoá) · sau buổi", byCoach, "Chưa có lượt chấm coach."],
+                  ["Theo coach", "Điểm coach (học viên chấm khi đánh giá khoá) · khoá dạy", byCoach, "Chưa có lượt chấm coach."],
                   ["Theo khoá học", "Điểm khoá học · coach dạy", byCourse, "Chưa có lượt chấm khoá học."],
                   ["Theo sân", "Điểm chất lượng sân · số lớp", byVenue, "Chưa có lượt chấm sân."],
                 ] as const
@@ -171,7 +167,6 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
                       </div>
                       <div className="flex flex-wrap justify-between gap-x-3 text-[13px] text-faint">
                         <span className="min-w-0 truncate">{g.sub || "—"}</span>
-                        {"after" in g && g.after && <span className="flex-none">sau buổi {fmt(g.after.avg)} ★ ({g.after.n})</span>}
                       </div>
                     </div>
                   ))}
