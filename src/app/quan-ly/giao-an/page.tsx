@@ -42,7 +42,7 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
     <>
       <PageHead icon="file" color="indigo" title="Giáo án" sub={tab === "coach" ? "Giáo án coach tự xây — bạn xem để nắm nội dung và chọn cho khoá trong popup “Thông tin khoá học” ở trang khoá học" : "Giáo án 10 / 20 / 30 buổi cho từng khoá — 120 phút là gốc, 60 / 90 phút nội dung ít hơn"}>
         <Link href={`${Z}/cai-dat/mau-khoa`} className="btn">
-          <Icon name="book" /> Khoá học
+          <Icon name="book" /> Chương trình học
         </Link>
       </PageHead>
       <nav className="seg mb-4" aria-label="Loại giáo án">
@@ -62,16 +62,16 @@ export default async function GiaoAnPage({ searchParams }: { searchParams: Promi
       {error && <div className="err mb-4">Database chưa có bảng giáo án — cần chạy migration 20261223000000_course_plans.sql.</div>}
       {courses.length === 0 ? (
         <div className="card text-muted">
-          Chưa có khoá học nào. Tạo khoá học ở{" "}
+          Chưa có chương trình học nào. Tạo ở{" "}
           <Link href={`${Z}/cai-dat/mau-khoa`} className="font-semibold text-ink underline">
-            Đào tạo › Khoá học
+            Đào tạo › Chương trình học
           </Link>
           .
         </div>
       ) : (
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
           <div className="card">
-            <h2 className="h2">Khoá học</h2>
+            <h2 className="h2">Chương trình học</h2>
             {courses.map((c) => {
               const ps = all.filter((p) => p.course_id === c.id && p.minutes === 120 && p.audience === "moi").map((p) => p.sessions).sort((a, b) => a - b);
               const any = all.some((p) => p.course_id === c.id);

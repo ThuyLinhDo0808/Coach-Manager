@@ -18,7 +18,6 @@ export const roleLabel = (r: Role) => ROLES.find((x) => x.value === (r === "quan
 
 export type Perm =
   | "tong-quan"
-  | "can-xu-ly"
   | "tin-nhan"
   | "lich-cua-toi"
   | "lich-trung-tam"
@@ -42,13 +41,12 @@ export type Perm =
   | "doi-ngu"
   | "phan-cong"
   | "bang-cong"
-  | "cai-dat"
-  | "ti-le";
+  | "cai-dat";
 
 export const ALL_PERMS: Perm[] = [
-  "tong-quan", "can-xu-ly", "tin-nhan", "lich-cua-toi", "lich-trung-tam", "diem-danh", "hoc-vien", "hoc-vien-sua", "danh-gia",
+  "tong-quan", "tin-nhan", "lich-cua-toi", "lich-trung-tam", "diem-danh", "hoc-vien", "hoc-vien-sua", "danh-gia",
   "lop", "lop-sua", "goi-buoi", "giao-an", "giao-an-rieng", "tuyen-sinh", "xac-nhan-xep-lop", "xac-nhan-tien", "tai-chinh", "tro-giang-bang", "quy-xem",
-  "bao-cao", "thong-ke", "doi-ngu", "phan-cong", "bang-cong", "cai-dat", "ti-le",
+  "bao-cao", "thong-ke", "doi-ngu", "phan-cong", "bang-cong", "cai-dat",
 ];
 
 const BY_ROLE: Record<Role, Perm[]> = {

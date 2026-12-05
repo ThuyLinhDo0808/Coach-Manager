@@ -18,7 +18,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN", { day: "2
 
 /**
  * Tuyển sinh › Lịch tuyển sinh (04/12/2026, chủ sản phẩm): soạn thông báo tuyển sinh từng đợt dạng nháp
- * (bảng lịch: ngày, thứ, giờ, khoá học, size lớp, sân, coach; học phí / hotline; ảnh), bấm "Đăng lên trang chính"
+ * (bảng lịch: ngày, thứ, giờ, khoá học, size lớp, sân, coach; học phí / hotline; ảnh), bấm "Đăng lên trang Academy"
  * thì hiện ở mục Tuyển sinh của academy.nexuszone.vn. Chỉ Quản lý đào tạo sửa.
  * Mỗi bài có công tắc "Đang tuyển sinh" riêng (05/12/2026); trang Academy tự ẩn bài của tháng đã qua.
  */
@@ -72,7 +72,7 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
       {!ready && <div className="card mb-3 text-muted">Chưa đọc được lịch tuyển sinh — cần chạy migration <code>20270101000000_admission_plans.sql</code> trên Supabase.</div>}
       {ready && plans.length === 0 && (
         <div className="card text-muted">
-          Chưa có lịch tuyển sinh nào. Bấm “Tạo lịch tuyển sinh”, điền các khoá dự kiến mở trong tháng (ngày, giờ, size lớp, sân, coach), lưu nháp rồi đăng lên trang chính.
+          Chưa có lịch tuyển sinh nào. Bấm “Tạo lịch tuyển sinh”, điền các khoá dự kiến mở trong tháng (ngày, giờ, size lớp, sân, coach), lưu nháp rồi đăng lên trang Academy.
         </div>
       )}
       {plans.length > 0 && (

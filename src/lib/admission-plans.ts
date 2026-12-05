@@ -3,7 +3,7 @@ import { SPORT_KEYS } from "@/lib/sports";
 
 /**
  * Lịch tuyển sinh (04/12/2026, chủ sản phẩm) — bảng `admission_plans` (20270101000000_admission_plans.sql).
- * Quản lý đào tạo soạn nháp ở Tuyển sinh › Lịch tuyển sinh, bấm "Đăng lên trang chính" thì hiện ở mục
+ * Quản lý đào tạo soạn nháp ở Tuyển sinh › Lịch tuyển sinh, bấm "Đăng lên trang Academy" thì hiện ở mục
  * Tuyển sinh của academy.nexuszone.vn (máy chủ NexusZone đọc, `backend/src/services/coachManager.js`).
  * Đổi cột / dạng dòng lịch thì sửa cả bên đó.
  */
@@ -62,7 +62,7 @@ export const planRowSchema = z
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Chọn ngày"),
     start: hm,
     end: hm,
-    course: text(120).pipe(z.string().min(1, "Chọn khoá học")),
+    course: text(120).pipe(z.string().min(1, "Chọn chương trình học")),
     size: text(20),
     venue: text(160),
     coach: text(120),

@@ -42,7 +42,7 @@ function Block({
 }
 
 /**
- * Đào tạo › Khoá học (03/12/2026): thông tin một khoá để hiển thị trên trang chủ Academy — giới thiệu, thời lượng mỗi buổi
+ * Đào tạo › Chương trình học (03/12/2026; tên cũ "Khoá học"): thông tin một khoá để hiển thị trên trang chủ Academy — giới thiệu, thời lượng mỗi buổi
  * theo size lớp, nội dung / kỹ thuật được học. Form gửi kèm các trường không hiện (giáo án, giá, cam kết…) để không mất dữ liệu.
  */
 export function CourseForm({
@@ -110,7 +110,7 @@ export function CourseForm({
               Thông tin khoá học
             </span>
             <h2 className="truncate text-[22px] leading-tight font-semibold">
-              {v.title || "Khoá học mới"}
+              {v.title || "Chương trình học mới"}
             </h2>
           </div>
           <label className="flex flex-none items-center gap-2.5 rounded-full bg-[var(--color-soft)] py-1.5 pr-3.5 pl-2 text-[13px] font-medium">
@@ -180,7 +180,7 @@ export function CourseForm({
                 className="input"
                 maxLength={300}
                 rows={3}
-                placeholder="Khoá học dạy gì, học thế nào — 2–3 câu"
+                placeholder="Chương trình dạy gì, học thế nào — 2–3 câu"
                 value={v.summary}
                 onChange={(e) => set("summary", e.target.value)}
               />
@@ -384,10 +384,10 @@ export function CourseForm({
             khoá.
           </span>
           <ConfirmButton
-            message={`Xoá khoá học "${course.title}"? Việc này không hoàn tác được.`}
+            message={`Xoá chương trình học "${course.title}"? Việc này không hoàn tác được.`}
             className="btn sm ghost text-bad"
           >
-            Xoá khoá học
+            Xoá chương trình học
           </ConfirmButton>
         </form>
       )}

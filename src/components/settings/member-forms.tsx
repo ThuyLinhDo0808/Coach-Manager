@@ -9,7 +9,6 @@ import type { LeadAssignSettings, PermissionsSettings } from "@/lib/settings";
 
 const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Tổng quan hôm nay", perms: ["tong-quan"] },
-  { label: "Cần xử lý (đăng ký chờ duyệt, buổi chưa điểm danh…)", perms: ["can-xu-ly"] },
   { label: "Tin nhắn (học viên nhắn riêng mình, nhắn trong đội ngũ)", perms: ["tin-nhan"] },
   { label: "Lịch của tôi, điểm danh buổi mình dạy", perms: ["lich-cua-toi"] },
   { label: "Lịch trung tâm", perms: ["lich-trung-tam"] },
@@ -20,9 +19,9 @@ const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Đổi coach dạy chính, dạy thay ở trang khoá học", perms: ["phan-cong"] },
   { label: "Sổ thu chi, công nợ, chia tiền, chi trả", perms: ["tai-chinh"] },
   { label: "Các quỹ, báo cáo lãi / lỗ (xem)", perms: ["quy-xem", "bao-cao"] },
-  { label: "Khoá học, giáo án, thư viện, đánh giá, thống kê, đội ngũ", perms: ["goi-buoi", "giao-an", "thong-ke", "doi-ngu"] },
+  { label: "Chương trình học, giáo án, thư viện, đánh giá, thống kê, đội ngũ", perms: ["goi-buoi", "giao-an", "thong-ke", "doi-ngu"] },
   { label: "Giáo án riêng (coach tự xây cho học viên của mình)", perms: ["giao-an-rieng"] },
-  { label: "Cài đặt, chốt tháng", perms: ["cai-dat", "ti-le"] },
+  { label: "Cài đặt, chốt tháng", perms: ["cai-dat"] },
 ];
 
 export function PermissionsForm({ permissions, leadAssign }: { permissions: PermissionsSettings; leadAssign: LeadAssignSettings }) {

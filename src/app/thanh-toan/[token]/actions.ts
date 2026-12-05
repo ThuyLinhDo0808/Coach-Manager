@@ -38,7 +38,7 @@ export async function reportPaid(_p: PayState, f: FormData): Promise<PayState> {
     console.error("report_offer_paid", error);
     return { message: "Chưa gửi được, bạn thử lại sau ít phút." };
   }
-  if (!data) return { message: "Ưu đãi này đã hết hạn, đã huỷ hoặc coach đã xác nhận xong. Bạn tải lại trang để xem trạng thái mới nhất, hoặc nhắn coach." };
+  if (!data) return { message: "Ưu đãi này đã hết hạn, đã huỷ hoặc trung tâm đã xác nhận xong. Bạn tải lại trang để xem trạng thái mới nhất, hoặc liên hệ trung tâm." };
   revalidatePath(`/thanh-toan/${token}`);
-  return { ok: true, message: "Đã gửi. Coach sẽ kiểm tra và xác nhận sớm." };
+  return { ok: true, message: "Đã gửi. Trung tâm sẽ kiểm tra và xác nhận sớm." };
 }

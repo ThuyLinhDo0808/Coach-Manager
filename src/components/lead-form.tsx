@@ -60,8 +60,6 @@ export function LeadForm({ courses, preselectedCourseId, initialNote, submit, st
     played_sports: null as boolean | null,
     sports: [] as string[],
     pickleball_duration: "",
-    dupr: "",
-    dupr_id: "",
     self_level: "",
     availability: {} as Record<string, string[]>,
     interestIds: preselectedCourseId ? [preselectedCourseId] : ([] as string[]),

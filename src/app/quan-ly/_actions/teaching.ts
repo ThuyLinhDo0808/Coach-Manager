@@ -55,7 +55,7 @@ export async function createClass(_p: FormState, f: FormData): Promise<FormState
   const codeNo = int(f, "code_no");
   const coded = (PROGRAMS as readonly string[]).includes(program) && FORMATS.some((x) => x.value === format) && codeNo != null && codeNo >= 1 && codeNo <= 999;
   const title = coded ? classCode(program, format, codeNo) : str(f, "title", 120);
-  if (title.length < 2) return { message: "Chọn khoá học, hình thức học và số thứ tự để tạo mã lớp." };
+  if (title.length < 2) return { message: "Chọn chương trình học, hình thức học và số thứ tự để tạo mã lớp." };
   const kind = str(f, "kind");
 
   // Các buổi: danh sách cụ thể (ngày + giờ từng buổi, chọn trên lịch; "free" = buổi tặng) — hoặc cách cũ: thứ + giờ + số buổi.

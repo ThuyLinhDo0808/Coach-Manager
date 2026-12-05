@@ -24,10 +24,10 @@ export default async function BaoCaoPage({ searchParams }: { searchParams: Promi
     { label: "Doanh thu đã dạy", value: total.revenue, strong: true, hint: "học phí của các buổi đã dạy" },
     { label: "Coach đứng lớp", value: total.coach, minus: true },
     { label: "Sale (người chốt)", value: total.sale, minus: true },
-    { label: "Phần trung tâm giữ", value: total.kept, strong: true, hint: "trích quỹ + cổ đông" },
+    { label: "Phần trung tâm giữ", value: total.kept, strong: true, hint: "quỹ và phần trung tâm giữ lại" },
     { label: "Chi từ các quỹ", value: total.fundsOut, minus: true, hint: total.adSpend ? `gồm quảng cáo ${dong(total.adSpend)}` : undefined },
     { label: "Trợ giảng: học viên trả − phải trả", value: total.assistantPaidByStudents - total.assistantDue, hint: "trợ giảng tính riêng, ngoài 6 phần" },
-    { label: "Lãi / lỗ trung tâm", value: total.profit, strong: true, hint: "cổ đông nhận + quỹ tăng thêm" },
+    { label: "Lãi / lỗ trung tâm", value: total.profit, strong: true, hint: "phần trung tâm giữ + quỹ tăng thêm" },
   ];
 
   return (
@@ -40,7 +40,7 @@ export default async function BaoCaoPage({ searchParams }: { searchParams: Promi
       <div className="kpis">
         <div className="card kpi"><div className="l">Doanh thu đã dạy</div><div className="v">{trieu(total.revenue)}</div><div className="s">{n} tháng</div></div>
         <div className="card kpi"><div className="l">Lãi / lỗ trung tâm</div><div className={`v ${sign(total.profit)}`}>{trieu(total.profit)}</div><div className="s">{total.revenue ? `${Math.round((total.profit / total.revenue) * 100)}% doanh thu` : "—"}</div></div>
-        <div className="card kpi"><div className="l">Phần trung tâm giữ</div><div className="v">{trieu(total.kept)}</div><div className="s">trích quỹ + phần cổ đông (chỉ Admin xem chi tiết)</div></div>
+        <div className="card kpi"><div className="l">Phần trung tâm giữ</div><div className="v">{trieu(total.kept)}</div><div className="s">quỹ và phần trung tâm giữ lại (chi tiết do Admin NexusZone xem)</div></div>
         <div className="card kpi"><div className="l">Quỹ tăng thêm</div><div className={`v ${sign(total.fundsIn - total.fundsOut)}`}>{trieu(total.fundsIn - total.fundsOut)}</div><div className="s">vào {trieu(total.fundsIn)} · chi {trieu(total.fundsOut)}</div></div>
       </div>
 

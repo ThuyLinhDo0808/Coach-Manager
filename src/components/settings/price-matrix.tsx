@@ -14,7 +14,7 @@ export function PriceMatrix({ prices }: { prices: TeachPrice[] }) {
     <section className="card">
       <h2 className="h2">
         <span>
-          Bảng học phí theo khoá học
+          Bảng học phí theo chương trình học
           <span className="sub mt-0.5 block font-normal">
             Học phí 1 giờ cho 1 học viên theo size lớp (theo mức đã lưu).
           </span>
@@ -24,7 +24,7 @@ export function PriceMatrix({ prices }: { prices: TeachPrice[] }) {
         <table className="tbl">
           <thead>
             <tr>
-              <th>Khoá học</th>
+              <th>Chương trình học</th>
               {FORMATS.map((f) => (
                 <th key={f.value} className="text-right">
                   Lớp {f.label}

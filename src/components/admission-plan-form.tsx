@@ -142,7 +142,7 @@ export function AdmissionPlanForm({
           <span>Thứ</span>
           <span>Bắt đầu</span>
           <span>Kết thúc</span>
-          <span>Khoá học</span>
+          <span>Chương trình học</span>
           <span>Size lớp</span>
           <span>Sân học dự kiến</span>
           <span>Coach phụ trách</span>
@@ -162,7 +162,7 @@ export function AdmissionPlanForm({
               <input type="time" aria-label={`Giờ bắt đầu dòng ${i + 1}`} className={`input ${bad("start")}`} value={r.start} onChange={(x) => setRow(i, { start: x.target.value })} />
               <input type="time" aria-label={`Giờ kết thúc dòng ${i + 1}`} className={`input ${bad("end")}`} value={r.end} onChange={(x) => setRow(i, { end: x.target.value })} title={e("end")} />
               <select aria-label={`Khoá học dòng ${i + 1}`} className={`input col-span-2 md:col-span-1 ${bad("course")}`} value={r.course} onChange={(x) => setRow(i, { course: x.target.value })} title={e("course")}>
-                <option value="">Chọn khoá học…</option>
+                <option value="">Chọn chương trình học…</option>
                 {withValue(courses, r.course).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
@@ -196,7 +196,7 @@ export function AdmissionPlanForm({
       {plan && (
         <form action={deletePlan} className="flex justify-end">
           <input type="hidden" name="id" value={plan.id} />
-          <ConfirmButton message="Xoá lịch tuyển sinh này? Nếu đang đăng, trang chính cũng gỡ xuống.">Xoá lịch tuyển sinh</ConfirmButton>
+          <ConfirmButton message="Xoá lịch tuyển sinh này? Nếu đang đăng, trang Academy cũng gỡ xuống.">Xoá lịch tuyển sinh</ConfirmButton>
         </form>
       )}
     </div>

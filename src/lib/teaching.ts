@@ -40,7 +40,7 @@ export const CLASS_KINDS = [
 /** Loại lịch khi tạo mới (02/12/2026: bỏ "Kèm 1-1" — học 1 kèm 1 chọn ở Hình thức học). */
 export const NEW_CLASS_KINDS = CLASS_KINDS.filter((k) => k.value !== "kem-1-1");
 
-/** Khoá học (chương trình) của trung tâm — dùng để ghép mã lớp; cài đặt ở Đào tạo › Khoá học (02/12/2026). */
+/** Khoá học (chương trình) của trung tâm — dùng để ghép mã lớp; cài đặt ở Đào tạo › Chương trình học (02/12/2026). */
 export const PROGRAMS = ["Cơ bản", "Sửa lỗi", "Nâng cao", "Lớp học ghép", "Lớp luyện cú quả", "Lớp luyện đánh giải", "Lớp Kids"] as const;
 /** Khoá học đã gồm tiền sân trong học phí (trung tâm trả sân). */
 export const GHEP_PROGRAM = "Lớp học ghép";
