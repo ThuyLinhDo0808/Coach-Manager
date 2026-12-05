@@ -43,7 +43,7 @@ describe("menu", () => {
     expect(activeChild("/coach/hoc-vien/123e4567-e89b-12d3-a456-426614174000", COACH_MENU)?.child.label).toBe("Học viên lớp tôi");
     const perms = permsFor(["tro-giang"]);
     const keys = menuFor((p) => perms.includes(p), COACH_MENU).map((g) => g.key);
-    expect(keys).toEqual(["tong-quan", "tin-nhan", "lich", "ho-so"]);
+    expect(keys).toEqual(["tong-quan", "tin-nhan", "lich"]);
   });
   it("chia khu theo vai trò: trợ giảng vào Coach, sale vào Quản lý, quản lý kiêm coach vào cả hai", () => {
     expect(zonesFor(["tro-giang"]).map((z) => z.value)).toEqual(["coach"]);
