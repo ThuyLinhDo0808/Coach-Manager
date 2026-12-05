@@ -2,29 +2,29 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
-import { getFreeSlots, getTeamMember, getVenues } from "@/lib/data";
+import { getTeamMember } from "@/lib/data";
+import { firstWindows } from "@/lib/free-times";
+import { getFreeTimes } from "@/lib/free-times-data";
 import { dayLabel } from "@/lib/time";
 import { startChat } from "../../../actions";
 import { BookingForm } from "../../../_ui/booking";
 import { portalContext } from "../../../_ui/context";
-import { hhmm, MONTHS, nextFreeDays, slotsOf, WEEKDAYS } from "../../../_ui/helpers";
-import { vnDate } from "@/lib/time";
+import { MONTHS } from "../../../_ui/helpers";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const t = await getTeamMember((await params).slug);
   return { title: t?.display_name ?? "Giảng viên" };
 }
 
-/** Hồ sơ một coach trong khu học viên: giới thiệu, giờ rảnh, đặt lịch, nhắn tin. */
-export default async function TeacherProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ slot?: string; ngay?: string }> }) {
+/** Hồ sơ một coach trong khu học viên: giới thiệu, giờ trống (khung giờ dạy − lịch đã kín), đặt lịch, nhắn tin. */
+export default async function TeacherProfile({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ gio?: string }> }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const { center } = await portalContext();
   if (!center) return null;
-  const [t, slots, venues] = await Promise.all([getTeamMember(slug), getFreeSlots(), getVenues()]);
+  const t = await getTeamMember(slug);
   if (!t) notFound();
-  const mine = slotsOf(slots, t.user_id);
-  const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name;
-  const free = nextFreeDays(mine, vnDate(), 4);
+  const times = t.user_id ? await getFreeTimes(center.coach_id, t.user_id) : [];
+  const free = firstWindows(times, 4);
   const stats = [
     t.stat_years ? ["Năm kinh nghiệm", t.stat_years] : null,
     t.stat_students ? ["Học viên", t.stat_students] : null,
@@ -110,12 +110,12 @@ export default async function TeacherProfile({ params, searchParams }: { params:
 
         <aside className="gpanel" id="dat-lich">
           <div>
-            <h2 className="h2">Giờ rảnh gần nhất</h2>
-            {free.length === 0 && <p className="sub">Coach chưa mở giờ rảnh. Bạn nhắn tin để hẹn lịch nhé.</p>}
+            <h2 className="h2">Giờ trống gần nhất</h2>
+            {free.length === 0 && <p className="sub">Coach chưa có giờ trống trong 2 tuần tới. Bạn nhắn tin để hẹn lịch nhé.</p>}
             <div className="grid gap-2.5">
-              {free.map(({ date, slot }, i) => (
-                <Link key={`${date}-${slot.id}`} href={`/hoc-vien/giang-vien/${t.slug}?slot=${slot.id}&ngay=${date}#dat-lich`} className="flex items-center justify-between gap-3" scroll={false}>
-                  <span className={`dcard !min-w-[150px] ${(sp.ngay ? sp.ngay === date && sp.slot === slot.id : i === 0) ? "on" : ""}`}>
+              {free.map(({ date, from, to, starts_at }, i) => (
+                <Link key={starts_at} href={`/hoc-vien/giang-vien/${t.slug}?gio=${encodeURIComponent(starts_at)}#dat-lich`} className="flex items-center justify-between gap-3" scroll={false}>
+                  <span className={`dcard !min-w-[150px] ${(sp.gio ? sp.gio === starts_at : i === 0) ? "on" : ""}`}>
                     <b>{date.slice(8, 10)}</b>
                     <span>
                       <small>{MONTHS[Number(date.slice(5, 7))]}</small>
@@ -123,38 +123,16 @@ export default async function TeacherProfile({ params, searchParams }: { params:
                     </span>
                   </span>
                   <span className="num text-[14px]">
-                    {hhmm(slot.start_time)}–{hhmm(slot.end_time)}
+                    {from}–{to}
                   </span>
                 </Link>
               ))}
             </div>
           </div>
-          {mine.length > 0 && (
+          {t.user_id && times.length > 0 && (
             <div>
               <h2 className="h2">Đặt lịch</h2>
-              <BookingForm
-                coachId={center.coach_id}
-                staff={t.user_id}
-                slots={mine}
-                defaultSlot={sp.slot ?? free[0]?.slot.id}
-                defaultDate={sp.ngay ?? free[0]?.date}
-                needPhone={false}
-                venueName={venueName}
-              />
-            </div>
-          )}
-          {mine.length > 0 && (
-            <div>
-              <h2 className="h2">Lịch rảnh hằng tuần</h2>
-              {mine.map((s) => (
-                <div key={s.id} className="flex justify-between gap-2 py-1.5 text-[13.5px]">
-                  <span>{WEEKDAYS[s.weekday]}</span>
-                  <span className="num text-muted">
-                    {hhmm(s.start_time)}–{hhmm(s.end_time)}
-                    {venueName(s.venue_id) ? ` · ${venueName(s.venue_id)}` : ""}
-                  </span>
-                </div>
-              ))}
+              <BookingForm coachId={center.coach_id} staff={t.user_id} free={times} defaultStart={sp.gio} needPhone={false} />
             </div>
           )}
         </aside>

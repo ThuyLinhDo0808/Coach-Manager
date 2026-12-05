@@ -84,11 +84,13 @@ const chatError = (m: string) =>
       ? "Bạn gửi hơi nhanh, đợi một chút rồi gửi lại nhé."
       : m.includes("phone_required")
         ? "Bạn điền số điện thoại (10 số) để trung tâm gọi xác nhận nhé."
-        : m.includes("slot_not_found") || m.includes("class_not_found")
-          ? "Khung giờ / lớp này không còn nhận đặt nữa, bạn chọn cái khác nhé."
-          : m.includes("empty_message")
-            ? "Bạn chưa nhập nội dung."
-            : "Chưa gửi được, bạn thử lại sau nhé.";
+        : m.includes("slot_not_found") || m.includes("class_not_found") || m.includes("time_not_free")
+          ? "Giờ / lớp này không còn trống nữa, bạn chọn cái khác nhé."
+          : m.includes("bad_time")
+            ? "Giờ đặt chưa hợp lệ, bạn chọn lại nhé."
+            : m.includes("empty_message")
+              ? "Bạn chưa nhập nội dung."
+              : "Chưa gửi được, bạn thử lại sau nhé.";
 
 /** Mở cuộc trò chuyện với một coach (staff trống = trung tâm) rồi sang trang Tin nhắn. */
 export async function startChat(f: FormData) {
@@ -118,15 +120,28 @@ export async function bookLesson(_p: State, f: FormData): Promise<State> {
   await requireStudent();
   const db = await serverClient();
   const s = (k: string) => String(f.get(k) ?? "").trim() || null;
-  const { error } = await db.rpc("request_booking", {
-    p_coach: s("coach_id"),
-    p_staff: s("staff"),
-    p_slot: s("slot"),
-    p_class: s("class_id"),
-    p_date: s("date"),
-    p_note: s("note"),
-    p_phone: s("phone"),
-  });
+  const classId = s("class_id");
+  const start = Date.parse(s("start") ?? "");
+  const minutes = Number(s("minutes") ?? 60);
+  if (!classId && (Number.isNaN(start) || ![60, 90, 120].includes(minutes))) return { message: chatError("bad_time") };
+  const { error } = classId
+    ? await db.rpc("request_booking", {
+        p_coach: s("coach_id"),
+        p_staff: s("staff"),
+        p_slot: null,
+        p_class: classId,
+        p_date: s("date"),
+        p_note: s("note"),
+        p_phone: s("phone"),
+      })
+    : await db.rpc("request_booking_at", {
+        p_coach: s("coach_id"),
+        p_staff: s("staff"),
+        p_start: new Date(start).toISOString(),
+        p_end: new Date(start + minutes * 60_000).toISOString(),
+        p_note: s("note"),
+        p_phone: s("phone"),
+      });
   if (error) return { message: chatError(error.message) };
   revalidatePath("/hoc-vien", "layout");
   return { ok: true, message: "Đã gửi yêu cầu đặt lịch. Trung tâm sẽ gọi xác nhận và xếp lịch cho bạn; bạn theo dõi ở Tin nhắn." };

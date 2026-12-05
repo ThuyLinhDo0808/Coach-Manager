@@ -44,8 +44,8 @@ export const MENU: MenuGroup[] = [
   {
     key: "lich", label: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",
     children: [
-      // Lịch dạy gồm cả lịch rảnh 1-1, điểm danh, lịch của tôi và trang từng buổi (vẫn mở được từ đây).
-      { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|gio-ranh|diem-danh|${UUID})|/?$)`) },
+      // Lịch dạy gồm cả điểm danh, lịch của tôi và trang từng buổi (vẫn mở được từ đây).
+      { label: "Lịch dạy", href: `${Q}/lich-day`, perm: "lich-trung-tam", also: new RegExp(`^${Q}/lich-day(/(cua-toi|diem-danh|${UUID})|/?$)`) },
       { label: "Tạo khoá học", href: `${Q}/lich-day/tao`, perm: "lop-sua" },
       { label: "Danh sách khoá học", href: `${Q}/khoa-hoc`, perm: "lop", also: new RegExp(`^${Q}/khoa-hoc/${UUID}`) },
     ],
@@ -109,8 +109,8 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
-    key: "tin-nhan", label: "Hỗ trợ", icon: "chat", color: "pink", section: "trung-tam",
-    children: [{ label: "Hỗ trợ", href: `${Q}/tin-nhan`, perm: "tin-nhan" }],
+    key: "tin-nhan", label: "Tin nhắn", icon: "chat", color: "pink", section: "trung-tam",
+    children: [{ label: "Tin nhắn", href: `${Q}/tin-nhan`, perm: "tin-nhan" }],
   },
   {
     key: "doi-ngu", label: "Đội ngũ", icon: "team", color: "teal", section: "trung-tam",
@@ -145,8 +145,8 @@ export const COACH_MENU: MenuGroup[] = [
     children: [{ label: "Hôm nay", href: C, perm: "tong-quan" }],
   },
   {
-    key: "tin-nhan", label: "Hỗ trợ", icon: "chat", color: "pink", section: "hang-ngay",
-    children: [{ label: "Hỗ trợ", href: `${C}/tin-nhan`, perm: "tin-nhan" }],
+    key: "tin-nhan", label: "Tin nhắn", icon: "chat", color: "pink", section: "hang-ngay",
+    children: [{ label: "Tin nhắn", href: `${C}/tin-nhan`, perm: "tin-nhan" }],
   },
   {
     key: "lich", label: "Lịch dạy", short: "Lịch", icon: "cal", color: "cyan", section: "hang-ngay",

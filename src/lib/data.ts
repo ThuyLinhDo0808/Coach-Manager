@@ -147,22 +147,6 @@ export function ratingSummary(reviews: Review[]): { average: number; count: numb
   return { average: reviews.reduce((s, r) => s + r.rating, 0) / reviews.length, count: reviews.length };
 }
 
-export type PublicFreeSlot = { id: string; weekday: number; start_time: string; end_time: string; venue_id: string | null; staff_user_id?: string | null };
-
-/** Giờ rảnh lặp hằng tuần mà coach cho học viên thấy. */
-export const getFreeSlots = cache(async (): Promise<PublicFreeSlot[]> => {
-  if (!hasSupabase) return [];
-  const { data, error } = await publicClient()
-    .from("free_slots")
-    .select("*")
-    .eq("coach_id", await requireCoachId())
-    .eq("is_public", true)
-    .order("weekday")
-    .order("start_time");
-  if (error) return optional("free_slots", error);
-  return data as PublicFreeSlot[];
-});
-
 /** Khung giờ đã có buổi dạy trong khoảng ngày (không kèm tên lớp hay học viên). */
 export async function getBusyTimes(fromIso: string, toIso: string): Promise<{ starts_at: string; ends_at: string }[]> {
   if (!hasSupabase) return [];

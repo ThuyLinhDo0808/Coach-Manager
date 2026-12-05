@@ -7,7 +7,7 @@ import { portalContext } from "../../_ui/context";
 export const metadata = { title: "Trợ giúp" };
 
 const GUIDES: { icon: "cal" | "book" | "chat" | "qr" | "chart" | "gear"; title: string; href: string; text: string }[] = [
-  { icon: "cal", title: "Đặt lịch học", href: "/hoc-vien/giang-vien", text: "Chọn coach, chọn khung giờ rảnh, gửi yêu cầu. Trung tâm gọi xác nhận học phí rồi xếp lịch." },
+  { icon: "cal", title: "Đặt lịch học", href: "/hoc-vien/giang-vien", text: "Chọn coach, chọn giờ trống, gửi yêu cầu. Trung tâm gọi xác nhận học phí rồi xếp lịch." },
   { icon: "book", title: "Đăng ký khoá học", href: "/hoc-vien/khoa-hoc?xem=tim", text: "Tìm khoá, xem lớp đang tuyển và đặt chỗ ngay trên trang Khoá học." },
   { icon: "chat", title: "Nhắn tin", href: "/hoc-vien/tin-nhan", text: "Hỏi trung tâm hoặc nhắn riêng coach. Tin chưa đọc hiện chấm đỏ." },
   { icon: "qr", title: "Điểm danh bằng QR", href: "/hoc-vien/lich", text: "Đến sân, quét mã QR coach mở trên điện thoại để tự điểm danh có mặt." },

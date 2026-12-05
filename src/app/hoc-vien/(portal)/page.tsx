@@ -3,19 +3,21 @@ import { redirect } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { TickRing } from "@/components/tick-ring";
-import { getFreeSlots, getTeam, getVenues } from "@/lib/data";
+import { getTeam } from "@/lib/data";
+import { firstWindows } from "@/lib/free-times";
+import { getFreeTimes } from "@/lib/free-times-data";
 import { coachLabel, packageLeft } from "@/lib/portal";
 import { getProgress } from "@/lib/student";
 import { addDays, dayLabel, dmy, nowMs, vnDate, vnTime } from "@/lib/time";
 import { startChat } from "../actions";
 import { portalContext } from "../_ui/context";
-import { hhmm, hm, MONTHS, nextFreeDays, slotsOf, streakWeeks, weekdayOf } from "../_ui/helpers";
+import { hm, MONTHS, streakWeeks, weekdayOf } from "../_ui/helpers";
 import { PKG } from "../_ui/parts";
 
 export const metadata = { title: "Tổng quan" };
 
 /**
- * Tổng quan khu học viên (mẫu Tutelo "Dashboard"): chọn coach (xem hồ sơ, đặt lịch, nhắn tin), lịch rảnh gần nhất của
+ * Tổng quan khu học viên (mẫu Tutelo "Dashboard"): chọn coach (xem hồ sơ, đặt lịch, nhắn tin), giờ trống gần nhất của
  * coach dạng thẻ ngày, cột phải: gói của tôi, vòng tiến độ, chuỗi tuần học, buổi tới.
  */
 export default async function StudentHome({ searchParams }: { searchParams: Promise<{ gv?: string; "da-gan"?: string; tab?: string }> }) {
@@ -25,12 +27,11 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
   if (sp.tab && OLD[sp.tab]) redirect(OLD[sp.tab]);
   const { center } = await portalContext();
   if (!center) return null;
-  const [team, slots, venues, progress] = await Promise.all([getTeam(), getFreeSlots(), getVenues(), getProgress()]);
+  const [team, progress] = await Promise.all([getTeam(), getProgress()]);
   const today = vnDate();
   const now = nowMs();
   const coach = team.find((t) => t.slug === sp.gv) ?? team[0] ?? null;
-  const free = nextFreeDays(slotsOf(slots, coach?.user_id), today, 3);
-  const venueName = (id: string | null) => venues.find((v) => v.id === id)?.name;
+  const free = coach ? firstWindows(await getFreeTimes(center.coach_id, coach.user_id ?? null), 3) : [];
   const prog = progress.find((p) => p.coach_id === center.coach_id);
   const active = center.packages.find((p) => p.status === "dang-hoc");
   const mine = center.packages.filter((p) => p.status !== "nghi");
@@ -98,7 +99,7 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
           {coach && (
             <section>
               <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="h2 !mb-0">Lịch rảnh</h2>
+                <h2 className="h2 !mb-0">Giờ trống</h2>
                 <div className="flex items-center gap-3">
                   <span className="hide-m text-[14px] text-muted">{dmy(today, true)}</span>
                   <Link href={`/hoc-vien/giang-vien/${coach.slug}#dat-lich`} className="btn primary">
@@ -120,9 +121,9 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                   </Link>
                 </div>
                 <div className="grid content-start gap-3">
-                  {free.length === 0 && <p className="sub">Coach chưa mở giờ rảnh. Bạn nhắn tin để hẹn lịch nhé.</p>}
-                  {free.map(({ date, slot }, i) => (
-                    <Link key={`${date}-${slot.id}`} href={`/hoc-vien/giang-vien/${coach.slug}?slot=${slot.id}&ngay=${date}#dat-lich`} className="flex items-center justify-between gap-4">
+                  {free.length === 0 && <p className="sub">Coach chưa có giờ trống trong 2 tuần tới. Bạn nhắn tin để hẹn lịch nhé.</p>}
+                  {free.map(({ date, from, to, starts_at }, i) => (
+                    <Link key={starts_at} href={`/hoc-vien/giang-vien/${coach.slug}?gio=${encodeURIComponent(starts_at)}#dat-lich`} className="flex items-center justify-between gap-4">
                       <span className={`dcard ${i === 1 ? "on" : ""}`}>
                         <b>{date.slice(8, 10)}</b>
                         <span>
@@ -130,9 +131,9 @@ export default async function StudentHome({ searchParams }: { searchParams: Prom
                           {dayLabel(date).split(",")[0]}
                         </span>
                       </span>
-                      <span className="hide-m min-w-0 flex-1 truncate text-[14px] text-muted">{venueName(slot.venue_id) ?? ""}</span>
+                      <span className="hide-m min-w-0 flex-1 truncate text-[14px] text-muted">còn trống</span>
                       <span className="num text-[14px]">
-                        {hhmm(slot.start_time)}–{hhmm(slot.end_time)}
+                        {from}–{to}
                       </span>
                     </Link>
                   ))}

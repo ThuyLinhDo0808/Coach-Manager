@@ -12,7 +12,7 @@ const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Cần xử lý (đăng ký chờ duyệt, buổi chưa điểm danh…)", perms: ["can-xu-ly"] },
   { label: "Tin nhắn (học viên nhắn riêng mình, nhắn trong đội ngũ)", perms: ["tin-nhan"] },
   { label: "Lịch của tôi, điểm danh buổi mình dạy", perms: ["lich-cua-toi"] },
-  { label: "Lịch trung tâm, lịch rảnh 1-1", perms: ["lich-trung-tam"] },
+  { label: "Lịch trung tâm", perms: ["lich-trung-tam"] },
   { label: "Học viên (coach: chỉ lớp mình)", perms: ["hoc-vien"] },
   { label: "Lớp (coach: chỉ lớp mình); sửa lớp", perms: ["lop", "lop-sua"] },
   { label: "Tuyển sinh: nhu cầu, học thử, chốt khoá", perms: ["tuyen-sinh"] },
