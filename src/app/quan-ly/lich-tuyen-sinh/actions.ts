@@ -24,7 +24,8 @@ export async function savePlan(_prev: FormState, payload: unknown): Promise<Form
     return { ok: false, message: "Một vài ô chưa đúng, bạn xem lại nhé.", errors };
   }
   const { id, ...plan } = parsed.data;
-  const row = { ...plan, rows: sortRows(plan.rows) };
+  // Hotline: một số chung của trung tâm cho mọi bài (05/12/2026), không nhập riêng từng bài.
+  const row = { ...plan, hotline: session.coach.contacts?.hotline || null, rows: sortRows(plan.rows) };
   const supabase = await serverClient();
   const now = new Date().toISOString();
   const msg = plan.status === "da-dang" ? "Đã lưu — đang tuyển sinh" : "Đã lưu — không hiện trên Academy";
@@ -46,6 +47,25 @@ export async function savePlan(_prev: FormState, payload: unknown): Promise<Form
   if (error) return failed("savePlan", error);
   revalidatePath(BASE);
   redirect(`${BASE}?id=${data.id}`);
+}
+
+/** Hotline trung tâm: lưu vào hồ sơ trung tâm và chép sang mọi bài tuyển sinh (trang Academy đọc số ở từng bài). */
+export async function saveHotline(_prev: { ok?: boolean; message: string } | null, form: FormData): Promise<{ ok?: boolean; message: string }> {
+  const session = await requireOwner();
+  const raw = String(form.get("hotline") ?? "").trim();
+  if (raw && !/^[0-9+ .()-]{8,30}$/.test(raw)) return { ok: false, message: "Số hotline chưa đúng (8–30 ký tự, chỉ số và + . ( ) -)." };
+  const supabase = await serverClient();
+  const contacts = { ...(session.coach.contacts ?? {}), hotline: raw || undefined };
+  const { error } = await supabase.from("coaches").update({ contacts }).eq("id", session.coach.id);
+  if (error) {
+    console.error("saveHotline", error);
+    return { ok: false, message: "Chưa lưu được hotline." };
+  }
+  const { error: e2 } = await supabase.from("admission_plans").update({ hotline: raw || null }).eq("coach_id", session.coach.id);
+  if (e2) console.error("saveHotline: bài", e2);
+  revalidatePath(BASE);
+  revalidatePath("/", "layout");
+  return { ok: true, message: raw ? "Đã lưu hotline trung tâm" : "Đã bỏ hotline trung tâm" };
 }
 
 export async function deletePlan(form: FormData) {

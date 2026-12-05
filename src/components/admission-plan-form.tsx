@@ -40,7 +40,7 @@ export function AdmissionPlanForm({
     sport: plan?.sport ?? "pickleball",
     intro: plan?.intro ?? "",
     fee_note: plan?.fee_note ?? DEFAULT_FEE_NOTE,
-    hotline: plan?.hotline ?? hotline,
+    hotline,
     image_url: plan?.image_url ?? "",
     rows: plan?.rows?.length ? plan.rows : [{ ...EMPTY_ROW }],
   });
@@ -116,14 +116,9 @@ export function AdmissionPlanForm({
           <Field label="Giới thiệu ngắn" hint="không bắt buộc" error={err("intro")}>
             <textarea className="input" maxLength={1000} style={{ minHeight: 72 }} placeholder="Ví dụ: Khai giảng liên tục, lớp nhỏ tối đa 4 học viên, coach kèm sát từng người." value={v.intro} onChange={(e) => set("intro", e.target.value)} />
           </Field>
-          <div className="grid gap-3 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <Field label="Học phí" error={err("fee_note")}>
-              <input className="input" maxLength={300} value={v.fee_note} onChange={(e) => set("fee_note", e.target.value)} />
-            </Field>
-            <Field label="Hotline phòng tuyển sinh" error={err("hotline")}>
-              <input className="input num" inputMode="tel" maxLength={30} placeholder="09xx xxx xxx" value={v.hotline} onChange={(e) => set("hotline", e.target.value)} />
-            </Field>
-          </div>
+          <Field label="Học phí" hint={hotline ? `bài hiện kèm hotline trung tâm ${hotline}` : "chưa có hotline trung tâm — đặt ở trang Lịch tuyển sinh"} error={err("fee_note")}>
+            <input className="input" maxLength={300} value={v.fee_note} onChange={(e) => set("fee_note", e.target.value)} />
+          </Field>
         </div>
         <div className="card">
           <ImageUpload kind="tuyen-sinh" value={v.image_url} onChange={(u) => set("image_url", u)} label="Ảnh tuyển sinh" hint="Ảnh / poster đợt tuyển sinh, hiện cạnh bảng lịch" />

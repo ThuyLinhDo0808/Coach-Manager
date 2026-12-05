@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { MaybeLink } from "@/components/maybe-link";
 import type { SessionRow } from "@/lib/teaching";
 import { dayLabel, vnDate, vnTime } from "@/lib/time";
 
@@ -29,7 +29,8 @@ export function SessionCard({
   state,
 }: {
   s: SessionRow;
-  href: string;
+  /** null: người xem không mở được trang buổi — thẻ chỉ để xem. */
+  href: string | null;
   title: string;
   format: string;
   coach: string | null;
@@ -40,7 +41,7 @@ export function SessionCard({
 }) {
   const d = vnDate(s.starts_at);
   return (
-    <Link href={href} className={`evt ${state.cls}`}>
+    <MaybeLink href={href} className={`evt ${state.cls}`}>
       <span className="day">
         <small>{dayLabel(d).split(",")[0]}</small>
         <b className="num">{Number(d.slice(8, 10))}</b>
@@ -71,6 +72,6 @@ export function SessionCard({
           </span>
         )}
       </span>
-    </Link>
+    </MaybeLink>
   );
 }

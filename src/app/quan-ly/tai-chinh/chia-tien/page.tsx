@@ -48,7 +48,8 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
     cur.amount += e.amount;
     byParty.set(key, cur);
   }
-  const parties = [...byParty.values()].sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.amount - a.amount);
+  // Phần cổ đông chỉ Admin NexusZone xem (chủ sản phẩm 05/12/2026): web không liệt kê.
+  const parties = [...byParty.values()].filter((p) => p.kind !== "co-dong").sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || b.amount - a.amount);
   const missing = parties.filter((p) => p.missing);
 
   const perSession = sessions
@@ -174,8 +175,9 @@ export default async function ChiaTienPage({ searchParams }: { searchParams: Pro
             </div>
           ))}
           {parties.length > 0 && (
-            <div className="divide-row flex justify-between pt-2.5 font-extrabold"><span>Tổng</span><span className="num">{dong(total)}</span></div>
+            <div className="divide-row flex justify-between pt-2.5 font-extrabold"><span>Tổng đem chia</span><span className="num">{dong(total)}</span></div>
           )}
+          {parties.length > 0 && <p className="mt-2 text-xs text-faint">Tổng gồm cả phần cổ đông — phần này chỉ Admin NexusZone xem.</p>}
           <p className="mt-3 text-xs text-faint">Số trong tháng chưa chốt là tạm tính: sửa điểm danh, người dạy, học phí hay người chốt thì số tự đổi theo. Phải trả từng người chốt ở bước Chốt tháng.</p>
         </div>
 

@@ -3,6 +3,8 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { TickRing } from "@/components/tick-ring";
 import type { Session } from "@/lib/auth";
+import { MaybeLink } from "@/components/maybe-link";
+import { canOpen } from "@/lib/access";
 import { attendanceOf, sessionsLeft } from "@/lib/teaching";
 import { teachingFor } from "@/lib/teaching-data";
 import { addDays, dayLabel, dmy, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
@@ -15,6 +17,9 @@ const MONTHS = ["", "Th1", "Th2", "Th3", "Th4", "Th5", "Th6", "Th7", "Th8", "Th9
  */
 export async function CoachHome({ session }: { session: Session }) {
   const Z = session.base;
+  // Không hiện link tới trang người này không vào được (trợ giảng không có trang học viên / lớp).
+  const seeStudents = canOpen(session, `${Z}/hoc-vien`);
+  const seeClasses = canOpen(session, `${Z}/khoa-hoc`);
   const t = await teachingFor(session);
   const today = vnDate();
   const monthStart = `${today.slice(0, 8)}01`;
@@ -61,13 +66,15 @@ export async function CoachHome({ session }: { session: Session }) {
         <section>
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="h2 !mb-0">Học viên của tôi</h2>
-            <Link href={`${Z}/hoc-vien`} className="btn">
-              Tất cả lớp <Icon name="chevron" size={14} className="rotate-90" />
-            </Link>
+            {seeStudents && (
+              <Link href={`${Z}/hoc-vien`} className="btn">
+                Tất cả lớp <Icon name="chevron" size={14} className="rotate-90" />
+              </Link>
+            )}
           </div>
           {rows.length === 0 && <p className="sub px-4 py-3">Chưa có học viên nào trong lớp của bạn.</p>}
           {rows.map((r, i) => (
-            <Link key={r.e.id} href={`${Z}/hoc-vien/${r.st!.id}`} className={`trow grid-cols-[48px_minmax(0,1fr)_auto_36px] md:grid-cols-[48px_minmax(0,1.3fr)_minmax(0,1fr)_110px_36px] ${i === 0 ? "on" : ""}`}>
+            <MaybeLink key={r.e.id} href={seeStudents && `${Z}/hoc-vien/${r.st!.id}`} className={`trow grid-cols-[48px_minmax(0,1fr)_auto_36px] md:grid-cols-[48px_minmax(0,1.3fr)_minmax(0,1fr)_110px_36px] ${i === 0 ? "on" : ""}`}>
               <Avatar name={r.st!.full_name} size={44} soft />
               <span className="min-w-0">
                 <b className="block truncate">{r.st!.full_name}</b>
@@ -78,7 +85,7 @@ export async function CoachHome({ session }: { session: Session }) {
               <span className="kebab" aria-hidden>
                 <Icon name="more" size={18} />
               </span>
-            </Link>
+            </MaybeLink>
           ))}
         </section>
 
@@ -105,7 +112,7 @@ export async function CoachHome({ session }: { session: Session }) {
                 <Link href={`${Z}/lich-day/${next.id}`} className="btn primary mt-4">
                   Điểm danh
                 </Link>
-                {next.class_id && (
+                {next.class_id && seeClasses && (
                   <Link href={`${Z}/khoa-hoc/${next.class_id}`} className="mt-2 text-[13px] text-muted underline underline-offset-2">
                     Xem lớp
                   </Link>
@@ -143,7 +150,7 @@ export async function CoachHome({ session }: { session: Session }) {
           <h2 className="h2">Lớp của tôi</h2>
           {activeClasses.length === 0 && <p className="sub">Chưa có lớp nào đang diễn ra.</p>}
           {activeClasses.slice(0, 5).map((c) => (
-            <Link key={c.id} href={`${Z}/khoa-hoc/${c.id}`} className="flex items-center gap-3 py-2.5">
+            <MaybeLink key={c.id} href={seeClasses && `${Z}/khoa-hoc/${c.id}`} className="flex items-center gap-3 py-2.5">
               <span className="ricon">
                 <Icon name="book" size={18} />
               </span>
@@ -154,7 +161,7 @@ export async function CoachHome({ session }: { session: Session }) {
               <span className="kebab" aria-hidden>
                 <Icon name="more" size={18} />
               </span>
-            </Link>
+            </MaybeLink>
           ))}
         </div>
         <div>

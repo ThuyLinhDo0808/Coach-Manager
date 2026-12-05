@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { canOpen } from "@/lib/access";
 import { redirect } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
 import { Icon } from "@/components/icon";
@@ -102,11 +103,16 @@ export default async function KhoaHocLopPage({ searchParams }: { searchParams: P
 
       {list.length === 0 ? (
         <div className="card text-muted">
-          Chưa có khoá học nào ở mục này. Mở khoá mới ở{" "}
-          <Link href={`${Z}/lich-day/tao`} className="font-semibold text-navy">
-            Lịch › Tạo khoá học
-          </Link>
-          .
+          Chưa có khoá học nào ở mục này.
+          {canOpen(session, `${Z}/lich-day/tao`) && (
+            <>
+              {" "}Mở khoá mới ở{" "}
+              <Link href={`${Z}/lich-day/tao`} className="font-semibold text-navy">
+                Lịch › Tạo khoá học
+              </Link>
+              .
+            </>
+          )}
         </div>
       ) : (
         <div className="grid gap-6">

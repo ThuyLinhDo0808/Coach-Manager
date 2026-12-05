@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageHead } from "@/components/admin-shell";
+import { canOpen } from "@/lib/access";
 import { SessionCard, sessionState } from "@/components/session-card";
 import { RankCards } from "@/components/rank-cards";
 import { monthRankings } from "@/lib/rankings";
@@ -99,7 +100,7 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
     .slice(0, 8);
 
   // ---- Việc cần xử lý, nhu cầu mới nhất
-  const todo = (await getTodo(session)).filter((g) => g.items.length);
+  const todo = (await getTodo(session)).map((g) => ({ ...g, items: g.items.filter((it) => canOpen(session, it.href)) })).filter((g) => g.items.length);
   const todoCount = todo.reduce((n, g) => n + g.items.length, 0);
   const latest = [...leads].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 6);
   const leadLabel = (st: string) => LEAD_STATUSES.find((x) => x.value === st)?.label ?? st;
@@ -141,9 +142,11 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
             Lịch dạy sắp tới
             <span className="sub mt-0.5 block font-normal">Đang diễn ra và 14 ngày tới</span>
           </span>
-          <Link href={lichHref} className="btn sm">
-            Lịch dạy <Icon name="right" size={14} />
-          </Link>
+          {canOpen(session, lichHref) && (
+            <Link href={lichHref} className="btn sm">
+              Lịch dạy <Icon name="right" size={14} />
+            </Link>
+          )}
         </div>
         {upcoming.length === 0 && <p className="sub">Chưa có buổi nào trong 14 ngày tới.</p>}
         <div className="grid gap-3 lg:grid-cols-2">
@@ -153,7 +156,7 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
               <SessionCard
                 key={s.id}
                 s={s}
-                href={`${Z}/lich-day/${s.id}`}
+                href={canOpen(session, `${Z}/lich-day/${s.id}`) ? `${Z}/lich-day/${s.id}` : null}
                 title={titleOf(s)}
                 format={formatOf(s)}
                 coach={personName(teacherOf(s))}
@@ -281,7 +284,7 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
               <div key={b.key} className="flex items-center gap-3 py-2.5">
                 <Avatar name={b.name} size={36} soft />
                 <span className="min-w-0 flex-1">
-                  {b.student ? (
+                  {b.student && may("hoc-vien") ? (
                     <Link href={`${Z}/hoc-vien/${b.student.id}`} className="block truncate font-medium">
                       {b.name}
                     </Link>

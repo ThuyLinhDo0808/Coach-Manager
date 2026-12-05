@@ -25,7 +25,14 @@ export default async function ChiTraPage({ searchParams }: { searchParams: Promi
   const month = isMonth(sp.thang) ? sp.thang : shiftMonth(vnDate().slice(0, 7), -1);
   const [y, mm] = month.split("-");
   const p = await payoutDb(session.coach.id);
-  const [payouts, audit, nextAdj, closed] = await Promise.all([p.payouts(month), p.audit(month), p.adjustmentsTo(shiftMonth(month, 1)), (await splitDb(session.coach.id)).closedMonths()]);
+  const [all, audit, nextAdj, closed] = await Promise.all([p.payouts(month), p.audit(month), p.adjustmentsTo(shiftMonth(month, 1)), (await splitDb(session.coach.id)).closedMonths()]);
+  // Phần cổ đông chỉ Admin NexusZone xem (chủ sản phẩm 05/12/2026): bỏ khỏi số của từng người.
+  const payouts = all.flatMap((x) => {
+    const share = Number(x.breakdown["co-dong"] ?? 0);
+    if (!share) return [x];
+    const rest = Object.fromEntries(Object.entries(x.breakdown).filter(([k]) => k !== "co-dong"));
+    return Object.values(rest).some((v) => Number(v) !== 0) ? [{ ...x, amount: x.amount - share, breakdown: rest, hasShare: true }] : [];
+  }) as (Payout & { hasShare?: boolean })[];
   const proofs = await p.proofUrls(payouts.map((x) => x.proof_path));
   const isClosed = closed.includes(month);
   const people = payouts.filter((x) => x.party_kind === "nguoi");
@@ -33,7 +40,7 @@ export default async function ChiTraPage({ searchParams }: { searchParams: Promi
   const unpaid = people.filter((x) => !x.paid_at && x.amount !== 0);
   const sum = (list: Payout[]) => list.reduce((n, x) => n + x.amount, 0);
 
-  const row = (x: Payout) => {
+  const row = (x: Payout & { hasShare?: boolean }) => {
     const parts = Object.entries(x.breakdown).filter(([, v]) => Number(v) !== 0);
     return (
       <div key={x.id} className="divide-row py-3">
@@ -47,7 +54,7 @@ export default async function ChiTraPage({ searchParams }: { searchParams: Promi
           {x.proof_path && proofs.get(x.proof_path) && <a href={proofs.get(x.proof_path)} target="_blank" rel="noopener noreferrer" className="btn sm ghost">Ảnh CK</a>}
         </div>
         {x.paid_note && <div className="mt-1 text-[13px] text-muted">Ghi chú: {x.paid_note}</div>}
-        {isOwner && (
+        {isOwner && !x.hasShare && (
           <details className="mt-2">
             <summary className="cursor-pointer text-[13px] text-faint">Sửa số</summary>
             <div className="mt-2 grid gap-2 md:grid-cols-2">

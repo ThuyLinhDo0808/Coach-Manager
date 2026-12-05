@@ -1,5 +1,6 @@
 "use server";
 
+import { canOpen } from "@/lib/access";
 import { revalidatePath } from "next/cache";
 import { revalidateZones } from "@/lib/revalidate";
 import { redirect } from "next/navigation";
@@ -522,6 +523,11 @@ export async function saveFeedback(_p: FormState, f: FormData): Promise<FormStat
   // Nhận xét học viên là việc của coach (khu Coach); trung tâm chỉ điểm danh hộ (03/12/2026).
   if (session.zone !== "coach") return { message: "Nhận xét học viên do coach viết ở khu Coach." };
   const sessionId = str(f, "session_id");
+  // Chỉ người đứng lớp buổi đó (kể cả dạy thay) viết nhận xét (chủ sản phẩm 05/12/2026).
+  const { data: row } = await db.from("class_sessions").select("teacher_id, classes(main_coach_id)").eq("id", sessionId).maybeSingle();
+  const main = (row?.classes as { main_coach_id: string | null } | { main_coach_id: string | null }[] | null) ?? null;
+  const teacher = row?.teacher_id ?? (Array.isArray(main) ? main[0]?.main_coach_id : main?.main_coach_id) ?? null;
+  if (teacher !== session.userId) return { message: "Chỉ coach đứng lớp buổi này viết nhận xét." };
   const studentId = str(f, "student_id");
   const scores: Record<string, number> = {};
   for (const [key] of SKILLS) {
@@ -882,14 +888,16 @@ export async function deleteFreeSlot(f: FormData) {
 
 /** Chốt nhu cầu: tạo học viên + ghi danh lớp (nếu chọn). */
 export async function closeLead(f: FormData) {
-  const { db } = await ctx("tuyen-sinh");
+  const { db, session } = await ctx("tuyen-sinh");
   const leadId = str(f, "id");
   const closer = opt(f, "closer_id");
   if (!closer) throw new Error("Chọn người chốt trước khi chốt.");
   const { data, error } = await db.rpc("close_lead", { p_lead: leadId, p_class: opt(f, "class_id"), p_price: int(f, "price"), p_closer: closer });
   if (error) throw error;
   refresh();
-  redirect(`${await zoneBase()}/hoc-vien/${data}`);
+  // Người không xem được học viên (sale) ở lại trang Nhu cầu, có câu báo đã chốt — không đẩy sang trang không vào được.
+  const student = `${session.base}/hoc-vien/${data}`;
+  redirect(canOpen(session, student) ? student : `${session.base}/nhu-cau?id=${leadId}&chot=1#chi-tiet`);
 }
 
 // ---------------------------------------------------------------- liên kết NexusZone Play

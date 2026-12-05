@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
+import { ActionForm, Submit } from "@/components/action-form";
 import { AdmissionPlanForm } from "@/components/admission-plan-form";
+import { saveHotline } from "./actions";
 import { Icon } from "@/components/icon";
 import { monthLabel, planState } from "@/lib/admission-plans";
 import { ACADEMY_URL } from "@/lib/env";
@@ -26,6 +28,8 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
   const coachId = session.coach.id;
   const { plans, ready } = await getAdmissionPlans(coachId);
   const thisMonth = vnDate().slice(0, 7);
+  // Hotline trung tâm (một số cho mọi bài); trước 05/12/2026 lưu ở từng bài nên lấy số của bài gần nhất làm mặc định.
+  const hotline = session.coach.contacts?.hotline ?? plans.find((p) => p.hotline)?.hotline ?? "";
 
   if (sp.id || sp.moi) {
     const plan = sp.id ? plans.find((p) => p.id === sp.id) : null;
@@ -42,7 +46,7 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
           courses={[...new Set(courses.map((c) => c.title))]}
           venues={venues.map((x) => x.name)}
           coaches={team.map((t) => t.display_name)}
-          hotline={plans.find((p) => p.hotline)?.hotline ?? ""}
+          hotline={hotline}
         />
       </>
     );
@@ -58,6 +62,13 @@ export default async function LichTuyenSinhPage({ searchParams }: { searchParams
           <Icon name="plus" size={15} /> Tạo lịch tuyển sinh
         </Link>
       </PageHead>
+      <ActionForm action={saveHotline} className="card mb-4 flex flex-wrap items-end gap-3">
+        <label className="grid min-w-[220px] flex-1 gap-1.5">
+          <span className="text-[13px] font-medium text-muted">Hotline trung tâm · hiện ở mọi bài tuyển sinh trên trang Academy</span>
+          <input name="hotline" className="input num" inputMode="tel" maxLength={30} placeholder="09xx xxx xxx" defaultValue={hotline} />
+        </label>
+        <Submit className="btn">Lưu hotline</Submit>
+      </ActionForm>
       {!ready && <div className="card mb-3 text-muted">Chưa đọc được lịch tuyển sinh — cần chạy migration <code>20270101000000_admission_plans.sql</code> trên Supabase.</div>}
       {ready && plans.length === 0 && (
         <div className="card text-muted">

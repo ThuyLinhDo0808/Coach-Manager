@@ -40,7 +40,7 @@ export default async function BaoCaoPage({ searchParams }: { searchParams: Promi
       <div className="kpis">
         <div className="card kpi"><div className="l">Doanh thu đã dạy</div><div className="v">{trieu(total.revenue)}</div><div className="s">{n} tháng</div></div>
         <div className="card kpi"><div className="l">Lãi / lỗ trung tâm</div><div className={`v ${sign(total.profit)}`}>{trieu(total.profit)}</div><div className="s">{total.revenue ? `${Math.round((total.profit / total.revenue) * 100)}% doanh thu` : "—"}</div></div>
-        <div className="card kpi"><div className="l">Cổ đông nhận</div><div className="v">{trieu(total.shareholders)}</div><div className="s">chia theo tỉ lệ cổ đông</div></div>
+        <div className="card kpi"><div className="l">Phần trung tâm giữ</div><div className="v">{trieu(total.kept)}</div><div className="s">trích quỹ + phần cổ đông (chỉ Admin xem chi tiết)</div></div>
         <div className="card kpi"><div className="l">Quỹ tăng thêm</div><div className={`v ${sign(total.fundsIn - total.fundsOut)}`}>{trieu(total.fundsIn - total.fundsOut)}</div><div className="s">vào {trieu(total.fundsIn)} · chi {trieu(total.fundsOut)}</div></div>
       </div>
 

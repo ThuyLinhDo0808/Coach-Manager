@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { deleteAssistantRate, saveAssistantPayment, saveAssistantRate } from "@/app/quan-ly/_actions/split";
+import { deleteAssistantRate, saveAssistantRate } from "@/app/quan-ly/_actions/split";
 import { PageHead } from "@/components/admin-shell";
 import { FinTabs } from "@/components/fin-tabs";
 import { requirePerm } from "@/lib/auth";
@@ -18,25 +18,22 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
   const [y, mm] = month.split("-");
   const p = await payoutDb(session.coach.id);
   const t = await teachingFor(session);
-  const [rates, payments, due, classes, members] = await Promise.all([p.assistantRates(), p.assistantPayments(month), p.assistantDue(month), t.classes(), t.members()]);
-  const proofs = await p.proofUrls(payments.map((x) => x.proof_path));
+  const [rates, due, classes, members] = await Promise.all([p.assistantRates(), p.assistantDue(month), t.classes(), t.members()]);
   const people = peopleOf(members);
   const name = (id: string) => people.find((x) => x.id === id)?.name ?? "Thành viên";
   const className = (id: string) => classes.find((c) => c.id === id)?.title ?? "Lớp";
   const assistants = withRole(people, "tro-giang");
 
-  // Một dòng cho mỗi (lớp × trợ giảng) có mức trả, có buổi trong tháng hoặc đã ghi tiền.
+  // Một dòng cho mỗi (lớp × trợ giảng) có mức trả hoặc có buổi trong tháng.
+  // Trả tiền: gộp vào bảng phải trả khi chốt tháng, Admin NexusZone chuyển và đánh dấu (05/12/2026) — web không ghi "đã chuyển".
   const keys = new Map<string, { class_id: string; assistant_id: string }>();
-  for (const x of [...rates, ...due, ...payments]) keys.set(`${x.class_id}:${x.assistant_id}`, { class_id: x.class_id, assistant_id: x.assistant_id });
+  for (const x of [...rates, ...due]) keys.set(`${x.class_id}:${x.assistant_id}`, { class_id: x.class_id, assistant_id: x.assistant_id });
   const rows = [...keys.values()].map((k) => {
     const d = due.find((x) => x.class_id === k.class_id && x.assistant_id === k.assistant_id);
     const r = rates.find((x) => x.class_id === k.class_id && x.assistant_id === k.assistant_id);
-    const pay = payments.find((x) => x.class_id === k.class_id && x.assistant_id === k.assistant_id);
-    return { ...k, sessions: d?.sessions ?? 0, amount: d?.amount ?? 0, rate: r, pay };
+    return { ...k, sessions: d?.sessions ?? 0, amount: d?.amount ?? 0, rate: r };
   });
   const totalDue = rows.reduce((n, r) => n + r.amount, 0);
-  const totalPaid = rows.reduce((n, r) => n + (r.pay?.paid_amount ?? 0), 0);
-  const totalStudent = rows.reduce((n, r) => n + (r.pay?.student_paid ?? 0), 0);
   const rateText = (r?: { per_session: number; per_month: number }) =>
     !r ? "chưa có mức trả" : [r.per_session ? `${dong(r.per_session)} / buổi` : null, r.per_month ? `${dong(r.per_month)} / tháng` : null].filter(Boolean).join(" + ") || "0 đ";
 
@@ -51,8 +48,8 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
 
       <div className="kpis">
         <div className="card kpi"><div className="l">Phải trả trợ giảng</div><div className="v">{dong(totalDue)}</div><div className="s">{rows.reduce((n, r) => n + r.sessions, 0)} buổi</div></div>
-        <div className="card kpi"><div className="l">Học viên đã trả</div><div className="v">{dong(totalStudent)}</div><div className="s">tiền trợ giảng thu từ học viên</div></div>
-        <div className="card kpi"><div className="l">Đã chuyển</div><div className="v">{dong(totalPaid)}</div><div className="s">{totalDue > totalPaid ? `còn ${dong(totalDue - totalPaid)}` : "đủ"}</div></div>
+        <div className="card kpi"><div className="l">Trợ giảng</div><div className="v">{new Set(rows.filter((r) => r.sessions).map((r) => r.assistant_id)).size}</div><div className="s">có buổi trong tháng</div></div>
+        <Link href={`/quan-ly/tai-chinh/chi-tra?thang=${month}`} className="card kpi"><div className="l">Trả tiền</div><div className="v">Chi trả ›</div><div className="s">Admin chuyển khi chốt tháng</div></Link>
       </div>
 
       <div className="card mb-4">
@@ -65,29 +62,11 @@ export default async function TroGiangPage({ searchParams }: { searchParams: Pro
                 <b className="block truncate">{name(r.assistant_id)} · {className(r.class_id)}</b>
                 <div className="text-[13px] text-faint">{rateText(r.rate)} · {r.sessions} buổi trong tháng</div>
               </div>
-              <div className="text-right">
-                <div className="num font-extrabold">{dong(r.amount)}</div>
-                <div className="text-[13px] text-faint">HV trả {dong(r.pay?.student_paid ?? 0)} · đã chuyển {dong(r.pay?.paid_amount ?? 0)}</div>
-              </div>
-              {r.pay?.proof_path && proofs.get(r.pay.proof_path) && <a href={proofs.get(r.pay.proof_path)} target="_blank" rel="noopener noreferrer" className="btn sm ghost">Ảnh CK</a>}
+              <div className="num font-extrabold">{dong(r.amount)}</div>
             </div>
-            {isOwner && (
-              <details className="mt-2">
-                <summary className="cursor-pointer text-[13px] text-faint">Ghi tiền học viên trả / đã chuyển</summary>
-                <form action={saveAssistantPayment} className="soft mt-2 grid grid-cols-2 gap-2 md:grid-cols-[1fr_1fr_1.4fr_auto]">
-                  <input type="hidden" name="month" value={month} />
-                  <input type="hidden" name="class_id" value={r.class_id} />
-                  <input type="hidden" name="assistant_id" value={r.assistant_id} />
-                  <input name="student_paid" inputMode="numeric" className="input num" style={{ height: 40 }} placeholder="HV đã trả" aria-label="Học viên đã trả (đồng)" defaultValue={r.pay?.student_paid || ""} />
-                  <input name="paid_amount" inputMode="numeric" className="input num" style={{ height: 40 }} placeholder="Đã chuyển" aria-label="Đã chuyển cho trợ giảng (đồng)" defaultValue={r.pay?.paid_amount || ""} />
-                  <input type="file" name="proof" accept="image/*,application/pdf" className="col-span-2 self-center text-[13px] md:col-span-1" aria-label="Ảnh chuyển khoản" />
-                  <button className="btn sm primary col-span-2 md:col-span-1">Lưu</button>
-                </form>
-              </details>
-            )}
           </div>
         ))}
-        <p className="mt-3 text-xs text-faint">Tính buổi đã hoàn tất hoặc đã điểm danh, không tính buổi huỷ. Tiền trợ giảng được gộp vào bảng phải trả khi chốt tháng.</p>
+        <p className="mt-3 text-xs text-faint">Tính buổi đã hoàn tất hoặc đã điểm danh, không tính buổi huỷ. Tiền trợ giảng gộp vào bảng phải trả khi chốt tháng; Admin NexusZone chuyển và đánh dấu đã trả (xem ở Chi trả).</p>
       </div>
 
       <div className={`grid items-start gap-4 *:min-w-0 ${isOwner ? "md:grid-cols-[1.3fr_1fr]" : ""}`}>

@@ -16,14 +16,14 @@ describe("menu", () => {
     expect(activeChild("/quan-ly/bai-viet")?.child.label).toBe("Bài viết");
     expect(activeChild("/quan-ly/giao-an")?.child.label).toBe("Giáo án");
   });
-  it("trợ giảng không thấy sổ tài chính, tuyển sinh, học viên; chỉ thấy tiền của mình", () => {
+  it("trợ giảng không thấy tài chính, tuyển sinh, học viên (05/12/2026: không còn Thu nhập của tôi)", () => {
     const perms = permsFor(["tro-giang"]);
     const menu = menuFor((p) => perms.includes(p));
     const keys = menu.map((g) => g.key);
     // Trợ giảng làm việc ở khu Coach: có Lịch dạy của mình; khu Quản lý chỉ còn Lịch dạy toàn trung tâm (quyền quản lý).
     expect(menuFor((p) => perms.includes(p), COACH_MENU).map((g) => g.key)).toContain("lich");
     expect(keys).not.toContain("lich");
-    expect(menu.find((g) => g.key === "tai-chinh")?.children.map((c) => c.label)).toEqual(["Thu nhập của tôi"]);
+    expect(keys).not.toContain("tai-chinh");
     expect(keys).not.toContain("tuyen-sinh");
     expect(keys).not.toContain("hoc-vien");
   });
@@ -43,7 +43,7 @@ describe("menu", () => {
     expect(activeChild("/coach/hoc-vien/123e4567-e89b-12d3-a456-426614174000", COACH_MENU)?.child.label).toBe("Học viên lớp tôi");
     const perms = permsFor(["tro-giang"]);
     const keys = menuFor((p) => perms.includes(p), COACH_MENU).map((g) => g.key);
-    expect(keys).toEqual(["tong-quan", "lich", "ho-so", "tai-chinh"]);
+    expect(keys).toEqual(["tong-quan", "tin-nhan", "lich", "ho-so"]);
   });
   it("chia khu theo vai trò: trợ giảng vào Coach, sale vào Quản lý, quản lý kiêm coach vào cả hai", () => {
     expect(zonesFor(["tro-giang"]).map((z) => z.value)).toEqual(["coach"]);
@@ -51,6 +51,6 @@ describe("menu", () => {
     expect(zonesFor(["chu", "coach"]).map((z) => z.value)).toEqual(["quan-ly", "coach"]);
     expect(rolesInZone(["chu", "coach"], "coach")).toEqual(["coach"]);
     const salePerms = permsFor(rolesInZone(["sale", "coach"], "quan-ly"));
-    expect(menuFor((p) => salePerms.includes(p)).map((g) => g.key)).toEqual(["tong-quan", "tuyen-sinh", "tai-chinh", "tin-nhan"]);
+    expect(menuFor((p) => salePerms.includes(p)).map((g) => g.key)).toEqual(["tong-quan", "tuyen-sinh", "tin-nhan"]);
   });
 });

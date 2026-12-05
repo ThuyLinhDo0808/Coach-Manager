@@ -17,6 +17,8 @@ export type Contacts = {
   youtube?: string;
   phone?: string;
   show_phone?: boolean;
+  /** Hotline trung tâm: một số chung cho mọi bài tuyển sinh (Quản lý đào tạo sửa ở Lịch tuyển sinh, 05/12/2026). */
+  hotline?: string;
 };
 
 export type Coach = {

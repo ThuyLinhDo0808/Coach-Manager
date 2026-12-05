@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { PageHead } from "@/components/admin-shell";
+import { MaybeLink } from "@/components/maybe-link";
+import { canOpen } from "@/lib/access";
 import { AttendanceBoard } from "@/components/attendance-board";
 import { Avatar } from "@/components/avatar";
 import { FeedbackForm } from "@/components/feedback-form";
@@ -34,13 +36,14 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
   // Buổi của khoá học (03/12/2026): làm việc ở trang khoá học — điểm danh / sửa buổi mở bằng popup.
   // Trang này chỉ còn phần Nhận xét (?nx=1); trợ giảng (không xem được trang khoá) vẫn dùng trang buổi như cũ.
   const toHub = Boolean(s.class_id) && s.kind === "day" && session.perms.includes("lop");
-  // Nhận xét học viên chỉ ở khu Coach; khu Quản lý chỉ điểm danh hộ (03/12/2026).
-  const canFeedback = session.zone === "coach";
+  const cls = s.class_id ? await t.classById(s.class_id) : null;
+  // Nhận xét học viên chỉ ở khu Coach, và chỉ người đứng lớp buổi đó viết — dạy thay thì người dạy thay viết;
+  // trợ giảng / coach chính của lớp không viết thay (chủ sản phẩm 05/12/2026). Khu Quản lý chỉ điểm danh hộ.
+  const teacher = s.teacher_id ?? cls?.main_coach_id ?? null;
+  const canFeedback = session.zone === "coach" && teacher === session.userId;
   const feedbackOnly = toHub && canFeedback && Boolean(sp.nx || sp.hv || sp.xong);
   if (toHub && !feedbackOnly) redirect(`${Z}/khoa-hoc/${s.class_id}?${sp.sua ? "sua" : "dd"}=${id}`);
-  const [cls, venues, attendance, feedback, videos] = await Promise.all([
-    s.class_id ? t.classById(s.class_id) : null, t.venues(), t.attendanceOfSession(id), t.feedbackOfSession(id), t.videos(),
-  ]);
+  const [venues, attendance, feedback, videos] = await Promise.all([t.venues(), t.attendanceOfSession(id), t.feedbackOfSession(id), t.videos()]);
   // Danh sách học viên qua hàm session_roster: chỉ tên + số buổi, không có SĐT / học phí / ghi chú (trợ giảng dùng được).
   // Buổi bù riêng (không gắn lớp) cũng có danh sách: học viên học bù.
   const roster = s.class_id || s.kind === "bu" ? await t.roster(id) : [];
@@ -90,7 +93,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             <Icon name="map" size={16} /> Bản đồ
           </a>
         )}
-        {cls && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm glass">{feedbackOnly ? "Về khoá học" : "Xem lớp"}</Link>}
+        {cls && canOpen(session, `${Z}/khoa-hoc/${cls.id}`) && <Link href={`${Z}/khoa-hoc/${cls.id}`} className="btn sm glass">{feedbackOnly ? "Về khoá học" : "Xem lớp"}</Link>}
         {canReschedule && !feedbackOnly && <Link href={`${Z}/lich-day/${id}?sua=1#sua`} className="btn sm glass">Dời / sửa</Link>}
       </PageHead>
 
@@ -142,7 +145,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
 
       {board && (
         <div className="mb-4">
-          <AttendanceBoard sessions={boardSessions} students={classStudents} attendance={boardAttendance} currentId={id} base={Z} now={nowMs()} canEdit={session.perms.includes("diem-danh")} />
+          <AttendanceBoard sessions={boardSessions} students={classStudents} attendance={boardAttendance} currentId={id} base={Z} now={nowMs()} canEdit={session.perms.includes("diem-danh")} canReschedule={canReschedule} />
           {s.status !== "huy" && s.status !== "da-day" && classStudents.length > 0 && new Date(s.starts_at).getTime() <= nowMs() && (
             <form action={updateSession} className="mt-3 flex flex-wrap items-center justify-end gap-3">
               <input type="hidden" name="id" value={id} />
@@ -262,7 +265,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
             return (
               <div key={st.id} className="divide-row flex flex-wrap items-center gap-2.5 py-3">
                 <Avatar name={st.full_name} soft />
-                <Link href={canSeeStudents ? `${Z}/hoc-vien/${st.id}` : "#"} className="min-w-[120px] flex-1">
+                <MaybeLink href={canSeeStudents && `${Z}/hoc-vien/${st.id}`} className="min-w-[120px] flex-1">
                   <b>{st.full_name}</b>
                   <div className="text-[13px] text-faint">{left != null ? `Còn ${left} buổi` : "Trả theo buổi"}</div>
                   {self && (
@@ -275,7 +278,7 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
                     const at = attendance.find((a) => a.student_id === st.id)?.checked_in_at;
                     return at ? <span className="pill good mt-0.5 ml-1">Quét QR {vnTime(at)}</span> : null;
                   })()}
-                </Link>
+                </MaybeLink>
                 <div className="flex gap-1.5">
                   {ATT.map((a) => (
                     <form key={a.value} action={markAttendance}>
@@ -296,6 +299,10 @@ export default async function BuoiHocPage({ params, searchParams }: { params: Pr
       </div>
 
       </>
+      )}
+
+      {session.zone === "coach" && !canFeedback && teacher && (
+        <p className="sub mt-4">Nhận xét học viên buổi này do {personName(teacher) ?? "coach đứng lớp"} viết.</p>
       )}
 
       {feedbackOnly && fbTargets.length === 0 && canFeedback && (

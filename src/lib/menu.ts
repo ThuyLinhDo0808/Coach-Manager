@@ -94,9 +94,8 @@ export const MENU: MenuGroup[] = [
       { label: "Thu chi", href: `${Q}/thu-chi`, perm: "tai-chinh", also: new RegExp(`^${Q}/thu-chi`) },
       // Bảng lương (04/12/2026): chia tiền tháng + bảng công (chuyển từ Đội ngũ) + chi trả + trợ giảng, chuyển bằng tab.
       { label: "Bảng lương", href: `${Q}/tai-chinh/chia-tien`, perm: "tai-chinh", also: new RegExp(`^${Q}/tai-chinh/(chi-tra|tro-giang|bang-cong)`) },
-      { label: "Báo cáo", href: `${Q}/tai-chinh/bao-cao`, perm: "bao-cao", also: new RegExp(`^${Q}/(tai-chinh/quy|phan-cua-toi)`) },
+      { label: "Báo cáo", href: `${Q}/tai-chinh/bao-cao`, perm: "bao-cao", also: new RegExp(`^${Q}/tai-chinh/quy`) },
       // Sale không có quyền tài chính chung vẫn xem thu nhập của mình; Quản lý đào tạo xem ở khu Coach.
-      { label: "Thu nhập của tôi", href: `${Q}/thu-nhap`, perm: "thu-nhap", hideIf: "tai-chinh" },
     ],
   },
   {
@@ -138,7 +137,6 @@ const C = "/coach";
 
 export const COACH_SECTIONS = [
   { key: "hang-ngay", label: "Dạy học" },
-  { key: "kinh-doanh", label: "Tiền của tôi" },
 ] as const;
 
 export const COACH_MENU: MenuGroup[] = [
@@ -175,12 +173,6 @@ export const COACH_MENU: MenuGroup[] = [
   {
     key: "ho-so", label: "Hồ sơ của tôi", short: "Hồ sơ", icon: "team", color: "teal", section: "hang-ngay",
     children: [{ label: "Hồ sơ của tôi", href: `${C}/ho-so`, perm: "tong-quan" }],
-  },
-  {
-    key: "tai-chinh", label: "Thu nhập", icon: "wallet", color: "emerald", section: "kinh-doanh",
-    children: [
-      { label: "Thu nhập của tôi", href: `${C}/thu-nhap`, perm: "thu-nhap" },
-    ],
   },
 ];
 
