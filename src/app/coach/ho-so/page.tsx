@@ -9,7 +9,8 @@ export const metadata = { title: "Hồ sơ của tôi" };
 /** Coach tự viết hồ sơ công khai của mình (trang Đội ngũ, /doi-ngu/<mã>). Quản lý đào tạo chỉ xem. */
 export default async function MyProfilePage() {
   const session = await requireSession();
-  if (session.zone !== "coach") redirect(session.base);
+  // Chỉ coach có hồ sơ giảng viên; trợ giảng không (05/12/2026).
+  if (session.zone !== "coach" || !session.roles.includes("coach")) redirect(session.base);
   const profile = await getMyTeamProfile(session.coach.id, session.userId);
   return (
     <>

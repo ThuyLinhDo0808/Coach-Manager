@@ -172,7 +172,8 @@ export const COACH_MENU: MenuGroup[] = [
   },
   {
     key: "ho-so", label: "Hồ sơ của tôi", short: "Hồ sơ", icon: "team", color: "teal", section: "hang-ngay",
-    children: [{ label: "Hồ sơ của tôi", href: `${C}/ho-so`, perm: "tong-quan" }],
+    // Chỉ coach có hồ sơ giảng viên (trợ giảng không — chủ sản phẩm 05/12/2026): quyền "lop" chỉ coach có trong khu Coach.
+    children: [{ label: "Hồ sơ của tôi", href: `${C}/ho-so`, perm: "lop" }],
   },
 ];
 
