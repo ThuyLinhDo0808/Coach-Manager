@@ -2,8 +2,7 @@ import { SPORT_KEYS } from "@/lib/sports";
 import { z } from "zod";
 import { parseYoutubeId } from "@/lib/content";
 import { DEFAULT_TEMPLATES } from "@/lib/message-templates";
-import { NOTIFY_EVENTS, PERMISSIONS } from "@/lib/settings";
-import { BANKS } from "@/lib/settings-types";
+import { PERMISSIONS } from "@/lib/settings";
 import { ruleError, sortRules } from "@/lib/venue-price";
 
 // Kiểm tra dữ liệu các form Cài đặt và Nội dung. Form gửi chữ (ô nhập), schema đổi sang đúng kiểu.
@@ -30,18 +29,6 @@ const lines = (maxItems: number, maxLen: number) =>
     .array(text(maxLen))
     .max(maxItems * 2)
     .transform((a) => a.filter(Boolean).slice(0, maxItems));
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Giờ cần dạng 22:00");
-
-/** Viết hoa không dấu, như tên in trên thẻ ngân hàng. */
-export function bankAccountName(input: string): string {
-  return input
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[đĐ]/g, "d")
-    .toUpperCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 // ---------------------------------------------------------------- Cài đặt
 export const profileSchema = z.object({
@@ -215,32 +202,6 @@ export const rulesSchema = z.object({
   trial_deduct: z.boolean(),
 });
 
-const BANK_BINS = BANKS.map((b) => b.bin) as string[];
-
-export const payoutSchema = z
-  .object({
-    bank_bin: z.string().refine((v) => v === "" || BANK_BINS.includes(v), "Bạn chọn ngân hàng trong danh sách nhé"),
-    account_no: z
-      .string()
-      .transform((v) => v.replace(/[\s.-]/g, "").toUpperCase())
-      .refine((v) => v === "" || /^[0-9A-Z]{6,19}$/.test(v), "Số tài khoản gồm 6–19 chữ số (tài khoản ảo có thể có chữ cái)"),
-    account_name: z
-      .string()
-      .transform(bankAccountName)
-      .refine((v) => v.length <= 60 && /^[A-Z0-9 ]*$/.test(v), "Tên chủ tài khoản viết hoa không dấu, tối đa 60 ký tự"),
-    deposit_pct: int(0, 100, "Đặt cọc từ 0 đến 100%"),
-    offer_days: int(1, 30, "Hạn offer từ 1 đến 30 ngày"),
-    accept_cash: z.boolean(),
-    require_proof: z.boolean(),
-  })
-  .superRefine((v, ctx) => {
-    const filled = [v.bank_bin, v.account_no, v.account_name].filter(Boolean).length;
-    if (filled === 0 || filled === 3) return;
-    if (!v.bank_bin) ctx.addIssue({ code: "custom", path: ["bank_bin"], message: "Bạn chọn ngân hàng nhé" });
-    if (!v.account_no) ctx.addIssue({ code: "custom", path: ["account_no"], message: "Bạn điền số tài khoản nhé" });
-    if (!v.account_name) ctx.addIssue({ code: "custom", path: ["account_name"], message: "Bạn điền tên chủ tài khoản nhé" });
-  });
-
 const flags = <K extends string>(keys: readonly K[]) => z.object(Object.fromEntries(keys.map((k) => [k, z.boolean()])) as Record<K, z.ZodBoolean>);
 const each = <K extends string, S extends z.ZodType>(keys: readonly K[], shape: S) => z.object(Object.fromEntries(keys.map((k) => [k, shape])) as Record<K, S>);
 
@@ -254,12 +215,6 @@ export const templateSchema = z.object({
   title: reqText(2, 80, "Bạn điền tên mẫu nhé"),
   body: reqText(1, 2000, "Nội dung mẫu đang trống"),
   enabled: z.boolean(),
-});
-
-export const notifySchema = z.object({
-  events: each(NOTIFY_EVENTS.map((e) => e.key), flags(["bell", "email", "zalo"] as const)),
-  quiet: z.object({ on: z.boolean(), from: hhmm, to: hhmm }),
-  digest: z.object({ on: z.boolean(), at: hhmm }),
 });
 
 export const videoGroupSchema = z.object({ id: optId, name: reqText(2, 40, "Tên nhóm cần 2–40 ký tự") });
@@ -311,9 +266,3 @@ export const postSchema = z
     if (v.status === "da-dang" && !v.body) ctx.addIssue({ code: "custom", path: ["body"], message: "Bài chưa có nội dung nên chưa đăng được" });
   });
 
-export const reviewSchema = z.object({
-  author_name: reqText(2, 60, "Bạn điền tên người đánh giá nhé"),
-  rating: int(1, 5, "Chấm từ 1 đến 5 sao"),
-  body: nullText(1000),
-  course_id: optId,
-});

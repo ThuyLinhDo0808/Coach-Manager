@@ -2,7 +2,6 @@ import Link from "next/link";
 import { deleteReview, moveVideo, toggleReviewPin, toggleReviewPublic } from "@/app/quan-ly/noi-dung/actions";
 import { PageHead } from "@/components/admin-shell";
 import { PostForm } from "@/components/content/post-form";
-import { ReviewForm } from "@/components/content/review-form";
 import { VideoForm, VideoGroupsCard } from "@/components/content/video-forms";
 import { ConfirmButton } from "@/components/form-kit";
 import { Icon } from "@/components/icon";
@@ -28,7 +27,7 @@ export type ContentData = { groups: VideoGroupAdmin[]; videos: VideoAdmin[]; pos
 export type ContentParams = { tab?: string; v?: string; them?: string; id?: string; moi?: string };
 
 /** Thư viện giảng dạy (video) ở mục Đào tạo; Bài viết (đăng lên trang chủ Academy) là mục riêng ở Kinh doanh; Đánh giá ở mục Học viên. */
-export function ContentView({ data, params, only }: { data: ContentData; params: ContentParams; only?: "danh-gia" | "bai-viet" }) {
+export function ContentView({ data, params, only }: { data: ContentData; params: ContentParams; only?: "bai-viet" }) {
   if (only === "bai-viet") {
     const published = data.posts.filter((p) => p.status === "da-dang").length;
     return (
@@ -39,19 +38,6 @@ export function ContentView({ data, params, only }: { data: ContentData; params:
           </Link>
         </PageHead>
         <PostTab data={data} editId={params.id} writing={Boolean(params.moi)} />
-      </>
-    );
-  }
-  if (only === "danh-gia") {
-    const shown = data.reviews.filter((r) => r.is_public).length;
-    return (
-      <>
-        <PageHead icon="star" color="violet" title="Đánh giá" sub={`${data.reviews.length} đánh giá · ${shown} đang hiện trên trang công khai`}>
-          <a href="#form-danh-gia" className="btn primary">
-            <Icon name="plus" /> Thêm đánh giá
-          </a>
-        </PageHead>
-        <ReviewTab data={data} />
       </>
     );
   }
@@ -185,22 +171,23 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-export function ReviewTab({ data, noForm }: { data: ContentData; noForm?: boolean }) {
+/** Đánh giá đang hiện trên trang công khai (Học viên › Đánh giá › Trên trang công khai). Quản lý không tự thêm đánh giá (03/12/2026). */
+export function ReviewTab({ data }: { data: ContentData }) {
   const { reviews, courses } = data;
   const pinned = reviews.filter((r) => r.is_pinned).length;
   const shown = reviews.filter((r) => r.is_public);
   const average = shown.length ? shown.reduce((s, r) => s + r.rating, 0) / shown.length : null;
   return (
-    <div className={noForm ? "grid" : "grid items-start gap-4 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"}>
+    <div className="grid">
       <div className="card min-w-0">
         <h2 className="h2">
-          {noForm ? "Đang hiện trên trang công khai" : "Đánh giá"}
+          Đang hiện trên trang công khai
           <span className="text-[13px] font-medium text-faint">
             {average != null ? `${average.toFixed(1).replace(".", ",")} sao · ` : ""}
             ghim {pinned}/{MAX_PINNED_REVIEWS}
           </span>
         </h2>
-        {reviews.length === 0 && <div className="text-muted">{noForm ? "Chưa có đánh giá nào trên trang công khai. Đăng nhận xét của học viên ở mục “Đánh giá của học viên”." : "Chưa có đánh giá nào. Thêm đánh giá của học viên ở khung bên cạnh."}</div>}
+        {reviews.length === 0 && <div className="text-muted">Chưa có đánh giá nào trên trang công khai. Đăng nhận xét của học viên ở mục “Đánh giá của học viên”.</div>}
         {reviews.map((r) => {
           const course = courses.find((c) => c.id === r.course_id)?.title;
           const canPin = r.is_pinned || (pinned < MAX_PINNED_REVIEWS && r.is_public);
@@ -238,7 +225,6 @@ export function ReviewTab({ data, noForm }: { data: ContentData; noForm?: boolea
         })}
         {reviews.length > 0 && <p className="divide-row pt-3 text-xs text-faint">Ghim tối đa {MAX_PINNED_REVIEWS} đánh giá lên đầu trang Đánh giá. Đánh giá đang ẩn thì khách không thấy.</p>}
       </div>
-      {!noForm && <ReviewForm key={`moi-${reviews.length}`} courses={courses} />}
     </div>
   );
 }

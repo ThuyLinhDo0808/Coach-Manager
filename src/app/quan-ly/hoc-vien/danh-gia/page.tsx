@@ -279,7 +279,7 @@ export default async function DanhGiaPage({ searchParams }: { searchParams: Prom
         </section>
       )}
 
-      {view === "cong-khai" && <ReviewTab data={{ groups: [], videos: [], posts: [], reviews: publicReviews, courses: courseOptions }} noForm />}
+      {view === "cong-khai" && <ReviewTab data={{ groups: [], videos: [], posts: [], reviews: publicReviews, courses: courseOptions }} />}
     </>
   );
 }

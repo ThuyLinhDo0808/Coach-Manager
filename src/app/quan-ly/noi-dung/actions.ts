@@ -7,7 +7,7 @@ import { estimateReadMinutes } from "@/lib/content";
 import { MAX_PINNED_REVIEWS } from "@/lib/content-types";
 import { fieldErrors } from "@/lib/lead-schema";
 import { requireOwner } from "@/lib/owner";
-import { postSchema, reviewSchema, videoGroupSchema, videoSchema } from "@/lib/settings-schema";
+import { postSchema, videoGroupSchema, videoSchema } from "@/lib/settings-schema";
 import type { FormState } from "@/lib/settings-types";
 import { uniqueSlug } from "@/lib/slug";
 import { serverClient } from "@/lib/supabase/server";
@@ -196,23 +196,6 @@ export async function deletePost(form: FormData) {
   redirect("/quan-ly/bai-viet");
 }
 
-// ---------------------------------------------------------------- đánh giá
-export async function addReview(_prev: FormState, payload: unknown): Promise<FormState> {
-  const session = await requireOwner();
-  const parsed = reviewSchema.safeParse(payload);
-  if (!parsed.success) return invalid(parsed.error);
-
-  const supabase = await serverClient();
-  if (!(await ownsCourse(supabase, session.coach.id, parsed.data.course_id))) {
-    return { ok: false, message: "Khoá đã chọn không còn nữa.", errors: { course_id: "Bạn chọn lại khoá nhé" } };
-  }
-  const { error } = await supabase.from("reviews").insert({ ...parsed.data, coach_id: session.coach.id });
-  if (error) return failed("addReview", error);
-  refresh();
-  return { ok: true, message: "Đã thêm đánh giá" };
-}
-
-/** Ghim / bỏ ghim. Tối đa 3 đánh giá được ghim; quá số đó thì không làm gì (nút trên giao diện đã khoá). */
 export async function toggleReviewPin(form: FormData) {
   const session = await requireOwner();
   const id = String(form.get("id"));

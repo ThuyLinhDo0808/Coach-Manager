@@ -2,14 +2,10 @@ import { describe, expect, it } from "vitest";
 import { fieldErrors } from "./lead-schema";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
-  bankAccountName,
   courseSchema,
-  notifySchema,
-  payoutSchema,
   permissionsSchema,
   postSchema,
   profileSchema,
-  reviewSchema,
   rulesSchema,
   teamProfileSchema,
   templateSchema,
@@ -134,19 +130,15 @@ describe("courseSchema", () => {
   });
 });
 
-describe("rulesSchema, notifySchema, permissionsSchema", () => {
+describe("rulesSchema, permissionsSchema", () => {
   it("nhận đúng giá trị mặc định", () => {
     expect(rulesSchema.parse(DEFAULT_SETTINGS.rules)).toEqual(DEFAULT_SETTINGS.rules);
-    expect(notifySchema.parse(DEFAULT_SETTINGS.notify)).toEqual(DEFAULT_SETTINGS.notify);
     expect(permissionsSchema.parse({ permissions: DEFAULT_SETTINGS.permissions, lead_assign: DEFAULT_SETTINGS.lead_assign })).toEqual({
       permissions: DEFAULT_SETTINGS.permissions,
       lead_assign: DEFAULT_SETTINGS.lead_assign,
     });
   });
-  it("bỏ khoá lạ, từ chối thiếu khoá và giờ sai", () => {
-    const withExtra = { ...DEFAULT_SETTINGS.notify, events: { ...DEFAULT_SETTINGS.notify.events, la: { bell: true, email: true, zalo: true } } };
-    expect(Object.keys(notifySchema.parse(withExtra).events)).not.toContain("la");
-    expect(notifySchema.safeParse({ ...DEFAULT_SETTINGS.notify, quiet: { on: true, from: "25:00", to: "07:00" } }).success).toBe(false);
+  it("từ chối thiếu khoá", () => {
     expect(permissionsSchema.safeParse({ permissions: {}, lead_assign: DEFAULT_SETTINGS.lead_assign }).success).toBe(false);
   });
   it("quy định: số nhập dạng chữ, phần trăm quá 100 bị từ chối", () => {
@@ -154,31 +146,6 @@ describe("rulesSchema, notifySchema, permissionsSchema", () => {
     expect(rulesSchema.safeParse({ ...DEFAULT_SETTINGS.rules, refund_pct: "120" }).success).toBe(false);
   });
 });
-
-describe("payoutSchema", () => {
-  const base = { bank_bin: "970436", account_no: "0071 0009 1234 58", account_name: "Nguyễn Trung Muối", deposit_pct: 30, offer_days: "3", accept_cash: true, require_proof: false };
-  it("nhận tài khoản ảo (VA) có chữ cái, viết hoa", () => {
-    expect(payoutSchema.parse({ ...base, bank_bin: "970418", account_no: "96247nz 8504" }).account_no).toBe("96247NZ8504");
-  });
-  it("chuẩn hoá số tài khoản và tên chủ tài khoản", () => {
-    expect(payoutSchema.parse(base)).toMatchObject({ bank_bin: "970436", account_no: "0071000912345" + "8", account_name: "NGUYEN TRUNG MUOI", deposit_pct: 30, offer_days: 3 });
-  });
-  it("cho để trống cả ba ô ngân hàng", () => {
-    expect(payoutSchema.safeParse({ ...base, bank_bin: "", account_no: "", account_name: "" }).success).toBe(true);
-  });
-  it("điền dở thì chỉ ra ô còn thiếu", () => {
-    const r = payoutSchema.safeParse({ ...base, account_no: "" });
-    expect(r.success).toBe(false);
-    if (!r.success) expect(fieldErrors(r.error)).toEqual({ account_no: "Bạn điền số tài khoản nhé" });
-  });
-  it("từ chối mã ngân hàng ngoài danh sách", () => {
-    expect(payoutSchema.safeParse({ ...base, bank_bin: "123456" }).success).toBe(false);
-  });
-  it("bankAccountName: viết hoa không dấu, gộp khoảng trắng", () => {
-    expect(bankAccountName("  đỗ  thuỳ linh ")).toBe("DO THUY LINH");
-  });
-});
-
 
 describe("templateSchema", () => {
   it("chỉ nhận key của 5 mẫu mặc định, nội dung không trống", () => {
@@ -210,12 +177,6 @@ describe("nội dung", () => {
     const r = postSchema.safeParse({ ...post, body: " ", status: "da-dang" });
     expect(r.success).toBe(false);
     if (!r.success) expect(fieldErrors(r.error)).toEqual({ body: "Bài chưa có nội dung nên chưa đăng được" });
-  });
-
-  it("đánh giá: 1 đến 5 sao", () => {
-    expect(reviewSchema.parse({ author_name: "Chị Hà", rating: 5, body: "", course_id: "" })).toEqual({ author_name: "Chị Hà", rating: 5, body: null, course_id: null });
-    expect(reviewSchema.safeParse({ author_name: "Chị Hà", rating: 6, body: "", course_id: "" }).success).toBe(false);
-    expect(reviewSchema.safeParse({ author_name: "", rating: 5, body: "", course_id: "" }).success).toBe(false);
   });
 });
 

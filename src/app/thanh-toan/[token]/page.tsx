@@ -3,6 +3,7 @@ import { LogoMark } from "@/components/public-shell";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { Icon } from "@/components/icon";
+import { getCoach } from "@/lib/data";
 import { hasSupabase } from "@/lib/env";
 import { dong } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
@@ -36,6 +37,10 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
   if (error || !data) notFound();
   const o = data as OfferView;
   const payout = getSettings({ payout: o.payout }).payout;
+  // Học viên trả tiền cho trung tâm (tài khoản do Admin NexusZone khai) nên hỏi trung tâm, không "nhắn coach" (05/12/2026).
+  const center = await getCoach().catch(() => null);
+  const hotline = center?.contacts?.hotline || (center?.contacts?.show_phone ? center.contacts.phone : "") || "";
+  const askCenter = hotline ? `liên hệ trung tâm qua hotline ${hotline}` : "liên hệ trung tâm";
   const expired = o.status === "cho" && o.expires_on != null && o.expires_on < vnDate();
   const open = o.status === "cho" && !expired;
   const qr = open && canMakeQr(payout)
@@ -56,22 +61,22 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
 
           {o.status === "da-xac-nhan" && (
             <div className="mt-4 rounded-[14px] bg-goodbg px-4 py-3 text-center font-semibold text-good" role="status">
-              <Icon name="check" className="mr-1 inline" /> Coach đã xác nhận nhận tiền. Hẹn gặp bạn ở sân!
+              <Icon name="check" className="mr-1 inline" /> Trung tâm đã xác nhận nhận tiền. Hẹn gặp bạn ở sân!
             </div>
           )}
           {o.status === "da-bao" && o.bank_received && (
             <div className="mt-4 rounded-[14px] bg-goodbg px-4 py-3 text-center font-semibold text-good" role="status">
-              <Icon name="check" className="mr-1 inline" /> Ngân hàng đã nhận tiền của bạn. Coach sẽ xác nhận và xếp lớp sớm.
+              <Icon name="check" className="mr-1 inline" /> Ngân hàng đã nhận tiền của bạn. Trung tâm sẽ xác nhận và xếp lớp sớm.
             </div>
           )}
           {o.status === "da-bao" && !o.bank_received && (
             <div className="mt-4 rounded-[14px] bg-warnbg px-4 py-3 text-center font-semibold text-warn" role="status">
-              Đã ghi nhận bạn báo chuyển khoản. Coach sẽ kiểm tra và xác nhận sớm.
+              Đã ghi nhận bạn báo chuyển khoản. Trung tâm sẽ kiểm tra và xác nhận sớm.
             </div>
           )}
           {(o.status === "huy" || expired) && (
             <div className="mt-4 rounded-[14px] bg-badbg px-4 py-3 text-center font-semibold text-bad" role="alert">
-              {expired ? "Ưu đãi này đã hết hạn." : "Ưu đãi này đã được huỷ."} Bạn nhắn coach để nhận link mới nhé.
+              {expired ? "Ưu đãi này đã hết hạn." : "Ưu đãi này đã được huỷ."} Bạn {askCenter} để nhận link mới nhé.
             </div>
           )}
 
@@ -79,7 +84,7 @@ export default async function ThanhToanPage({ params }: { params: Promise<{ toke
             <div className="mx-auto mt-5 w-[220px] rounded-[18px] border border-line p-3" role="img" aria-label="Mã VietQR chuyển khoản" dangerouslySetInnerHTML={{ __html: qr }} />
           )}
           {open && !qr && (
-            <div className="soft mt-4 text-center text-[13px] text-muted">Coach chưa khai tài khoản nhận tiền. Bạn nhắn coach để lấy thông tin chuyển khoản.</div>
+            <div className="soft mt-4 text-center text-[13px] text-muted">Trung tâm chưa có tài khoản nhận tiền trên trang này. Bạn {askCenter} để lấy thông tin chuyển khoản.</div>
           )}
 
           <div className="mt-4">

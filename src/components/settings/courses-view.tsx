@@ -44,7 +44,7 @@ export function CoursesView({
           aria-label="Danh sách khoá học"
         >
           <div className="px-2.5 pt-1.5 pb-2 text-[13px] font-medium text-faint">
-            Khoá học · {courses.length}
+            Chương trình học · {courses.length}
           </div>
           {courses.length === 0 && (
             <div className="px-2.5 pb-2 text-[13px] text-muted">

@@ -243,7 +243,7 @@ export function ClassForm({
 
       <div className="grid gap-3.5 md:grid-cols-4">
         <div className="field">
-          <label htmlFor="c_program">Khoá học</label>
+          <label htmlFor="c_program">Chương trình học</label>
           <select id="c_program" name="program" className="input" value={program} onChange={(e) => (setProgram(e.target.value), setNo(null), setOwnPrice(null))}>
             {PROGRAMS.map((p) => (
               <option key={p} value={p}>

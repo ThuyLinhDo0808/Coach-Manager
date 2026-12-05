@@ -32,7 +32,14 @@ const nextConfig: NextConfig = {
   },
   // Tạm thời (307): đổi trang đích sau này không bị trình duyệt nhớ.
   async redirects() {
-    return TO_ACADEMY.map(([source, to]) => ({ source, destination: `${ACADEMY}${to === "/" ? "" : to}`, permanent: false }));
+    return [
+      ...TO_ACADEMY.map(([source, to]) => ({ source, destination: `${ACADEMY}${to === "/" ? "" : to}`, permanent: false })),
+      // Đường đăng nhập học viên cũ qua NexusZone (bỏ 05/12/2026): mọi người đăng nhập ở /dang-nhap.
+      { source: "/hoc-vien/vao", destination: "/dang-nhap", permanent: false },
+      { source: "/hoc-vien/dang-nhap/nexuszone", destination: "/dang-nhap", permanent: false },
+      // Lịch rảnh 1-1 cũ (bỏ 05/12/2026): giờ trống xem trên lưới Lịch dạy.
+      { source: "/quan-ly/lich-day/gio-ranh", destination: "/quan-ly/lich-day", permanent: false },
+    ];
   },
   images: {
     remotePatterns: [

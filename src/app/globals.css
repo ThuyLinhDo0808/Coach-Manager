@@ -405,11 +405,6 @@ body {
   .week a.on b { color: var(--color-on); }
   .week a.on i.has { background: var(--color-lime); }
   /* một dòng trong lịch (giờ · vạch màu · nội dung · trạng thái) */
-  .slot { display: grid; grid-template-columns: 52px 3px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 8px; border-radius: 14px; }
-  .slot:hover { background: var(--color-hover); }
-  .slot .t { font-size: 13px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-  .slot .bar { height: 36px; border-radius: 3px; background: var(--color-navy); }
-  .slot.now { background: color-mix(in oklab, var(--color-lime) 18%, var(--color-card)); }
 
   /* khung khu Coach / Học viên (mẫu Tutelo): thanh biểu tượng hẹp + khung trắng bo lớn */
   .app.railed { grid-template-columns: 92px minmax(0, 1fr); background: var(--color-frame); }

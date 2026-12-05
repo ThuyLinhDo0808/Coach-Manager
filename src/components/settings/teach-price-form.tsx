@@ -42,7 +42,7 @@ export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPric
         <div className="card">
           <h2 className="h2">
             <span>
-              Học phí theo khoá học
+              Học phí theo chương trình học
               <span className="sub mt-0.5 block font-normal">Giá 1 giờ dạy cho 1 học viên. Chọn nhiều khoá học cùng giá trong một dòng.</span>
             </span>
             <button type="button" className="btn sm" onClick={add}>
@@ -54,7 +54,7 @@ export function TeachPriceForm({ prices, services, matrix }: { prices: TeachPric
             {rows.map((r, i) => (
               <section key={i} className="grid gap-3 rounded-[16px] bg-[var(--color-soft)] p-3.5 lg:grid-cols-[minmax(0,1.6fr)_120px_170px_minmax(0,1.3fr)_auto] lg:items-start">
                 <div className="field">
-                  <span className="label">Khoá học</span>
+                  <span className="label">Chương trình học</span>
                   <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Khoá học dòng ${i + 1}`}>
                     {PROGRAMS.map((p) => {
                       const on = r.programs.includes(p);
