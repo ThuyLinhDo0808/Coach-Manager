@@ -6,6 +6,7 @@ import { getSettings } from "@/lib/settings";
 import { notFound } from "next/navigation";
 import { ActionForm, Submit } from "@/components/action-form";
 import { PageHead } from "@/components/admin-shell";
+import { MaybeLink } from "@/components/maybe-link";
 import { Icon } from "@/components/icon";
 import { deleteStudent, graduate, setEnrollmentLevel, updateStudent } from "@/app/quan-ly/_actions/teaching";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -198,20 +199,22 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
               return (
                 <div key={e.id} className={`py-[9px] ${i ? "divide-row" : ""}`}>
                 <div className="flex items-center gap-2">
-                  <Link href={`${Z}/khoa-hoc/${e.class_id}`} className="min-w-0 flex-1">
-                    <b className="block truncate">{classOf(e.class_id)?.title ?? "Lớp đã xoá"}</b>
+                  {/* Khu Coach chỉ đọc được lớp mình dạy: lớp khác của học viên hiện chữ, không có link (05/12/2026). */}
+                  <MaybeLink href={classOf(e.class_id) ? `${Z}/khoa-hoc/${e.class_id}` : null} className="min-w-0 flex-1">
+                    <b className="block truncate">{classOf(e.class_id)?.title ?? "Lớp do coach khác dạy"}</b>
                     <div className="text-[13px] text-faint">
                       {done}
                       {e.sessions_total ? `/${e.sessions_total}` : ""} buổi
                       {levelText(e.level_start, e.level_end) ? ` · trình độ ${levelText(e.level_start, e.level_end)}` : ""}
                     </div>
-                  </Link>
+                  </MaybeLink>
                   {e.status === "tot-nghiep" ? (
                     <Link href={`${Z}/hoc-vien/${id}?chung_nhan=${e.id}#chung-nhan`} className="pill good">Tốt nghiệp</Link>
                   ) : (
                     <span className={`pill ${e.status === "dang-hoc" ? "warn" : "n"}`}>{e.status === "dang-hoc" ? "Đang học" : "Đã nghỉ"}</span>
                   )}
                 </div>
+                {classOf(e.class_id) && (
                 <details className="mt-1.5">
                   <summary className="cursor-pointer text-[13px] font-semibold text-navy">Chấm trình độ đầu / cuối khoá</summary>
                   <ActionForm action={setEnrollmentLevel} className="mt-2 grid grid-cols-2 items-end gap-2">
@@ -233,6 +236,7 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                     <Submit className="btn sm primary w-fit">Lưu trình độ</Submit>
                   </ActionForm>
                 </details>
+                )}
                 </div>
               );
             })}

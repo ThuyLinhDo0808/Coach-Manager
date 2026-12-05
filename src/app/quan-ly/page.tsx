@@ -125,7 +125,7 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
   const isSale = session.roles.includes("sale") && may("tuyen-sinh");
   const waiting = leads.filter((l) => l.status === "moi" && (l.assigned_to === me || !l.assigned_to));
   const reminders = leads
-    .filter((l) => l.remind_on && l.remind_on <= today && OPEN_STATUSES.includes(l.status) && (l.assigned_to === me || !l.assigned_to))
+    .filter((l) => l.remind_on && l.remind_on <= today && (OPEN_STATUSES.includes(l.status) || l.status === "danh-sach-cho") && (l.assigned_to === me || !l.assigned_to))
     .sort((a, b) => (a.remind_on! < b.remind_on! ? -1 : 1));
   const closedMine = leads.filter((l) => l.closer_id === me && l.closed_at && vnDate(l.closed_at).slice(0, 7) === month);
   const mm = Number(today.slice(5, 7));

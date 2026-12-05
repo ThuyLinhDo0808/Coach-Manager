@@ -447,6 +447,17 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
               </p>
             );
           })()}
+          {/* Nội dung buổi (05/12/2026): coach ghi chủ đề + việc đã dạy ngay trong popup điểm danh (trang buổi riêng chuyển về đây). */}
+          {coachZone && canMark && ddS.status !== "huy" && (
+            <form action={updateSession} className="mt-3 grid gap-2 rounded-[14px] border border-[var(--color-line)] p-3">
+              <input type="hidden" name="id" value={ddS.id} />
+              <input type="hidden" name="back" value={`${here}?dd=${ddS.id}`} />
+              <label htmlFor="dd_topic" className="text-[13px] font-medium">Nội dung {n(ddS).toLowerCase()}</label>
+              <input id="dd_topic" name="topic" className="input" maxLength={200} placeholder="Chủ đề buổi học" defaultValue={ddS.topic ?? ""} />
+              <textarea name="plan" className="input" style={{ minHeight: 80 }} maxLength={2000} placeholder={"Mỗi dòng một việc, ví dụ:\nKhởi động bước chân 10 phút\nVolley chặn bóng thấp, 3 × 20 quả"} defaultValue={ddS.plan ?? ""} aria-label="Việc trong buổi" />
+              <button className="btn sm ghost w-fit"><Icon name="pen" size={14} /> Lưu nội dung</button>
+            </form>
+          )}
           {coachZone && (
           <div className="mt-3">
             <CheckinQr

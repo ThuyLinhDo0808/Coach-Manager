@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
+import { RichText } from "@/components/rich-text";
 import { getTeamMember } from "@/lib/data";
 import { firstWindows } from "@/lib/free-times";
 import { getFreeTimes } from "@/lib/free-times-data";
@@ -73,10 +74,24 @@ export default async function TeacherProfile({ params, searchParams }: { params:
               ))}
             </div>
           )}
+          {/* Giới thiệu trình bày như trang hồ sơ công khai /doi-ngu/<mã> (RichText: tiêu đề, gạch đầu dòng, in đậm). */}
           {t.bio && (
             <section>
               <h2 className="h2">Giới thiệu</h2>
-              <p className="whitespace-pre-line text-muted">{t.bio}</p>
+              <RichText text={t.bio} />
+            </section>
+          )}
+          {t.teaching_style.length > 0 && (
+            <section>
+              <h2 className="h2">Phong cách giảng dạy</h2>
+              <ul className="grid gap-2">
+                {t.teaching_style.map((x) => (
+                  <li key={x} className="flex gap-2.5 text-[14.5px]">
+                    <Icon name="check" size={16} className="mt-0.5 flex-none text-navy" />
+                    <span>{x}</span>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
           {t.strengths.length > 0 && (
@@ -111,7 +126,19 @@ export default async function TeacherProfile({ params, searchParams }: { params:
         <aside className="gpanel" id="dat-lich">
           <div>
             <h2 className="h2">Giờ trống gần nhất</h2>
-            {free.length === 0 && <p className="sub">Coach chưa có giờ trống trong 2 tuần tới. Bạn nhắn tin để hẹn lịch nhé.</p>}
+            {/* Không có giờ trống: không để ngõ cụt — nút nhắn tin ngay tại đây (05/12/2026). */}
+            {free.length === 0 && (
+              <div className="grid gap-3">
+                <p className="sub">{t.display_name} chưa có giờ trống trong 2 tuần tới. Bạn nhắn tin để hẹn lịch nhé.</p>
+                <form action={startChat}>
+                  <input type="hidden" name="coach_id" value={center.coach_id} />
+                  {t.user_id && <input type="hidden" name="staff" value={t.user_id} />}
+                  <button className="btn primary w-full">
+                    <Icon name="chat" size={16} /> {t.user_id ? `Nhắn tin cho ${t.display_name}` : "Nhắn tin cho trung tâm"}
+                  </button>
+                </form>
+              </div>
+            )}
             <div className="grid gap-2.5">
               {free.map(({ date, from, to, starts_at }, i) => (
                 <Link key={starts_at} href={`/hoc-vien/giang-vien/${t.slug}?gio=${encodeURIComponent(starts_at)}#dat-lich`} className="flex items-center justify-between gap-3" scroll={false}>

@@ -264,6 +264,8 @@ export async function uploadPublicImage(form: FormData): Promise<{ url?: string;
 
 export async function saveMyProfile(_prev: FormState, payload: unknown): Promise<FormState> {
   const session = await requireSession();
+  // Chỉ người đứng lớp có hồ sơ công khai (05/12/2026): coach, trợ giảng, Quản lý đào tạo. Database cũng chặn (RLS team_profiles).
+  if (!session.allRoles.some((r) => r === "coach" || r === "tro-giang" || r === "chu" || r === "quan-ly")) return { ok: false, message: "Chỉ coach và trợ giảng có hồ sơ giảng viên công khai." };
   const parsed = myProfileSchema.safeParse(payload);
   if (!parsed.success) return invalid(parsed.error);
   const profile = parsed.data;

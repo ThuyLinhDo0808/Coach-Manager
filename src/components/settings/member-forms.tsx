@@ -81,7 +81,7 @@ export function PermissionsForm({ permissions, leadAssign }: { permissions: Perm
           <span className="font-medium">Báo khi nhu cầu quá 24 giờ chưa gọi</span>
           <Switch checked={v.lead_assign.alert_24h} onChange={(on) => assign({ alert_24h: on })} label="Báo khi nhu cầu quá 24 giờ chưa gọi" />
         </div>
-        <Notice>Hiện mới lưu lựa chọn. Nhu cầu mới vẫn vào cột Mới; xoay vòng tự động chưa chạy. Ai chốt được thì người đó là sale của học viên.</Notice>
+        <Notice>Xoay vòng: mỗi nhu cầu mới tự giao cho sale lâu nhất chưa nhận nhu cầu (database chia lúc nhu cầu vào). Báo quá 24 giờ: hiện trong chuông Việc cần xử lý và gửi email nhắc buổi sáng (nếu Admin bật email). Ai chốt được thì người đó là sale của học viên.</Notice>
       </div>
       <SaveBar save={save} label="Lưu cách chia nhu cầu" />
     </form>

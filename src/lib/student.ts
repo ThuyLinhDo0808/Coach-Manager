@@ -49,7 +49,19 @@ export type PortalCenter = {
   center_avatar: string | null;
   notice_hours: number;
   student: { id: string; full_name: string; status: string; dupr_start: number | null; dupr_current: number | null; linked_at: string | null };
-  packages: { enrollment_id: string; class_title: string; sessions_total: number | null; used: number; status: string; final_dupr: number | null }[];
+  packages: {
+    enrollment_id: string;
+    class_title: string;
+    sessions_total: number | null;
+    used: number;
+    status: string;
+    final_dupr: number | null;
+    /** Trình độ coach chấm đầu / cuối khoá, lời tổng kết, video tổng kết (20271205140000, chưa chạy migration thì không có). */
+    level_start?: number | null;
+    level_end?: number | null;
+    final_note?: string | null;
+    final_video_url?: string | null;
+  }[];
   sessions: PortalSession[];
   feedback: PortalFeedback[];
   videos: { id: string; title: string; youtube_id: string; description: string | null; level: string | null; duration_text: string | null }[];
