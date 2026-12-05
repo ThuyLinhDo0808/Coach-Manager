@@ -208,6 +208,8 @@ export type Lead = {
   /** Người chốt (sale nhận 10%); bắt buộc khi Đã chốt. */
   closer_id?: string | null;
   closed_at?: string | null;
+  /** Lúc chuyển sang Không thành (20271205160000_academy_lead_lost_at.sql bên NexusZone Play). */
+  lost_at?: string | null;
   /** Quản lý đào tạo đã xác nhận / xếp lớp sau khi chốt. */
   ops_confirmed_by?: string | null;
   ops_confirmed_at?: string | null;
