@@ -9,13 +9,14 @@ import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { TodoButton, TodoPopup } from "@/components/todo-board";
 import { markBirthdayGift } from "@/app/quan-ly/_actions/teaching";
-import { getLeads } from "@/lib/admin-data";
+import { getAdminCourses, getLeads } from "@/lib/admin-data";
+import { getStaffThreads } from "@/lib/chat-data";
 import { can, requireSession } from "@/lib/auth";
 import type { Perm } from "@/lib/permissions";
 import { getTodo } from "@/lib/todo";
 import { formatVnd } from "@/lib/format";
 import { LEAD_STATUSES } from "@/lib/types";
-import { OPEN_STATUSES } from "@/lib/leads";
+import { ageText, closeRate, isOverdue, OPEN_STATUSES } from "@/lib/leads";
 import { monthRange, totals } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
 import { payoutDb } from "@/lib/split-data";
@@ -120,15 +121,55 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
   // Lịch dạy chỉ hiện cho người xem được lịch (sale không có: khối này luôn trống và dẫn tới trang họ không vào được).
   const showSchedule = may("lich-trung-tam") || may("lich-cua-toi");
 
-  // ---- Việc tuyển sinh của tôi (sale, 05/12/2026): nhu cầu mới chờ gọi, việc nhắc hôm nay, chốt tháng này.
+  // ---- Việc tuyển sinh của tôi (sale, 05/12/2026): chỉ nhu cầu giao cho mình hoặc chưa giao ai.
+  // 4 ô: mới chờ gọi (kèm số quá 24 giờ), nhắc hôm nay, chờ đóng tiền, chốt tháng này (kèm tỉ lệ chốt của mình);
+  // 4 danh sách: cần gọi ngay (quá hạn nhắc + quá 24 giờ), học thử sắp tới, tin nhắn chờ trả lời, danh sách chờ đã có lớp mở.
   const me = session.userId;
   const isSale = session.roles.includes("sale") && may("tuyen-sinh");
-  const waiting = leads.filter((l) => l.status === "moi" && (l.assigned_to === me || !l.assigned_to));
-  const reminders = leads
-    .filter((l) => l.remind_on && l.remind_on <= today && (OPEN_STATUSES.includes(l.status) || l.status === "danh-sach-cho") && (l.assigned_to === me || !l.assigned_to))
+  const mine = leads.filter((l) => l.assigned_to === me || !l.assigned_to);
+  const waiting = mine.filter((l) => l.status === "moi");
+  const overdue = waiting.filter((l) => isOverdue(l, now));
+  const reminders = mine
+    .filter((l) => l.remind_on && l.remind_on <= today && (OPEN_STATUSES.includes(l.status) || l.status === "danh-sach-cho"))
     .sort((a, b) => (a.remind_on! < b.remind_on! ? -1 : 1));
+  const payWait = mine.filter((l) => l.status === "cho-dong-tien");
   const closedMine = leads.filter((l) => l.closer_id === me && l.closed_at && vnDate(l.closed_at).slice(0, 7) === month);
+  // Tỉ lệ chốt của tôi: nhu cầu tôi chốt / (tôi chốt + nhu cầu giao tôi không thành), tính trên mọi thời gian.
+  const myDone = leads.filter((l) => (l.status === "da-chot" && l.closer_id === me) || (l.status === "khong-thanh" && l.assigned_to === me));
+  const myRate = closeRate(myDone);
   const mm = Number(today.slice(5, 7));
+  const callNow = [
+    ...overdue.map((l) => ({ lead: l, pill: `Chờ ${ageText(l.created_at, now)}`, bad: true })),
+    ...reminders.filter((l) => !overdue.includes(l)).map((l) => ({ lead: l, pill: l.remind_on! < today ? `Hẹn ${dmy(l.remind_on!)}` : "Hẹn hôm nay", bad: l.remind_on! < today })),
+  ];
+  const mineIds = new Set(mine.map((l) => l.id));
+  const trialsSoon = sessions
+    .filter((s) => s.kind === "hoc-thu" && s.status !== "huy" && s.lead_id && mineIds.has(s.lead_id) && new Date(s.ends_at).getTime() >= now && vnDate(s.starts_at) <= addDays(today, 7))
+    .sort((a, b) => (a.starts_at < b.starts_at ? -1 : 1));
+  const leadById = (id: string | null) => leads.find((l) => l.id === id);
+  const [inbox, courses] = isSale
+    ? await Promise.all([may("tin-nhan") ? getStaffThreads(session) : Promise.resolve([]), getAdminCourses(session.coach.id)])
+    : [[], []];
+  const unanswered = inbox.filter((th) => th.last?.from_student && !th.done);
+  // Danh sách chờ có lớp mở: lớp đang tuyển (chưa kết thúc / huỷ) cùng khoá nhu cầu chọn, hoặc tên khoá / lớp nằm trong mục quan tâm.
+  const openClasses = isSale ? classes.filter((c) => c.is_recruiting && (c.status === "sap-dien-ra" || c.status === "dang-dien-ra")) : [];
+  const norm = (x: string) => x.trim().toLowerCase();
+  const matchClass = (l: (typeof leads)[number]) => {
+    const wants = l.interests.map(norm);
+    return openClasses.find((c) => {
+      const course = courses.find((k) => k.id === c.course_id)?.title;
+      return (l.course_id && c.course_id === l.course_id) || wants.includes(norm(c.title)) || (course != null && wants.includes(norm(course)));
+    });
+  };
+  const waitNewClass = mine
+    .filter((l) => l.status === "danh-sach-cho")
+    .map((l) => ({ lead: l, cls: matchClass(l) }))
+    .filter((x): x is { lead: (typeof leads)[number]; cls: (typeof classes)[number] } => Boolean(x.cls));
+  const hm = (iso: string) => new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(iso));
+  const dayLabel = (iso: string) => {
+    const d = vnDate(iso);
+    return d === today ? "Hôm nay" : d === addDays(today, 1) ? "Ngày mai" : dmy(d);
+  };
 
   return (
     <>
@@ -159,38 +200,78 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
             </Link>
           </div>
           <div className="card !p-0">
-            <div className={`kstrip ${reminders.length ? "" : "!border-b-0"}`}>
+            <div className="kstrip !border-b-0">
               <Link href={`${Z}/nhu-cau?cot=moi`}>
                 <span className="l">Mới chờ gọi</span>
                 <b className="num">{waiting.length}</b>
-                <span className="s">{waiting.filter((l) => !l.assigned_to).length ? `${waiting.filter((l) => !l.assigned_to).length} chưa giao ai` : "Đều đã giao bạn"}</span>
+                <span className={`s ${overdue.length ? "!text-bad" : ""}`}>
+                  {overdue.length ? `${overdue.length} quá 24 giờ chưa gọi` : waiting.filter((l) => !l.assigned_to).length ? `${waiting.filter((l) => !l.assigned_to).length} chưa giao ai` : "Không ai chờ quá 24 giờ"}
+                </span>
               </Link>
               <Link href={reminders[0] ? `${Z}/nhu-cau?id=${reminders[0].id}#chi-tiet` : `${Z}/nhu-cau?sale=${me}`}>
                 <span className="l">Nhắc hôm nay</span>
                 <b className={`num ${reminders.some((l) => l.remind_on! < today) ? "text-bad" : ""}`}>{reminders.length}</b>
                 <span className="s">{reminders.some((l) => l.remind_on! < today) ? `${reminders.filter((l) => l.remind_on! < today).length} việc đã quá hạn` : "Theo ngày hẹn gọi lại"}</span>
               </Link>
+              <Link href={`${Z}/nhu-cau?cot=cho-dong-tien`}>
+                <span className="l">Chờ đóng tiền</span>
+                <b className="num">{payWait.length}</b>
+                <span className="s">Đã đồng ý học, chưa đóng</span>
+              </Link>
               <Link href={`${Z}/nhu-cau?cot=da-chot&sale=${me}`}>
                 <span className="l">Chốt tháng {mm}</span>
                 <b className="num">{closedMine.length}</b>
-                <span className="s">Bạn là người chốt</span>
+                <span className="s">{myRate != null ? `Tỉ lệ chốt của bạn ${myRate}%` : "Chưa có nhu cầu kết thúc"}</span>
               </Link>
             </div>
-            {reminders.length > 0 && (
-              <div className="px-[22px] py-2">
-                {reminders.slice(0, 5).map((l) => (
-                  <Link key={l.id} href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="divide-row flex items-center gap-3 py-2.5 first:border-t-0">
-                    <Avatar name={l.full_name} size={32} soft />
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate font-medium">{l.full_name}</b>
-                      <span className="sub block truncate">{leadLabel(l.status)} · {l.interests.join(", ") || l.phone}</span>
-                    </span>
-                    <span className={`pill ${l.remind_on! < today ? "bad" : "warn"}`}>{l.remind_on! < today ? `Hẹn ${dmy(l.remind_on!)}` : "Hôm nay"}</span>
-                  </Link>
-                ))}
-                {reminders.length > 5 && <p className="sub py-2">Còn {reminders.length - 5} việc nhắc nữa.</p>}
-              </div>
-            )}
+            <div className="grid lg:grid-cols-2">
+              <SaleList
+                title="Cần gọi ngay"
+                hint="Quá 24 giờ chưa gọi và hẹn gọi lại đã tới"
+                empty="Không có ai cần gọi gấp."
+                more={callNow.length - 5}
+                rows={callNow.slice(0, 5).map(({ lead: l, pill, bad }) => ({
+                  key: l.id, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet`, name: l.full_name,
+                  sub: `${leadLabel(l.status)} · ${l.interests.join(", ") || l.phone}`, pill, tone: bad ? "bad" : "warn",
+                }))}
+              />
+              <SaleList
+                title="Học thử sắp tới"
+                hint="7 ngày tới — nhắc khách trước buổi"
+                empty="Chưa có buổi học thử nào trong 7 ngày tới."
+                more={trialsSoon.length - 5}
+                rows={trialsSoon.slice(0, 5).map((s) => {
+                  const l = leadById(s.lead_id);
+                  return {
+                    key: s.id, href: `${Z}/nhu-cau?id=${s.lead_id}#chi-tiet`, name: l?.full_name ?? "Học thử",
+                    sub: [venueName(s.venue_id), personName(teacherOf(s))].filter(Boolean).join(" · ") || "Chưa xếp sân",
+                    pill: `${dayLabel(s.starts_at)} ${hm(s.starts_at)}`, tone: vnDate(s.starts_at) === today ? "warn" : "n",
+                  };
+                })}
+              />
+              {may("tin-nhan") && (
+                <SaleList
+                  title="Tin nhắn chờ trả lời"
+                  hint="Học viên nhắn trung tâm, chưa ai trả lời"
+                  empty="Đã trả lời hết tin nhắn."
+                  more={unanswered.length - 5}
+                  rows={unanswered.slice(0, 5).map((th) => ({
+                    key: th.id, href: `${Z}/tin-nhan?t=${th.id}`, name: th.student.name,
+                    sub: th.last?.body ?? "", pill: ago(th.last!.created_at), tone: now - new Date(th.last!.created_at).getTime() > 86_400_000 ? "bad" : "warn",
+                  }))}
+                />
+              )}
+              <SaleList
+                title="Danh sách chờ đã có lớp"
+                hint="Lớp đang tuyển đúng khoá họ chờ — gọi báo ngay"
+                empty="Chưa có lớp mở cho người trong danh sách chờ."
+                more={waitNewClass.length - 5}
+                rows={waitNewClass.slice(0, 5).map(({ lead: l, cls }) => ({
+                  key: l.id, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet`, name: l.full_name,
+                  sub: `${cls.title}${cls.start_date ? ` · khai giảng ${dmy(cls.start_date)}` : ""}`, pill: "Có lớp", tone: "good",
+                }))}
+              />
+            </div>
           </div>
         </section>
       )}
@@ -375,5 +456,31 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
       </div>
       {sp.viec && <TodoPopup groups={todo} closeHref={Z} />}
     </>
+  );
+}
+
+type SaleRow = { key: string; href: string; name: string; sub: string; pill: string; tone: "bad" | "warn" | "good" | "n" };
+
+/** Một danh sách ngắn trong khối "Việc tuyển sinh của tôi" (tối đa 5 dòng, còn lại ghi số). */
+function SaleList({ title, hint, empty, rows, more }: { title: string; hint: string; empty: string; rows: SaleRow[]; more: number }) {
+  return (
+    <div className="border-t border-[var(--color-line)] px-[22px] py-4 lg:[&:nth-child(even)]:border-l">
+      <div className="h3 !mb-0">{title}</div>
+      <p className="sub mb-1">{hint}</p>
+      {rows.length === 0 && <p className="sub py-2">{empty}</p>}
+      <div>
+      {rows.map((r) => (
+        <Link key={r.key} href={r.href} className="divide-row flex items-center gap-3 py-2.5 first:border-t-0">
+          <Avatar name={r.name} size={32} soft />
+          <span className="min-w-0 flex-1">
+            <b className="block truncate font-medium">{r.name}</b>
+            <span className="sub block truncate">{r.sub}</span>
+          </span>
+          <span className={`pill ${r.tone}`}>{r.pill}</span>
+        </Link>
+      ))}
+      </div>
+      {more > 0 && <p className="sub pt-1">Còn {more} nữa.</p>}
+    </div>
   );
 }
