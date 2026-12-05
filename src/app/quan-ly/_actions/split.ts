@@ -157,29 +157,3 @@ export async function deleteAssistantRate(form: FormData) {
   revalidatePath(TRO_GIANG);
   redirect(TRO_GIANG);
 }
-
-export async function saveAssistantPayment(form: FormData) {
-  const session = await requireOwner();
-  const month = String(form.get("month"));
-  const db = await serverClient();
-  let proof: string | null = null;
-  try {
-    proof = await uploadProof(db, session.coach.id, "tro-giang", form);
-  } catch (e) {
-    back(`${TRO_GIANG}?thang=${month}`, (e as Error).message);
-  }
-  const paid = Math.max(money(form, "paid_amount") ?? 0, 0);
-  const row: Record<string, unknown> = {
-    coach_id: session.coach.id, month, class_id: String(form.get("class_id")), assistant_id: String(form.get("assistant_id")),
-    student_paid: Math.max(money(form, "student_paid") ?? 0, 0), paid_amount: paid,
-    paid_at: paid > 0 ? new Date().toISOString() : null, note: String(form.get("note") ?? "").trim().slice(0, 200) || null, updated_at: new Date().toISOString(),
-  };
-  if (proof) row.proof_path = proof;
-  const { error } = await db.from("assistant_payments").upsert(row, { onConflict: "coach_id,month,class_id,assistant_id" });
-  if (error) {
-    console.error("saveAssistantPayment", error);
-    back(`${TRO_GIANG}?thang=${month}`, "Chưa lưu được.");
-  }
-  revalidatePath(TRO_GIANG);
-  redirect(`${TRO_GIANG}?thang=${month}`);
-}

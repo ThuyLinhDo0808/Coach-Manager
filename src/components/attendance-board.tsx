@@ -42,6 +42,7 @@ export function AttendanceBoard({
   base,
   now,
   canEdit,
+  canReschedule = true,
 }: {
   sessions: SessionRow[];
   students: Student[];
@@ -50,6 +51,8 @@ export function AttendanceBoard({
   base: string;
   now: number;
   canEdit: boolean;
+  /** Được dời / sửa buổi (quyền lịch trung tâm): không có thì không hiện bút sửa. */
+  canReschedule?: boolean;
 }) {
   const today = vnDate(new Date(now).toISOString());
   const attOf = (sid: string, stId: string) => attendance.find((a) => a.session_id === sid && a.student_id === stId);
@@ -95,7 +98,7 @@ export function AttendanceBoard({
                   <th>Nội dung</th>
                   <th>Họ tên học viên</th>
                   <th>Điểm danh</th>
-                  <th className="text-right!">Sửa</th>
+                  {canReschedule && <th className="text-right!">Sửa</th>}
                 </tr>
               </thead>
               {sessions.map((s) => {
@@ -137,7 +140,7 @@ export function AttendanceBoard({
                             <span>{ATT_CHOICES.find((a) => a.value === attOf(s.id, st.id)?.status)?.label ?? "—"}</span>
                           )}
                         </td>
-                        {i === 0 && (
+                        {i === 0 && canReschedule && (
                           <td rowSpan={students.length} className="text-right">
                             <Link href={editHref(s)} className="iconbtn ml-auto" title={`Sửa ${n(s).toLowerCase()}`} aria-label={`Sửa ${n(s).toLowerCase()}`}>
                               <Icon name="pen" size={15} />
@@ -167,9 +170,9 @@ export function AttendanceBoard({
                       </span>
                       <div className="truncate text-[13.5px] text-muted">{topic(s)}</div>
                     </div>
-                    <Link href={editHref(s)} className="iconbtn" aria-label={`Sửa ${n(s).toLowerCase()}`}>
+                    {canReschedule && <Link href={editHref(s)} className="iconbtn" aria-label={`Sửa ${n(s).toLowerCase()}`}>
                       <Icon name="pen" size={15} />
-                    </Link>
+                    </Link>}
                   </div>
                   {s.status === "huy" || !open(s) ? (
                     <p className="mt-1.5 text-[13px] text-faint">{s.status === "huy" ? "Buổi đã huỷ" : "Chưa tới buổi"}</p>

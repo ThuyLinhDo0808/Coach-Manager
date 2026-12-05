@@ -10,7 +10,7 @@ import type { LeadAssignSettings, PermissionsSettings } from "@/lib/settings";
 const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Tổng quan hôm nay", perms: ["tong-quan"] },
   { label: "Cần xử lý (đăng ký chờ duyệt, buổi chưa điểm danh…)", perms: ["can-xu-ly"] },
-  { label: "Tin nhắn với học viên (coach: học viên nhắn riêng mình)", perms: ["tin-nhan"] },
+  { label: "Tin nhắn (học viên nhắn riêng mình, nhắn trong đội ngũ)", perms: ["tin-nhan"] },
   { label: "Lịch của tôi, điểm danh buổi mình dạy", perms: ["lich-cua-toi"] },
   { label: "Lịch trung tâm, lịch rảnh 1-1", perms: ["lich-trung-tam"] },
   { label: "Học viên (coach: chỉ lớp mình)", perms: ["hoc-vien"] },
@@ -20,8 +20,6 @@ const PERM_ROWS: { label: string; perms: string[] }[] = [
   { label: "Đổi coach dạy chính, dạy thay ở trang khoá học", perms: ["phan-cong"] },
   { label: "Sổ thu chi, công nợ, chia tiền, chi trả", perms: ["tai-chinh"] },
   { label: "Các quỹ, báo cáo lãi / lỗ (xem)", perms: ["quy-xem", "bao-cao"] },
-  { label: "Thu nhập / tiền của tôi", perms: ["thu-nhap"] },
-  { label: "Phần của tôi (cổ đông)", perms: ["phan-cua-toi"] },
   { label: "Khoá học, giáo án, thư viện, đánh giá, thống kê, đội ngũ", perms: ["goi-buoi", "giao-an", "thong-ke", "doi-ngu"] },
   { label: "Giáo án riêng (coach tự xây cho học viên của mình)", perms: ["giao-an-rieng"] },
   { label: "Cài đặt, chốt tháng", perms: ["cai-dat", "ti-le"] },

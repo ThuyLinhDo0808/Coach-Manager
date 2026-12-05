@@ -9,7 +9,7 @@ export type Role = "chu" | "quan-ly" | "co-dong" | "coach" | "sale" | "tro-giang
 
 export const ROLES: { value: Role; label: string; hint: string }[] = [
   { value: "chu", label: "Quản lý đào tạo", hint: "Toàn quyền vận hành trung tâm: tuyển sinh, lớp, học viên, sổ thu chi, tỉ lệ chia, chốt tháng, cài đặt" },
-  { value: "co-dong", label: "Cổ đông", hint: "Xem báo cáo lãi / lỗ, các quỹ, phần của mình" },
+  { value: "co-dong", label: "Cổ đông", hint: "Không dùng trên web nữa — tài chính Academy chỉ Admin NexusZone xem" },
   { value: "coach", label: "Coach", hint: "Lịch của mình, học viên lớp mình, điểm danh, thu nhập" },
   { value: "sale", label: "Sale", hint: "Tuyển sinh, xác nhận tiền học viên đã chuyển, thu nhập của mình" },
   { value: "tro-giang", label: "Trợ giảng", hint: "Lịch được phân, điểm danh, tiền của mình; không thấy học phí, số điện thoại" },
@@ -38,8 +38,6 @@ export type Perm =
   | "tro-giang-bang"
   | "quy-xem"
   | "bao-cao"
-  | "thu-nhap"
-  | "phan-cua-toi"
   | "thong-ke"
   | "doi-ngu"
   | "phan-cong"
@@ -50,18 +48,19 @@ export type Perm =
 export const ALL_PERMS: Perm[] = [
   "tong-quan", "can-xu-ly", "tin-nhan", "lich-cua-toi", "lich-trung-tam", "diem-danh", "hoc-vien", "hoc-vien-sua", "danh-gia",
   "lop", "lop-sua", "goi-buoi", "giao-an", "giao-an-rieng", "tuyen-sinh", "xac-nhan-xep-lop", "xac-nhan-tien", "tai-chinh", "tro-giang-bang", "quy-xem",
-  "bao-cao", "thu-nhap", "phan-cua-toi", "thong-ke", "doi-ngu", "phan-cong", "bang-cong", "cai-dat", "ti-le",
+  "bao-cao", "thong-ke", "doi-ngu", "phan-cong", "bang-cong", "cai-dat", "ti-le",
 ];
 
 const BY_ROLE: Record<Role, Perm[]> = {
   chu: ALL_PERMS,
   // Mã cũ (trước khi gộp): như vai trò quản lý toàn quyền.
   "quan-ly": ALL_PERMS,
-  "co-dong": ["tong-quan", "bao-cao", "quy-xem", "phan-cua-toi"],
-  coach: ["tong-quan", "tin-nhan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "giao-an-rieng", "thu-nhap"],
+  // Tài chính của Academy chỉ Admin NexusZone xem (chủ sản phẩm 05/12/2026): cổ đông không còn trang riêng trên web.
+  "co-dong": ["tong-quan"],
+  coach: ["tong-quan", "tin-nhan", "lich-cua-toi", "diem-danh", "hoc-vien", "lop", "giao-an-rieng"],
   // Sale xác nhận đã nhận tiền (đối chiếu ảnh chuyển khoản / sao kê / SePay) rồi học viên được tạo tự động.
-  sale: ["tong-quan", "tin-nhan", "tuyen-sinh", "xac-nhan-tien", "thu-nhap"],
-  "tro-giang": ["tong-quan", "lich-cua-toi", "diem-danh", "thu-nhap"],
+  sale: ["tong-quan", "tin-nhan", "tuyen-sinh", "xac-nhan-tien"],
+  "tro-giang": ["tong-quan", "tin-nhan", "lich-cua-toi", "diem-danh"],
 };
 
 /** Danh sách quyền của một người (truyền được sang component phía trình duyệt). */

@@ -18,7 +18,7 @@ import { LEAD_STATUSES, ROLE_LABEL, type LeadStatus } from "@/lib/types";
 
 export const metadata = { title: "Nhu cầu & chốt khoá" };
 
-type Search = { id?: string; cot?: string; sale?: string; them?: string; xem?: string };
+type Search = { id?: string; cot?: string; sale?: string; them?: string; xem?: string; chot?: string };
 
 export default async function NhuCauPage({ searchParams }: { searchParams: Promise<Search> }) {
   const sp = await searchParams;
@@ -143,6 +143,11 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
       <PageHead icon="inbox" color="pink" title="Nhu cầu & chốt khoá" sub={`${open} đang mở${rate != null ? ` · tỷ lệ chốt ${rate}%` : ""}`}>
         <NewLeadForm courses={courses} openAtStart={Boolean(sp.them)} />
       </PageHead>
+      {sp.chot && (
+        <div className="card mb-4 text-[13px] font-semibold text-good" role="status">
+          Đã chốt khoá — học viên đã được tạo. Quản lý đào tạo sẽ xác nhận và xếp lớp.
+        </div>
+      )}
 
 
       <div className={`mb-3 flex flex-wrap items-center justify-between gap-2 ${selected ? "hide-m" : ""}`}>

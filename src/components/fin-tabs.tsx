@@ -18,7 +18,6 @@ const GROUPS: Record<"thu" | "chia" | "bao", { path: string; label: string; perm
   bao: [
     { path: "/tai-chinh/bao-cao", label: "Lãi / lỗ", perm: "bao-cao" },
     { path: "/tai-chinh/quy", label: "Các quỹ", perm: "quy-xem" },
-    { path: "/phan-cua-toi", label: "Phần của tôi", perm: "phan-cua-toi" },
   ],
 };
 

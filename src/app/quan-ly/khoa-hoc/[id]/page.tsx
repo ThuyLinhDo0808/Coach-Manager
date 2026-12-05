@@ -460,7 +460,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
           </div>
           )}
           <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-            {coachZone && (
+            {coachZone && (ddS.teacher_id ?? cls.main_coach_id) === session.userId && (
               <Link href={`${Z}/lich-day/${ddS.id}?nx=1#nhan-xet`} className="btn sm ghost mr-auto">
                 <Icon name="pen" size={14} /> Nhận xét học viên
               </Link>
