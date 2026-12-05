@@ -36,6 +36,7 @@ import { durationLabel } from "@/lib/teach-price";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import type { Member } from "@/lib/types";
 import { dayLabel, nowMs, vnDate, vnTime } from "@/lib/time";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 export const metadata = { title: "Khoá học" };
 
@@ -601,7 +602,7 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                   </option>
                   {notEnrolled.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {[s.full_name, s.phone].filter(Boolean).join(" · ")}
+                      {[s.full_name, SHOW_PERSONAL ? s.phone : null].filter(Boolean).join(" · ")}
                     </option>
                   ))}
                 </select>
@@ -620,10 +621,12 @@ export default async function KhoaHocPage({ params, searchParams }: { params: Pr
                 <label htmlFor="n_name">Họ tên *</label>
                 <input id="n_name" name="full_name" required className="input" maxLength={80} />
               </div>
-              <div className="field">
-                <label htmlFor="n_phone">Số điện thoại</label>
-                <input id="n_phone" name="phone" type="tel" className="input" />
-              </div>
+              {SHOW_PERSONAL && (
+                <div className="field">
+                  <label htmlFor="n_phone">Số điện thoại</label>
+                  <input id="n_phone" name="phone" type="tel" className="input" />
+                </div>
+              )}
               <div className="field">
                 <label htmlFor="n_gender">Giới tính</label>
                 <select id="n_gender" name="gender" className="input" defaultValue="">

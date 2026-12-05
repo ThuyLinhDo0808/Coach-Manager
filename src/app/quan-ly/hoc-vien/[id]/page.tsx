@@ -15,6 +15,7 @@ import { GENDERS, genderLabel } from "@/lib/labels";
 import { attendanceOf, LEVELS, levelText, sessionsLeft, skillProgress, STUDENT_STATUSES } from "@/lib/teaching";
 import { peopleOf, teachingFor, withRole } from "@/lib/teaching-data";
 import { addDays, dmy, nowMs, vnDate, vnIso, vnTime } from "@/lib/time";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 export const metadata = { title: "Hồ sơ học viên" };
 
@@ -71,12 +72,12 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
     venueOptions = venues.map((v) => ({ id: v.id, label: v.name }));
   }
   const refund = current && canEdit ? (((await t.db.rpc("refund_quote", { p_enrollment: current.id })).data as RefundQuote[] | null)?.[0] ?? null) : null;
-  const sub = [genderLabel(st.gender), st.area, st.birth_date ? `sinh ${dmy(st.birth_date, true)}${age != null ? ` (${age} tuổi)` : ""}` : age != null ? `${age} tuổi` : null, st.lead_id ? `từ form nhu cầu ${dmy(vnDate(st.created_at), true)}` : `thêm ngày ${dmy(vnDate(st.created_at), true)}`].filter(Boolean).join(" · ");
+  const sub = [genderLabel(st.gender), st.area, !SHOW_PERSONAL ? null : st.birth_date ? `sinh ${dmy(st.birth_date, true)}${age != null ? ` (${age} tuổi)` : ""}` : age != null ? `${age} tuổi` : null, st.lead_id ? `từ form nhu cầu ${dmy(vnDate(st.created_at), true)}` : `thêm ngày ${dmy(vnDate(st.created_at), true)}`].filter(Boolean).join(" · ");
 
   return (
     <>
       <PageHead icon="users" color="violet" title={st.full_name} sub={sub}>
-        {st.phone && (
+        {SHOW_PERSONAL && st.phone && (
           <a href={`https://zalo.me/${st.phone}`} target="_blank" rel="noopener noreferrer" className="btn sm glass">
             <Icon name="chat" size={16} /> Zalo
           </a>
@@ -259,9 +260,9 @@ export default async function HoSoHocVienPage({ params, searchParams }: { params
                 <input type="hidden" name="dupr_id_old" value={st.dupr_id ?? ""} />
                 <div className="field"><label htmlFor="e_name">Họ tên</label><input id="e_name" name="full_name" required className="input" defaultValue={st.full_name} /></div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="field"><label htmlFor="e_phone">Số điện thoại</label><input id="e_phone" name="phone" type="tel" className="input" defaultValue={st.phone ?? ""} /></div>
+                  {SHOW_PERSONAL ? <div className="field"><label htmlFor="e_phone">Số điện thoại</label><input id="e_phone" name="phone" type="tel" className="input" defaultValue={st.phone ?? ""} /></div> : <input type="hidden" name="phone" value={st.phone ?? ""} />}
                   <div className="field"><label htmlFor="e_area">Khu vực sinh sống</label><input id="e_area" name="area" className="input" maxLength={80} defaultValue={st.area ?? ""} placeholder="Ví dụ Cầu Giấy, Hà Nội" /></div>
-                  <div className="field"><label htmlFor="e_birth">Ngày sinh</label><input id="e_birth" name="birth_date" type="date" className="input" defaultValue={st.birth_date ?? ""} /></div>
+                  {SHOW_PERSONAL ? <div className="field"><label htmlFor="e_birth">Ngày sinh</label><input id="e_birth" name="birth_date" type="date" className="input" defaultValue={st.birth_date ?? ""} /></div> : <input type="hidden" name="birth_date" value={st.birth_date ?? ""} />}
                   <div className="field">
                     <label htmlFor="e_gender">Giới tính</label>
                     <select id="e_gender" name="gender" className="input" defaultValue={st.gender ?? ""}>

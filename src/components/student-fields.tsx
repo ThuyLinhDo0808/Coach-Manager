@@ -2,6 +2,7 @@ import { CloserSelect } from "@/components/closer-select";
 import { GENDERS } from "@/lib/labels";
 import { LEVELS } from "@/lib/teaching";
 import type { Member } from "@/lib/types";
+import { SHOW_PERSONAL } from "@/lib/privacy";
 
 export type StudentDefaults = {
   full_name?: string;
@@ -44,10 +45,14 @@ export function StudentFields({
         <label htmlFor={`${p}_name`}>Họ tên học viên *</label>
         <input id={`${p}_name`} name="full_name" required className="input" defaultValue={d.full_name ?? ""} maxLength={80} />
       </div>
-      <div className="field">
-        <label htmlFor={`${p}_birth`}>Ngày sinh</label>
-        <input id={`${p}_birth`} name="birth_date" type="date" className="input" defaultValue={d.birth_date ?? ""} />
-      </div>
+      {SHOW_PERSONAL ? (
+        <div className="field">
+          <label htmlFor={`${p}_birth`}>Ngày sinh</label>
+          <input id={`${p}_birth`} name="birth_date" type="date" className="input" defaultValue={d.birth_date ?? ""} />
+        </div>
+      ) : (
+        <input type="hidden" name="birth_date" value={d.birth_date ?? ""} />
+      )}
       <div className="field">
         <label htmlFor={`${p}_gender`}>Giới tính</label>
         <select id={`${p}_gender`} name="gender" className="input" defaultValue={d.gender ?? ""}>
@@ -59,10 +64,14 @@ export function StudentFields({
           ))}
         </select>
       </div>
-      <div className="field">
-        <label htmlFor={`${p}_phone`}>Điện thoại</label>
-        <input id={`${p}_phone`} name="phone" type="tel" className="input" defaultValue={d.phone ?? ""} />
-      </div>
+      {SHOW_PERSONAL ? (
+        <div className="field">
+          <label htmlFor={`${p}_phone`}>Điện thoại</label>
+          <input id={`${p}_phone`} name="phone" type="tel" className="input" defaultValue={d.phone ?? ""} />
+        </div>
+      ) : (
+        <input type="hidden" name="phone" value={d.phone ?? ""} />
+      )}
       <div className="field">
         <label htmlFor={`${p}_area`}>Khu vực</label>
         <input id={`${p}_area`} name="area" className="input" maxLength={80} placeholder="Ví dụ Cầu Giấy, Hà Nội" defaultValue={d.area ?? ""} />
