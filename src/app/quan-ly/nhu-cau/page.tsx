@@ -72,25 +72,12 @@ export default async function NhuCauPage({ searchParams }: { searchParams: Promi
     const s = q.toString();
     return `/quan-ly/nhu-cau${s ? `?${s}` : ""}`;
   };
-  // Đã chốt: rời bảng khi học viên đã được xếp lớp VÀ đã học (có mặt) ít nhất 1 buổi — lúc đó đã ở mục Học viên.
+  // Đã chốt: rời bảng khi học viên đã được xếp lớp VÀ đã học (có mặt) ít nhất 1 buổi, hoặc đã nghỉ — lúc đó đã ở mục Học viên.
+  // Đọc qua hàm closed_leads_done (sale không đọc được học viên / điểm danh nên không tự tính được).
   const studied = new Set<string>();
-  {
-    const db = await serverClient();
-    const closedIds = leads.filter((l) => l.status === "da-chot").map((l) => l.id);
-    if (closedIds.length) {
-      const { data: sts } = await db.from("students").select("id, lead_id").eq("coach_id", session.coach.id).in("lead_id", closedIds);
-      const stList = (sts ?? []) as { id: string; lead_id: string }[];
-      if (stList.length) {
-        const ids = stList.map((x) => x.id);
-        const [{ data: ens }, { data: att }] = await Promise.all([
-          db.from("enrollments").select("student_id").eq("coach_id", session.coach.id).in("student_id", ids).not("class_id", "is", null),
-          db.from("attendance").select("student_id").eq("coach_id", session.coach.id).in("student_id", ids).eq("status", "co-mat"),
-        ]);
-        const placed = new Set(((ens ?? []) as { student_id: string }[]).map((x) => x.student_id));
-        const present = new Set(((att ?? []) as { student_id: string }[]).map((x) => x.student_id));
-        for (const x of stList) if (placed.has(x.id) && present.has(x.id)) studied.add(x.lead_id);
-      }
-    }
+  if (leads.some((l) => l.status === "da-chot")) {
+    const { data } = await (await serverClient()).rpc("closed_leads_done", { p_coach: session.coach.id });
+    for (const id of (data ?? []) as string[]) studied.add(id);
   }
   const onBoard = (l: (typeof leads)[number]) => l.status !== "da-chot" || !studied.has(l.id);
   const oldClosed = leads.filter((l) => l.status === "da-chot" && !onBoard(l)).length;

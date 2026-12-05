@@ -8,6 +8,8 @@ export type Account = {
   staff: boolean;
   /** Đăng nhập bằng tài khoản NexusZone (là / có thể là học viên). */
   student: boolean;
+  /** Chỉ có vai trò Cổ đông (không dùng web). */
+  onlyShareholder?: boolean;
 };
 
 /** Tài khoản đang đăng nhập là ai. Chưa đăng nhập thì null. */
@@ -17,14 +19,19 @@ export const currentAccount = cache(async (): Promise<Account | null> => {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
   const student = typeof (data.user.app_metadata ?? {}).nz_user_id === "string";
-  const member = () => supabase.from("coach_members").select("coach_id").eq("user_id", data.user.id).limit(1).maybeSingle();
-  let { data: row } = await member();
-  if (!row) {
+  // Thành viên chỉ có vai trò Cổ đông không dùng web (05/12/2026) — coi như không thuộc đội ngũ trên web.
+  const member = async () => {
+    const res = await supabase.from("coach_members").select("role, roles").eq("user_id", data.user.id);
+    const rows = (res.data ?? []) as { role: string; roles: string[] | null }[];
+    return { data: rows.find((r) => (r.roles?.length ? r.roles.some((x) => x !== "co-dong") : r.role !== "co-dong")) ?? null, any: rows.length > 0 };
+  };
+  let { data: row, any } = await member();
+  if (!row && !any) {
     // Có thể vừa được mời vào đội (theo email): nhận lời mời rồi đọc lại.
     const { data: accepted } = await supabase.rpc("accept_invite");
-    if (accepted) ({ data: row } = await member());
+    if (accepted) ({ data: row, any } = await member());
   }
-  return { staff: !!row, student };
+  return { staff: !!row, student, onlyShareholder: !row && any };
 });
 
 /**

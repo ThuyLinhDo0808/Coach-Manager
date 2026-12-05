@@ -10,6 +10,7 @@ import { NzLoginForm } from "./nz-login-form";
 export const metadata: Metadata = { title: "Đăng nhập", robots: { index: false } };
 
 const ERRORS: Record<string, string> = {
+  "co-dong": "Vai trò Cổ đông không dùng trang này nữa — tài chính Academy xem trong phần mềm NexusZone Admin.",
   "chua-co-quyen": "Tài khoản này chưa được thêm vào đội của trung tâm. Nhờ Admin NexusZone thêm rồi đăng nhập lại.",
   "het-han": "Lượt đăng nhập đã hết hạn hoặc không hợp lệ. Bạn đăng nhập lại nhé.",
   huy: "Bạn đã huỷ đăng nhập.",
@@ -28,11 +29,11 @@ export default async function DangNhapPage({ searchParams }: { searchParams: Pro
   if (acc) {
     const home = homeOf(acc);
     if (next && acc.student) redirect(next);
-    if (home && !(loi === "chua-co-quyen" && home === "/quan-ly")) redirect(home);
+    if (home && !((loi === "chua-co-quyen" || loi === "co-dong") && home === "/quan-ly")) redirect(home);
   }
   const coach = await getCoach();
   const name = coach?.display_name ?? "Trung tâm pickleball";
-  const error = loi ? ERRORS[loi] : acc ? ERRORS["chua-co-quyen"] : null;
+  const error = loi ? ERRORS[loi] : acc?.onlyShareholder ? ERRORS["co-dong"] : acc ? ERRORS["chua-co-quyen"] : null;
   return (
     <main className="grid min-h-screen md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <section className="hero flex flex-col justify-between gap-6 !rounded-none !px-5 !py-6 md:!px-12 md:!py-10">

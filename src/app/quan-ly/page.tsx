@@ -15,6 +15,7 @@ import type { Perm } from "@/lib/permissions";
 import { getTodo } from "@/lib/todo";
 import { formatVnd } from "@/lib/format";
 import { LEAD_STATUSES } from "@/lib/types";
+import { OPEN_STATUSES } from "@/lib/leads";
 import { monthRange, totals } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
 import { payoutDb } from "@/lib/split-data";
@@ -116,6 +117,17 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
     todoCount ? `${todoCount} việc cần xử lý` : null,
   ].filter(Boolean).join(", ") + ".";
   const lichHref = `${Z}/lich-day`;
+  // Lịch dạy chỉ hiện cho người xem được lịch (sale không có: khối này luôn trống và dẫn tới trang họ không vào được).
+  const showSchedule = may("lich-trung-tam") || may("lich-cua-toi");
+
+  // ---- Việc tuyển sinh của tôi (sale, 05/12/2026): nhu cầu mới chờ gọi, việc nhắc hôm nay, chốt tháng này.
+  const me = session.userId;
+  const isSale = session.roles.includes("sale") && may("tuyen-sinh");
+  const waiting = leads.filter((l) => l.status === "moi" && (l.assigned_to === me || !l.assigned_to));
+  const reminders = leads
+    .filter((l) => l.remind_on && l.remind_on <= today && OPEN_STATUSES.includes(l.status) && (l.assigned_to === me || !l.assigned_to))
+    .sort((a, b) => (a.remind_on! < b.remind_on! ? -1 : 1));
+  const closedMine = leads.filter((l) => l.closer_id === me && l.closed_at && vnDate(l.closed_at).slice(0, 7) === month);
   const mm = Number(today.slice(5, 7));
 
   return (
@@ -135,7 +147,56 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
         )}
       </PageHead>
 
+      {isSale && (
+        <section className="mb-5">
+          <div className="h2">
+            <span>
+              Việc tuyển sinh của tôi
+              <span className="sub mt-0.5 block font-normal">Nhu cầu giao cho bạn hoặc chưa giao ai</span>
+            </span>
+            <Link href={`${Z}/nhu-cau?sale=${me}`} className="btn sm">
+              Nhu cầu của tôi <Icon name="right" size={14} />
+            </Link>
+          </div>
+          <div className="card !p-0">
+            <div className={`kstrip ${reminders.length ? "" : "!border-b-0"}`}>
+              <Link href={`${Z}/nhu-cau?cot=moi`}>
+                <span className="l">Mới chờ gọi</span>
+                <b className="num">{waiting.length}</b>
+                <span className="s">{waiting.filter((l) => !l.assigned_to).length ? `${waiting.filter((l) => !l.assigned_to).length} chưa giao ai` : "Đều đã giao bạn"}</span>
+              </Link>
+              <Link href={reminders[0] ? `${Z}/nhu-cau?id=${reminders[0].id}#chi-tiet` : `${Z}/nhu-cau?sale=${me}`}>
+                <span className="l">Nhắc hôm nay</span>
+                <b className={`num ${reminders.some((l) => l.remind_on! < today) ? "text-bad" : ""}`}>{reminders.length}</b>
+                <span className="s">{reminders.some((l) => l.remind_on! < today) ? `${reminders.filter((l) => l.remind_on! < today).length} việc đã quá hạn` : "Theo ngày hẹn gọi lại"}</span>
+              </Link>
+              <Link href={`${Z}/nhu-cau?cot=da-chot&sale=${me}`}>
+                <span className="l">Chốt tháng {mm}</span>
+                <b className="num">{closedMine.length}</b>
+                <span className="s">Bạn là người chốt</span>
+              </Link>
+            </div>
+            {reminders.length > 0 && (
+              <div className="px-[22px] py-2">
+                {reminders.slice(0, 5).map((l) => (
+                  <Link key={l.id} href={`${Z}/nhu-cau?id=${l.id}#chi-tiet`} className="divide-row flex items-center gap-3 py-2.5 first:border-t-0">
+                    <Avatar name={l.full_name} size={32} soft />
+                    <span className="min-w-0 flex-1">
+                      <b className="block truncate font-medium">{l.full_name}</b>
+                      <span className="sub block truncate">{leadLabel(l.status)} · {l.interests.join(", ") || l.phone}</span>
+                    </span>
+                    <span className={`pill ${l.remind_on! < today ? "bad" : "warn"}`}>{l.remind_on! < today ? `Hẹn ${dmy(l.remind_on!)}` : "Hôm nay"}</span>
+                  </Link>
+                ))}
+                {reminders.length > 5 && <p className="sub py-2">Còn {reminders.length - 5} việc nhắc nữa.</p>}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* Lịch dạy sắp tới (dạng thẻ sự kiện như NexusZone Play) */}
+      {showSchedule && (
       <section className="card">
         <div className="h2">
           <span>
@@ -169,6 +230,8 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
           })}
         </div>
       </section>
+
+      )}
 
       {/* Tài chính tháng này */}
       {monthSum && (
@@ -295,7 +358,7 @@ export default async function TongQuanPage({ searchParams }: { searchParams: Pro
                     {b.who} · {b.days === 0 ? "Hôm nay" : b.days === 1 ? "Ngày mai" : dmy(addDays(today, b.days))}
                   </span>
                 </span>
-                {b.student ? (
+                {b.student && may("hoc-vien-sua") ? (
                   <form action={markBirthdayGift}>
                     <input type="hidden" name="id" value={b.student.id} />
                     <input type="hidden" name="year" value={year} />

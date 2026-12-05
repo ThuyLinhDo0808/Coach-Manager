@@ -50,7 +50,8 @@ export const requireSession = cache(async (): Promise<Session> => {
   const zones = zonesFor(allRoles).map((z) => z.value);
   const zone = await currentZone();
   const roles = rolesInZone(allRoles, zone);
-  if (!roles.length) redirect(zones.length ? zoneOf(zones[0]).href : "/dang-nhap?loi=chua-co-quyen");
+  // Chỉ có vai trò Cổ đông: không vào web (tài chính Academy xem trong phần mềm NexusZone Admin — chủ sản phẩm 05/12/2026).
+  if (!roles.length) redirect(zones.length ? zoneOf(zones[0]).href : allRoles.includes("co-dong") ? "/dang-nhap?loi=co-dong" : "/dang-nhap?loi=chua-co-quyen");
 
   // Chỉ hiện "Học viên" ở nút chọn khu khi tài khoản NexusZone này đang là học viên đã liên kết (không phải mọi đội ngũ).
   const student =

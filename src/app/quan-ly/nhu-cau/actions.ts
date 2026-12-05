@@ -40,6 +40,8 @@ export async function changeStatus(form: FormData) {
     .eq("id", id)
     .eq("coach_id", session.coach.id)
     .neq("status", status)
+    // Nhu cầu đã chốt không kéo về trạng thái khác (học viên, đăng ký học vẫn còn); database cũng chặn (leads_lock_closed).
+    .neq("status", "da-chot")
     .select("id");
   if (error) throw error;
   if (data.length) {
@@ -234,7 +236,8 @@ export async function updateLead(_p: EditState, form: FormData): Promise<EditSta
 export async function deleteLead(form: FormData) {
   const session = await requirePerm("tuyen-sinh");
   const supabase = await serverClient();
-  const { error } = await supabase.from("leads").delete().eq("id", String(form.get("id"))).eq("coach_id", session.coach.id);
+  // Nhu cầu đã chốt không xoá được (database cũng chặn).
+  const { error } = await supabase.from("leads").delete().eq("id", String(form.get("id"))).eq("coach_id", session.coach.id).neq("status", "da-chot");
   if (error) {
     console.error("deleteLead", error);
     throw new Error("Chưa xoá được nhu cầu.");
