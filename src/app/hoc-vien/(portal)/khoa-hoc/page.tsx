@@ -4,6 +4,7 @@ import { getCourses, getOpenClasses } from "@/lib/data";
 import { formatVnd } from "@/lib/format";
 import { packageLeft } from "@/lib/portal";
 import { getMyReviews, getProgress } from "@/lib/student";
+import { levelText } from "@/lib/teaching";
 import { dmy, vnDate } from "@/lib/time";
 import { portalContext } from "../../_ui/context";
 import { BookingForm } from "../../_ui/booking";
@@ -92,6 +93,23 @@ export default async function StudentCourses({ searchParams }: { searchParams: P
                   {p.sessions_total != null && (
                     <div className="mt-4 h-2 overflow-hidden rounded-full bg-[var(--color-track)]" aria-hidden>
                       <div className="h-full rounded-full bg-navy" style={{ width: `${pct}%` }} />
+                    </div>
+                  )}
+                  {/* Trình độ coach chấm + tổng kết khoá (05/12/2026). */}
+                  {(levelText(p.level_start, p.level_end) || p.final_note || p.final_video_url) && (
+                    <div className="mt-4 grid gap-2 rounded-[16px] bg-[var(--color-soft)] p-3 text-[13.5px]">
+                      {levelText(p.level_start, p.level_end) && (
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-muted">Trình độ {p.level_end != null ? "đầu → cuối khoá" : "đầu khoá"}</span>
+                          <b className="num font-semibold">{levelText(p.level_start, p.level_end)}</b>
+                        </div>
+                      )}
+                      {p.final_note && <p className="whitespace-pre-line text-muted">“{p.final_note}”</p>}
+                      {p.final_video_url && /^https?:\/\//.test(p.final_video_url) && (
+                        <a href={p.final_video_url} target="_blank" rel="noopener noreferrer" className="btn sm w-fit">
+                          <Icon name="play" size={14} /> Xem video tổng kết
+                        </a>
+                      )}
                     </div>
                   )}
                   {lessons.length > 0 && (

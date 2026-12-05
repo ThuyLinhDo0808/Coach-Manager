@@ -2,11 +2,12 @@ import "server-only";
 import { getLeads } from "@/lib/admin-data";
 import { can, type Session } from "@/lib/auth";
 import { isOverdue, OPEN_STATUSES } from "@/lib/leads";
-import { dong, shiftMonth } from "@/lib/money";
+import { shiftMonth } from "@/lib/money";
 import { moneyDb } from "@/lib/money-data";
-import { payoutDb, splitDb } from "@/lib/split-data";
+import { splitDb } from "@/lib/split-data";
 import { attendanceOf, sessionsLeft } from "@/lib/teaching";
 import { teachingFor } from "@/lib/teaching-data";
+import { getSettings } from "@/lib/settings";
 import { addDays, nowMs, vnDate, vnIso } from "@/lib/time";
 import type { IconName } from "@/components/icon";
 
@@ -31,6 +32,8 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
       });
     }
     if (can(session, "tuyen-sinh")) {
+      // Ô "Báo khi nhu cầu quá 24 giờ chưa gọi" (Cài đặt › Phân quyền): tắt thì không có nhóm này (database cũng không gửi email).
+      if (getSettings(session.coach.settings).lead_assign.alert_24h)
       groups.push({
         key: "qua-24h", icon: "inbox", color: "pink", title: "Nhu cầu quá 24 giờ chưa gọi",
         items: leads.filter((l) => isOverdue(l)).map((l) => ({ id: l.id, title: l.full_name, sub: l.phone, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet` })),
@@ -38,7 +41,8 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
       groups.push({
         key: "nhac-lai", icon: "clock", color: "amber", title: "Nhu cầu đến hẹn nhắc lại",
         items: leads
-          .filter((l) => l.remind_on && l.remind_on <= today && OPEN_STATUSES.includes(l.status))
+          // Danh sách chờ có hẹn nhắc lại (gọi lại khi có lớp) cũng vào đây.
+          .filter((l) => l.remind_on && l.remind_on <= today && (OPEN_STATUSES.includes(l.status) || l.status === "danh-sach-cho"))
           .map((l) => ({ id: l.id, title: l.full_name, sub: `Hẹn ${l.remind_on!.split("-").reverse().join("/")}`, href: `${Z}/nhu-cau?id=${l.id}#chi-tiet` })),
       });
     }
@@ -64,18 +68,14 @@ export async function getTodo(session: Session): Promise<TodoGroup[]> {
 
   if (session.roles.includes("chu")) {
     const prev = shiftMonth(today.slice(0, 7), -1);
-    const [closed, unpaid] = await Promise.all([(await splitDb(coachId)).closedMonths(), (await payoutDb(coachId)).unpaid()]);
+    const closed = await (await splitDb(coachId)).closedMonths();
     const [py, pm] = prev.split("-");
     groups.push({
       key: "chua-chot-thang", icon: "wallet", color: "emerald", title: "Tháng trước chưa chốt chia tiền",
       items: closed.includes(prev) ? [] : [{ id: prev, title: `Tháng ${pm}/${py}`, sub: "Kiểm tra rồi bấm Chốt tháng", href: `${Z}/tai-chinh/chia-tien?thang=${prev}` }],
     });
-    groups.push({
-      key: "chua-tra", icon: "wallet", color: "amber", title: "Khoản đã chốt chưa trả",
-      items: unpaid
-        .filter((x) => x.party_kind === "nguoi")
-        .map((x) => ({ id: x.id, title: x.party_name, sub: `${dong(x.amount)} · tháng ${x.month.split("-").reverse().join("/")}`, href: `${Z}/tai-chinh/chi-tra?thang=${x.month}` })),
-    });
+    // "Khoản đã chốt chưa trả" đã bỏ (05/12/2026): chỉ Admin NexusZone chuyển tiền và đánh dấu đã trả (phần mềm Admin),
+    // Quản lý đào tạo không làm được gì với việc này nên không đưa vào chuông.
   }
 
   if (can(session, "diem-danh")) {
